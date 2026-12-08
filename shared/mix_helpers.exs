@@ -42,7 +42,7 @@ defmodule OnchainMonorepo.MixHelpers do
   @spec agents_check([String.t()]) :: :ok
   def agents_check(_args) do
     host_script(
-      "~/_DATA/code/claude-marketplace/scripts/sync-agents-md.sh",
+      "/src/ZenHive/claude-marketplace/scripts/sync-agents-md.sh",
       ["--check"],
       "AGENTS.md freshness check"
     )
