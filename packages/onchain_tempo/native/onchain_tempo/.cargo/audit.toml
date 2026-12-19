@@ -1,0 +1,12 @@
+[advisories]
+ignore = [
+    # RUSTSEC-2026-0387 (crypto-bigint 0.5.5, timing variability on secret integers):
+    # Pulled in via alloy-consensus/alloy-primitives/tempo-primitives -> k256/p256 0.13 -> elliptic-curve 0.13.8.
+    # Used only for public-input signature recovery (recover_signer, recover_fee_payer, normalize_s);
+    # this NIF performs no secret-key or signing operations (signing is Elixir-side).
+    # Guardrail: keep Cargo.lock's crypto-bigint 0.7 line at >= 0.7.9 (currently 0.7.11; 0.7.6-0.7.8 yanked),
+    # because an advisory-ID ignore would otherwise hide a downgrade on the 0.7 line.
+    # No upstream 0.5.x fix exists and alloy/tempo-primitives still require k256/p256 ^0.13 (checked 2026-12-20).
+    # Tracked for removal in roadmap task 9056 once alloy/tempo-primitives move to k256/p256 0.14.
+    "RUSTSEC-2026-0387",
+]

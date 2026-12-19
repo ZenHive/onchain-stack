@@ -9,6 +9,7 @@ Completed roadmap tasks.
 ### Changed
 
 - Requires `rustler_precompiled ~> 0.10` (was `~> 0.9`). 0.9.x overwrote an already-loaded NIF file in place instead of removing it first. On Linux, a second extraction of the same artifact, e.g. a dev and a test compile sharing a path dependency's `priv/`, made the first VM segfault (exit 139) when it halted. Fixed upstream in rustler_precompiled 0.10.0. The committed lock already resolves 0.10.1.
+- Native: `native/onchain_abi/Cargo.lock` refreshed for RUSTSEC-2026-0649/0650/0659 (`serde_json` 1.0.151 → 1.0.157). Added a commented per-advisory ignore for RUSTSEC-2026-0387 (`crypto-bigint` 0.5.5, lockfile-only via unused optional `k256` features) in `native/onchain_abi/.cargo/audit.toml`, tracked for removal in roadmap task 9056.
 
 ### Tests
 

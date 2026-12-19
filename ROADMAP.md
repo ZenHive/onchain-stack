@@ -118,6 +118,7 @@
 | Task 9037 | ✅ | 🎁 **monorepo_root_gates** · Declare onchain_solana's direct public_key application dependency [D:1/B:4/U:5 → Eff:4.5?] 🎯 |
 | Task 9054 | ⬜ | 🎁 **monorepo_root_gates** · Centralize the per-package mix.exs gate aliases, docs and dialyzer config in shared/mix_helpers.exs and fix the drift it exposes [D:4/B:5/U:5 → Eff:1.25?] 📋 |
 | Task 9055 | ⬜ | 🎁 **monorepo_root_gates** · One script for the precompiled-NIF release ceremony, with the GitHub release left as the human step [D:4/B:6/U:6 → Eff:1.5?] 🚀 |
+| Task 9056 | ⬜ | 🎁 **monorepo_root_gates** · 🔒 Remove RUSTSEC-2026-0387 .cargo/audit.toml ignores once alloy, revm, and tempo-primitives move off k256/p256 0.13 [D:3/B:5/U:3 → Eff:1.33] 📋 |
 <!-- TASKS:END -->
 
 ---

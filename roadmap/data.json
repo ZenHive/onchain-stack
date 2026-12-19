@@ -16772,6 +16772,61 @@
         }
       ],
       "cross_repo": []
+    },
+    {
+      "id": "9056",
+      "phase": 0,
+      "bundle": "monorepo_root_gates",
+      "target_repo": "onchain-stack",
+      "status": "pending",
+      "title": "Remove RUSTSEC-2026-0387 .cargo/audit.toml ignores once alloy, revm, and tempo-primitives move off k256/p256 0.13",
+      "scores": {
+        "d": 3,
+        "b": 5,
+        "u": 3
+      },
+      "eff": 1.33,
+      "dep_layer": 0,
+      "unlocks": 0,
+      "markers": [
+        "security"
+      ],
+      "depends_on": [],
+      "assignee": "codex",
+      "model": "gpt-6-astra",
+      "acceptance_criteria": [
+        "Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied",
+        "Check crates.io for `alloy-primitives`, `alloy-consensus`, `alloy-signer`, `alloy-eip7702`, `revm-precompile`, and `tempo-primitives` moving off `k256 ^0.13` / `p256 ^0.13` onto `0.14` (`elliptic-curve 0.14` -> `crypto-bigint >= 0.7.9`); if any crate's upstream chain still locks `crypto-bigint 0.5.5`, remove the ignore only for crates whose chain is fixed and record the remaining upstream version evidence",
+        "For every fixed crate: delete `RUSTSEC-2026-0387` from `.cargo/audit.toml` (deleting the file if no other ignores remain), confirm `crypto-bigint 0.5.5` is absent from its `Cargo.lock`, and confirm any `crypto-bigint 0.7.x` entry stays `>= 0.7.9` (0.7.6-0.7.8 were yanked)",
+        "`cargo audit` exits 0 in each updated native crate without ignoring `RUSTSEC-2026-0387`, and `cargo test` + `cargo clippy --all-targets -- -D warnings` pass in `onchain_abi`, `onchain_evm`, `onchain_solidity`, and `onchain_tempo`",
+        "Focused Elixir tests (`mix test.json` for NIF/encoding/EVM/Tempo suites) pass in every touched package, and CHANGELOG entries note the dependency update and ignore removal"
+      ],
+      "out_of_scope": [
+        "Publishing new precompiled NIF assets or Hex releases (human-gated)",
+        "Running full serial root `mix ci` across all eight packages (separate post-merge QA)",
+        "Replacing unmaintained transitive crates (`chrono`, `derivative`, `paste`, `pin-utils`) that cargo-audit allows as warnings"
+      ],
+      "touches": [
+        "packages/onchain/native/onchain_abi/Cargo.toml",
+        "packages/onchain/native/onchain_abi/Cargo.lock",
+        "packages/onchain/native/onchain_abi/.cargo/audit.toml",
+        "packages/onchain_evm/native/onchain_evm/Cargo.toml",
+        "packages/onchain_evm/native/onchain_evm/Cargo.lock",
+        "packages/onchain_evm/native/onchain_evm/.cargo/audit.toml",
+        "packages/onchain_evm/native/onchain_solidity/Cargo.toml",
+        "packages/onchain_evm/native/onchain_solidity/Cargo.lock",
+        "packages/onchain_evm/native/onchain_solidity/.cargo/audit.toml",
+        "packages/onchain_tempo/native/onchain_tempo/Cargo.toml",
+        "packages/onchain_tempo/native/onchain_tempo/Cargo.lock",
+        "packages/onchain_tempo/native/onchain_tempo/.cargo/audit.toml",
+        "packages/onchain/CHANGELOG.md",
+        "packages/onchain_evm/CHANGELOG.md",
+        "packages/onchain_tempo/CHANGELOG.md"
+      ],
+      "body": "All four native crates (`packages/onchain/native/onchain_abi`, `packages/onchain_evm/native/onchain_evm`, `packages/onchain_evm/native/onchain_solidity`, `packages/onchain_tempo/native/onchain_tempo`) carry a temporary commented `.cargo/audit.toml` ignore for `RUSTSEC-2026-0387` (`crypto-bigint 0.5.5`, timing variability on secret-integer operations).\n\nEvidence (verified 2026-12-20):\n- Upstream dependency chain: `k256 0.13` / `p256 0.13` -> `elliptic-curve 0.13.8` -> `crypto-bigint 0.5.5`. Latest crates.io releases as of 2026-12-20 (`alloy-primitives 1.8.1`, `alloy-consensus 2.9.0`, `alloy-signer 2.9.0`, `alloy-eip7702 0.6.4`, `revm-precompile 43.0.3`, `tempo-primitives 1.17.0`) still require `k256 ^0.13` / `p256 ^0.13`.\n- Reachability / risk: in `onchain_abi` and `onchain_solidity`, `crypto-bigint 0.5.5` is lockfile-only (unused optional `k256` features; `cargo tree -i crypto-bigint --all-features --target all` is empty). In `onchain_evm` and `onchain_tempo`, it is compiled in but reached only for public-input signature recovery / EVM precompiles (no secret-key operations exist in the NIFs; signing runs on the Elixir side).\n- Guardrail in `onchain_tempo`: `cargo-audit` ignores are advisory-ID-wide, so `onchain_tempo/Cargo.lock` must keep its `crypto-bigint 0.7` line at `>= 0.7.9` (currently `0.7.11`; `0.7.6-0.7.8` were yanked) so the ignore cannot mask a regression there.\n\nOnce upstream alloy, revm, and tempo-primitives move to `k256`/`p256` `0.14` (`elliptic-curve 0.14` -> `crypto-bigint >= 0.7.9`), bump the affected dependencies, refresh `Cargo.lock`, remove the `RUSTSEC-2026-0387` ignores (and empty `.cargo/audit.toml` files), and verify `cargo audit`, `cargo test`, `cargo clippy`, and focused Elixir tests stay green. If only a subset of crates can drop `crypto-bigint 0.5.5`, drop the ignore per crate as it clears.\n\nNote: check `.agents/skills/`, `.claude/skills/`, and global skills before starting, load and apply all matching skills, and report which skills were applied.\n",
+      "created_at": "2026-12-19",
+      "scored_at": "2026-12-19",
+      "cross_repo": []
     }
   ]
 }

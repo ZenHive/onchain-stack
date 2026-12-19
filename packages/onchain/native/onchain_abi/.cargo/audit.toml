@@ -1,0 +1,9 @@
+[advisories]
+ignore = [
+    # RUSTSEC-2026-0387 (crypto-bigint 0.5.5, timing variability on secret integers):
+    # Lockfile-only in onchain_abi — resolved via unused optional k256 features on
+    # alloy-consensus/alloy-primitives (cargo tree -i crypto-bigint --all-features --target all is empty).
+    # No upstream 0.5.x fix exists and alloy still requires k256 ^0.13 (checked 2026-12-20).
+    # Tracked for removal in roadmap task 9056 once alloy moves to k256 0.14.
+    "RUSTSEC-2026-0387",
+]
