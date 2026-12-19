@@ -172,9 +172,9 @@ client struct is roadmap task 9017 in `onchain`.
 
 | ethers v6 | viem | Cartouche | Difference |
 |---|---|---|---|
-| `contract.on(event, cb)` | `watchContractEvent` / `watchEvent` | `Cartouche.Filter.start_link(kind: :log, address: addr, topics: [...], events: [...])` + `Cartouche.Filter.listen/1` | a supervised GenServer polling `eth_getFilterChanges` every `check_delay` ms (default 3000); delivers `%Cartouche.Filter.Log{}` **messages** to the listening pid — no callback |
-| `provider.on("block", cb)` | `watchBlocks` | `Cartouche.Filter.start_link(kind: :block)` | delivers `{:hashes, [hash]}` |
-| `provider.on("pending", cb)` | `watchPendingTransactions` | `Cartouche.Filter.start_link(kind: :pending)` | same shape |
+| `contract.on(event, cb)` | `watchContractEvent` / `watchEvent` | `Onchain.Filter.start_link(kind: :log, address: addr, topics: [...], events: [...])` + `Onchain.Filter.listen/1` | polls `eth_getFilterChanges` every `check_delay` ms (default 3000) and delivers `{:subscription, {:logs, id, %Onchain.Filter.Log{}}}` |
+| `provider.on("block", cb)` | `watchBlocks` | `Onchain.Filter.start_link(kind: :block)` | delivers `{:subscription, {:block_hashes, id, hashes}}` |
+| `provider.on("pending", cb)` | `watchPendingTransactions` | `Onchain.Filter.start_link(kind: :pending)` | delivers `{:subscription, {:pending_transactions, id, hashes}}` |
 | `iface.encodeFilterTopics` | `encodeEventTopics` | `ABI.Event.encode_event_topics/2` | — |
 | `iface.parseLog(log)` | `decodeEventLog` | `ABI.Event.decode_event/4` | — |
 | `eth_newBlockFilter` & co. | `createBlockFilter` & co. | `Cartouche.RPC.new_block_filter/1`, `new_pending_transaction_filter/1`, `get_filter_logs/2` | — |

@@ -25,13 +25,20 @@ defmodule Onchain.Subscription do
   Events are delivered via a handler function passed to `connect/2`. The default
   handler sends `{:subscription, event}` messages to the calling process.
 
-  Event shapes:
-  - `{:new_heads, subscription_id, head_map}`
-  - `{:pending_transactions, subscription_id, tx_hash}`
-  - `{:logs, subscription_id, %Onchain.Filter.Log{}}`
-  - `{:parse_error, subscription_id, reason}` — malformed notification; `reason` is a
-    tagged tuple from the internal parser
-    (`{:invalid_head, _}` | `{:invalid_tx_hash, _}` | `{:invalid_log, _}`)
+  | Filter kind | HTTP (`Onchain.Filter.listen/1`) | WebSocket (default `Onchain.Subscription` handler) |
+  | --- | --- | --- |
+  | `:log` | `{:subscription, {:logs, id, log}}` | `{:subscription, {:logs, id, log}}` |
+  | `:block` | `{:subscription, {:block_hashes, id, hashes}}` | `{:subscription, {:new_heads, id, head_map}}` |
+  | `:pending` | `{:subscription, {:pending_transactions, id, hashes}}` | `{:subscription, {:pending_transactions, id, tx_hash}}` |
+
+  Both transports deliver one `%Onchain.Filter.Log{}` per log. The HTTP ID is the
+  node's filter ID and changes on expiry. WebSocket uses the subscription ID.
+  HTTP sends nonempty lists of 32-byte binaries per poll. `eth_newBlockFilter`
+  yields hashes only, while WebSocket delivers full headers and individual
+  pending transaction hashes as hex strings.
+
+  Malformed WebSocket notifications produce `{:subscription, {:parse_error, id, reason}}`
+  where `reason` is `{:invalid_head, _}`, `{:invalid_tx_hash, _}` or `{:invalid_log, _}`.
 
   ## Subscribe Race Buffering
 

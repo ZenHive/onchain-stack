@@ -2,10 +2,22 @@ defmodule Onchain.Filter do
   @moduledoc """
   Poll an Ethereum node-side filter and deliver results to registered listeners.
 
-  Log filters (`kind: :log`, the default) decode matching logs and dispatch
-  `{:event, {name, params}, log}` plus `{:log, log}`. Block and pending-transaction
-  filters (`kind: :block` / `kind: :pending`) dispatch `{:hashes, hashes}` with
-  32-byte hash lists. The GenServer uninstalls its node-side filter on shutdown.
+  | Filter kind | HTTP (`Onchain.Filter.listen/1`) | WebSocket (default `Onchain.Subscription` handler) |
+  | --- | --- | --- |
+  | `:log` | `{:subscription, {:logs, id, log}}` | `{:subscription, {:logs, id, log}}` |
+  | `:block` | `{:subscription, {:block_hashes, id, hashes}}` | `{:subscription, {:new_heads, id, head_map}}` |
+  | `:pending` | `{:subscription, {:pending_transactions, id, hashes}}` | `{:subscription, {:pending_transactions, id, tx_hash}}` |
+
+  Both transports deliver one `%Onchain.Filter.Log{}` per log. The HTTP ID is the
+  node's filter ID and changes on expiry. WebSocket uses the subscription ID.
+  HTTP sends nonempty lists of 32-byte binaries per poll. `eth_newBlockFilter`
+  yields hashes only, while WebSocket delivers full headers and individual
+  pending transaction hashes as hex strings.
+
+  With `:events`, `Onchain.ABI.Event.decode_events/2` decodes matching logs,
+  including tuple parameters. Listeners also receive `{:event, {name, params}, log}`
+  before the raw log messages for that poll. Stopping the GenServer uninstalls
+  the node-side filter.
   """
 
   use GenServer
@@ -33,7 +45,7 @@ defmodule Onchain.Filter do
     * `:name` — registered name for the GenServer (defaults to `__MODULE__`)
     * `:kind` — `:log` (default), `:block`, or `:pending`
     * `:address` — contract address to filter on (log filters; omit to match any)
-    * `:topics` — list of topic filters (log filters)
+    * `:topics` — binary topic filters, following topic zero when `:events` is set
     * `:events` — list of `Onchain.ABI.FunctionSelector.t()` or signature strings;
       events are decoded and dispatched as `{:event, {name, params}, log}`
     * `:rpc_opts` — keyword list forwarded to `Onchain.RPC` calls
@@ -57,7 +69,14 @@ defmodule Onchain.Filter do
     check_delay = Keyword.get(opts, :check_delay, @check_delay)
 
     decoders = event_decoders(events)
-    all_topics = Enum.map(decoders, fn {topic, _} -> topic end) ++ topics
+    topics = Enum.map(topics, &Hex.encode_hex/1)
+
+    all_topics =
+      case Enum.map(Map.keys(decoders), &Hex.encode_hex/1) do
+        [] -> topics
+        [signature] -> [signature | topics]
+        signatures -> [signatures | topics]
+      end
 
     GenServer.start_link(
       __MODULE__,
@@ -79,9 +98,7 @@ defmodule Onchain.Filter do
   @doc """
   Registers the calling process as a listener on `filter`.
 
-  Log filters send `{:event, {name, params}, log}` for matched, decoded events
-  and `{:log, log}` for every raw log. Block and pending filters send
-  `{:hashes, hashes}` with a list of 32-byte hashes.
+  See the module documentation for the messages delivered for each kind.
   """
   @spec listen(GenServer.server()) :: :ok
   def listen(filter) do
@@ -149,26 +166,10 @@ defmodule Onchain.Filter do
     Map.put(state, :filter_id, filter_id)
   end
 
-  defp set_filter(%{kind: :log, address: nil, topics: topics, rpc_opts: rpc_opts} = state) do
-    {:ok, filter_id} =
-      RPC.send_rpc("eth_newFilter", [%{"topics" => Enum.map(topics, &Hex.encode_hex/1)}], rpc_opts)
-
-    Map.put(state, :filter_id, filter_id)
-  end
-
   defp set_filter(%{kind: :log, address: address, topics: topics, rpc_opts: rpc_opts} = state) do
-    {:ok, filter_id} =
-      RPC.send_rpc(
-        "eth_newFilter",
-        [
-          %{
-            "address" => Hex.encode_hex(address),
-            "topics" => Enum.map(topics, &Hex.encode_hex/1)
-          }
-        ],
-        rpc_opts
-      )
-
+    params = %{"topics" => topics}
+    params = if address, do: Map.put(params, "address", Hex.encode_hex(address)), else: params
+    {:ok, filter_id} = RPC.send_rpc("eth_newFilter", [params], rpc_opts)
     Map.put(state, :filter_id, filter_id)
   end
 
@@ -203,7 +204,7 @@ defmodule Onchain.Filter do
     end
 
     for listener <- listeners, log <- logs do
-      send(listener, {:log, log})
+      send(listener, {:subscription, {:logs, state.filter_id, log}})
     end
 
     state
@@ -213,8 +214,10 @@ defmodule Onchain.Filter do
     hashes = Enum.map(raw_hashes, &Hex.decode_word!/1)
 
     if hashes != [] do
+      type = if kind == :block, do: :block_hashes, else: :pending_transactions
+
       for listener <- listeners do
-        send(listener, {:hashes, hashes})
+        send(listener, {:subscription, {type, state.filter_id, hashes}})
       end
     end
 

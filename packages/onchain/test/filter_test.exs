@@ -4,7 +4,9 @@ defmodule Onchain.FilterTest do
 
   import ExUnit.CaptureLog
 
+  alias Onchain.ABI.FunctionSelector
   alias Onchain.Filter.Log
+  alias Onchain.Test.Client
 
   doctest Onchain.Filter
 
@@ -34,7 +36,7 @@ defmodule Onchain.FilterTest do
             %{jsonrpc: "2.0", error: %{code: -32_000, message: "filter not found"}, id: id}
 
           {"eth_getFilterChanges", ["0xf11736"]} ->
-            %{jsonrpc: "2.0", result: Onchain.Test.Client.eth_getFilterChanges("0xf11735"), id: id}
+            %{jsonrpc: "2.0", result: Client.eth_getFilterChanges("0xf11735"), id: id}
 
           {"eth_uninstallFilter", _} ->
             %{jsonrpc: "2.0", result: true, id: id}
@@ -69,7 +71,7 @@ defmodule Onchain.FilterTest do
     end
 
     defp reference_type_log do
-      event = Onchain.ABI.FunctionSelector.decode("Message(string indexed tag, uint256 value)")
+      event = FunctionSelector.decode("Message(string indexed tag, uint256 value)")
       data = Onchain.ABI.encode("(uint256)", [{7}])
 
       %{
@@ -103,8 +105,6 @@ defmodule Onchain.FilterTest do
 
     Onchain.Filter.listen(MyFilter)
 
-    :timer.sleep(600)
-
     log =
       %{
         "address" => "0xb5a5f22694352c15b00323844ad545abb2b11028",
@@ -124,15 +124,62 @@ defmodule Onchain.FilterTest do
       |> Log.deserialize()
       |> Map.put(:extra_data, extra_data)
 
-    assert_received {:event,
-                     {"Transfer",
-                      %{
-                        "amount" => 20_000_000_000,
-                        "from" => ~h[b2b7c1795f19fbc28fda77a95e59edbb8b3709c8],
-                        "to" => ~h[7795126b3ae468f44c901287de98594198ce38ea]
-                      }}, ^log}
+    assert_receive {:event,
+                    {"Transfer",
+                     %{
+                       "amount" => 20_000_000_000,
+                       "from" => ~h[b2b7c1795f19fbc28fda77a95e59edbb8b3709c8],
+                       "to" => ~h[7795126b3ae468f44c901287de98594198ce38ea]
+                     }}, ^log},
+                   1000
 
-    assert_received {:log, ^log}
+    assert_receive {:subscription, {:logs, "0xf11735", ^log}}
+  end
+
+  test "event signatures share topic zero and a tuple decodes before raw delivery" do
+    pair = "0x3a58cd556087425a3efebfd7f164a7c478e3d2e3b0ff9449b3453459f3b41b58"
+    transfer = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+    [sample | _] = Client.eth_getFilterChanges("0xf11735")
+    raw = %{sample | topics: [pair], data: Onchain.Hex.encode_hex(<<7::256, 1::256>>)}
+    caller = self()
+
+    plug = fn conn ->
+      %{"method" => method, "params" => params, "id" => id} =
+        conn |> Req.Test.raw_body() |> IO.iodata_to_binary() |> Jason.decode!()
+
+      result =
+        case method do
+          "eth_newFilter" ->
+            send(caller, {:installed, params})
+            "0x123"
+
+          "eth_getFilterChanges" ->
+            [raw]
+
+          "eth_uninstallFilter" ->
+            true
+        end
+
+      Req.Test.json(conn, %{jsonrpc: "2.0", result: result, id: id})
+    end
+
+    selector = FunctionSelector.decode("Pair((uint256,address) pair)")
+
+    pid =
+      start_supervised!(
+        {Onchain.Filter,
+         name: TupleFilter,
+         events: [selector, "Transfer(address,address,uint256)"],
+         check_delay: 20,
+         rpc_opts: [req_options: [plug: plug]]}
+      )
+
+    assert_receive {:installed, [%{"topics" => [signatures]}]}
+    assert Enum.sort(signatures) == [pair, transfer]
+    Onchain.Filter.listen(pid)
+    assert_receive first, 500
+    assert {:event, {"Pair", %{"pair" => {7, <<1::160>>}}}, log} = first
+    assert_receive {:subscription, {:logs, "0x123", ^log}}, 500
   end
 
   test "indexed reference-type event params surface the topic hash" do
@@ -156,7 +203,7 @@ defmodule Onchain.FilterTest do
 
     assert indexed_topic == :binary.copy(<<0xAB>>, 32)
     assert %Log{topics: [_event_signature, ^indexed_topic]} = log
-    assert_receive {:log, ^log}, 500
+    assert_receive {:subscription, {:logs, "0xref", ^log}}, 500
   end
 
   test "recreates filter when ethereum node reports expired filter" do
@@ -194,7 +241,7 @@ defmodule Onchain.FilterTest do
     Onchain.Filter.listen(ExpiredFilter)
 
     assert_receive {:event, {"Transfer", _}, ^log}, 500
-    assert_receive {:log, ^log}, 500
+    assert_receive {:subscription, {:logs, "0xf11736", ^log}}, 500
 
     assert {:dictionary, dictionary} = Process.info(filter_pid, :dictionary)
     assert Keyword.get(dictionary, :expired_seen) == true
@@ -320,6 +367,34 @@ defmodule Onchain.FilterTest do
     end
   end
 
+  test "eth_newFilter keeps the address and puts a single event signature before indexed topics" do
+    Process.register(self(), :cartouche_filter_uninstall)
+
+    start_supervised!(
+      {Onchain.Filter,
+       name: TransferTopicsFilter,
+       address: <<1::160>>,
+       events: ["Transfer(address indexed from, address indexed to, uint256 amount)"],
+       topics: [<<2::256>>, <<3::256>>],
+       rpc_opts: [req_options: [plug: &UninstallClient.call/1]]}
+    )
+
+    assert_receive {"eth_newFilter", params}
+
+    assert params == [
+             %{
+               "address" => "0x0000000000000000000000000000000000000001",
+               "topics" => [
+                 "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                 Onchain.Hex.encode_hex(<<2::256>>),
+                 Onchain.Hex.encode_hex(<<3::256>>)
+               ]
+             }
+           ]
+
+    assert :ok = stop_supervised(Onchain.Filter)
+  end
+
   test "uninstalls the node-side filter with the issued filter id on stop" do
     Process.register(self(), :cartouche_filter_uninstall)
 
@@ -365,7 +440,7 @@ defmodule Onchain.FilterTest do
 
     Onchain.Filter.listen(BlockHashFilter)
 
-    assert_receive {:hashes, [hash]}, 500
+    assert_receive {:subscription, {:block_hashes, "0xb10cf11e", [hash]}}, 500
     assert hash == Onchain.Hex.decode_word!("0xdc0818cf78f21a8e70579cb46a43643f78291264dda342ae31049421c82d21ae")
   end
 
@@ -380,7 +455,7 @@ defmodule Onchain.FilterTest do
 
     Onchain.Filter.listen(PendingHashFilter)
 
-    assert_receive {:hashes, [hash]}, 500
+    assert_receive {:subscription, {:pending_transactions, "0xpend1ng", [hash]}}, 500
     assert hash == Onchain.Hex.decode_word!("0x88df016429689c079f3b2f6ad39fa052532c56795b733da78a91ebe6a713944b")
   end
 
@@ -395,7 +470,7 @@ defmodule Onchain.FilterTest do
 
     Onchain.Filter.listen(ExpiredBlockFilter)
 
-    assert_receive {:hashes, [hash]}, 500
+    assert_receive {:subscription, {:block_hashes, "0xb10c036", [hash]}}, 500
     assert byte_size(hash) == 32
 
     assert {:dictionary, dictionary} = Process.info(filter_pid, :dictionary)
@@ -463,7 +538,7 @@ defmodule Onchain.FilterTest do
 
     Onchain.Filter.listen(ExpiredPendingFilter)
 
-    assert_receive {:hashes, [hash]}, 500
+    assert_receive {:subscription, {:pending_transactions, "0xpend036", [hash]}}, 500
     assert byte_size(hash) == 32
 
     assert {:dictionary, dictionary} = Process.info(filter_pid, :dictionary)
@@ -587,7 +662,10 @@ end
 defmodule Onchain.Filter.IntegrationTest do
   use ExUnit.Case, async: true
 
-  import Onchain.Test.Live, only: [live_opts: 0]
+  import Onchain.Test.Live, only: [assert_node_available!: 0, live_opts: 0]
+
+  alias Onchain.Filter
+  alias Onchain.RPC
 
   @moduletag :integration
 
@@ -603,23 +681,43 @@ defmodule Onchain.Filter.IntegrationTest do
   @block_poll_interval 2_000
 
   setup_all do
-    Onchain.Test.Live.assert_node_available!()
+    assert_node_available!()
     :ok
+  end
+
+  @tag timeout: 90_000
+  test "HTTP WETH9 Transfers match subscription logs and stop invalidates the filter ID" do
+    opts = live_opts()
+    address = Onchain.Hex.decode_hex!(@weth9)
+    topic = Onchain.Hex.decode_word!("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef")
+
+    pid =
+      start_supervised!(
+        {Filter,
+         name: LiveTransferFilter, kind: :log, address: address, topics: [topic], rpc_opts: opts, check_delay: 2_000}
+      )
+
+    Filter.listen(pid)
+
+    assert_receive {:subscription, {:logs, id, %Filter.Log{address: ^address, topics: [^topic | _]}}}, 60_000
+    assert :ok = stop_supervised(Filter)
+    assert {:error, %{code: -32_000, message: message}} = RPC.send_rpc("eth_getFilterChanges", [id], opts)
+    assert message =~ ~r/filter not found/i
   end
 
   test "log filter over a historical range decodes real logs, then uninstalls" do
     opts = live_opts()
 
     params = %{"address" => @weth9, "fromBlock" => @anchor_block, "toBlock" => @anchor_block}
-    assert {:ok, id} = Onchain.RPC.send_rpc("eth_newFilter", [params], opts)
+    assert {:ok, id} = RPC.send_rpc("eth_newFilter", [params], opts)
     assert is_binary(id)
 
     # A freshly created filter has no *changes* yet — the backlog is what
     # `eth_getFilterLogs` returns, and that is where the shape is provable.
-    assert {:ok, changes} = Onchain.RPC.send_rpc("eth_getFilterChanges", [id], opts)
+    assert {:ok, changes} = RPC.send_rpc("eth_getFilterChanges", [id], opts)
     assert is_list(changes)
 
-    assert {:ok, logs} = Onchain.RPC.get_filter_logs(id, opts)
+    assert {:ok, logs} = RPC.get_filter_logs(id, opts)
     assert logs != [], "expected WETH9 logs in block #{@anchor_block}; is the node an archive node?"
 
     Enum.each(logs, fn log ->
@@ -631,12 +729,12 @@ defmodule Onchain.Filter.IntegrationTest do
       assert Enum.all?(log.topics, &(byte_size(&1) == 32))
     end)
 
-    assert {:ok, true} = Onchain.RPC.send_rpc("eth_uninstallFilter", [id], opts)
+    assert {:ok, true} = RPC.send_rpc("eth_uninstallFilter", [id], opts)
   end
 
   test "block filter yields block hashes as the chain advances, then uninstalls" do
     opts = live_opts()
-    assert {:ok, id} = Onchain.RPC.new_block_filter(opts)
+    assert {:ok, id} = RPC.new_block_filter(opts)
     assert is_binary(id)
 
     hashes = poll_until_non_empty(id, opts, @block_poll_attempts)
@@ -646,15 +744,15 @@ defmodule Onchain.Filter.IntegrationTest do
 
     Enum.each(hashes, fn hash -> assert byte_size(Onchain.Hex.decode_word!(hash)) == 32 end)
 
-    assert {:ok, true} = Onchain.RPC.send_rpc("eth_uninstallFilter", [id], opts)
+    assert {:ok, true} = RPC.send_rpc("eth_uninstallFilter", [id], opts)
   end
 
   test "pending-transaction filter installs and uninstalls; payload shape asserted only when the node shares its mempool" do
     opts = live_opts()
-    assert {:ok, id} = Onchain.RPC.new_pending_transaction_filter(opts)
+    assert {:ok, id} = RPC.new_pending_transaction_filter(opts)
     assert is_binary(id)
 
-    assert {:ok, hashes} = Onchain.RPC.send_rpc("eth_getFilterChanges", [id], opts)
+    assert {:ok, hashes} = RPC.send_rpc("eth_getFilterChanges", [id], opts)
 
     # Recorded observation, not a skip: most hosted archive endpoints install
     # the filter but never surface mempool contents to an external caller, so an
@@ -668,14 +766,14 @@ defmodule Onchain.Filter.IntegrationTest do
         Enum.each(hashes, fn hash -> assert byte_size(Onchain.Hex.decode_word!(hash)) == 32 end)
     end
 
-    assert {:ok, true} = Onchain.RPC.send_rpc("eth_uninstallFilter", [id], opts)
+    assert {:ok, true} = RPC.send_rpc("eth_uninstallFilter", [id], opts)
   end
 
   @spec poll_until_non_empty(String.t(), Keyword.t(), non_neg_integer()) :: [String.t()]
   defp poll_until_non_empty(_id, _opts, 0), do: []
 
   defp poll_until_non_empty(id, opts, remaining) do
-    assert {:ok, hashes} = Onchain.RPC.send_rpc("eth_getFilterChanges", [id], opts)
+    assert {:ok, hashes} = RPC.send_rpc("eth_getFilterChanges", [id], opts)
 
     if hashes == [] do
       Process.sleep(@block_poll_interval)
