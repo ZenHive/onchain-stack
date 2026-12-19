@@ -529,9 +529,12 @@ commonware dependency is added to the core ABI NIF.
 `Onchain.Precompiled` supplies the shared targets and release naming.
 `ONCHAIN_TEMPO_BUILD=1` forces a source build; a checkout without a checksum
 also builds locally. Release assets belong under `onchain_tempo-v<VERSION>`.
-Run `scripts/build-precompiled.sh`, have the human create the release with the
-artifacts (never an agent; root CLAUDE.md publish step 10), then generate and
-commit `checksum-Elixir.Onchain.Tempo.Native.exs` before publishing Hex.
+From the monorepo root, run `bin/nif-release.sh prep onchain_tempo`. It
+builds the artifacts and prints the `gh release create` command, which the
+human runs (never an agent; root CLAUDE.md publish step 10). Then run
+`bin/nif-release.sh finish onchain_tempo`. It verifies the release, writes
+`checksum-Elixir.Onchain.Tempo.Native.exs` for commit before publishing Hex,
+and prints the commit and publish commands.
 The initial Tempo artifacts/checksum are not published by this change.
 
 The native decoder adapts only the fee-payer-service `0x00` marker before

@@ -631,6 +631,10 @@ mpp) to `~/_DATA/code/<name>`; root location overridable via
   phrase, and positively checks that every declared `sibling/2` appears in
   `mix.lock` as a `{:hex, …}` entry. **Never publishes** — `mix hex.publish`
   (2FA) stays a human step, always.
+- `nif-release.sh prep|finish <pkg>` — the precompiled-NIF release ceremony
+  for onchain, onchain_evm and onchain_tempo (publish step 10). It builds the
+  artifacts and checks the release and checksums. It only prints the
+  `gh release create` and `mix hex.publish` commands for the human.
 
 **"Is everything up to date?" has two independent axes — answer both:**
 release parity (local `@version` vs Hex, from `publish-prep.sh status`) and
@@ -664,15 +668,24 @@ analyzer; a green publish-parity report says nothing about that.
 10. **Native packages only (onchain, onchain_evm, onchain_tempo): the
     precompiled-NIF GitHub release is a human step too.** RustlerPrecompiled
     downloads from `…/releases/download/<pkg>-v<ver>`, so every version,
-    including a pure-Elixir patch, needs that release before Hex. Build the
-    artifacts from the pushed release commit (`scripts/build-precompiled.sh`
-    into an empty `OUT_DIR`), then hand the human the exact
-    `gh release create <pkg>-v<ver> <artifacts> --target <sha> …` command.
-    Never run `gh release create`/`upload` yourself: it creates a public tag
-    and public binaries, the same class as `hex.publish`. After the human
-    confirms it, run `mix rustler_precompiled.download <Native> --all --print`
-    and commit the checksum file. Only then go to step 11. Task 9055 folds
-    this into one script.
+    including a pure-Elixir patch, needs that release before Hex (DIST-16).
+    From the monorepo root, after step 9's push:
+    1. `bin/nif-release.sh prep <pkg>` refuses a dirty tree, an unpushed
+       `HEAD` or a version not ahead of Hex. It then builds every artifact
+       into an empty `packages/<pkg>/artifacts/precompiled/<pkg>-v<ver>-<sha>/`
+       and prints the exact `gh release create … --target <HEAD sha>` command.
+       Hand that command to the human. Never run `gh release create`/`upload`
+       yourself: it creates a public tag and public binaries, the same class
+       as `hex.publish`.
+    2. After the human confirms it, `bin/nif-release.sh finish <pkg>` checks
+       that the release carries every expected asset, then runs
+       `mix rustler_precompiled.download <Native> --all --print` with the
+       package's source-build variable set. It checks that the checksum file
+       covers every `Onchain.Precompiled` target and prints the path-scoped
+       commit plus the `ONCHAIN_PUBLISH=1 mix hex.publish` handoff. Commit,
+       push, then go to step 11.
+    The script never creates releases, tags or publishes;
+    `test/nif_release_test.exs` covers its guards.
 11. **Hand off to the human:** state the exact `mix hex.publish` command
    (run from inside `packages/<name>`) and that 2FA is required. Do **not**
    run it yourself.

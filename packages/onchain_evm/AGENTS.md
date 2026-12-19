@@ -544,6 +544,7 @@ warnings pass. Any ignore must be a commented per-advisory entry in the crate's
 - All modules use `Onchain.*` namespace (e.g., `Onchain.EVM`) — same as when it lived in the monolith
 - Rust NIFs via Rustler: `otp_app: :onchain_evm` (not `:onchain`)
 - Two native crates: `native/onchain_evm/` (revm) and `native/onchain_solidity/` (Alloy + solar-parse)
+- Native release: from the monorepo root, `bin/nif-release.sh prep onchain_evm` builds both crates' artifacts (`scripts/build-precompiled.sh` delegates to core's) and prints the `gh release create` command for the human (never an agent; root CLAUDE.md publish step 10). After the release, `bin/nif-release.sh finish onchain_evm` writes `checksum-Elixir.Onchain.EVM.exs` and `checksum-Elixir.Onchain.Solidity.exs` for commit before Hex publish.
 - `sibling(:onchain, "~> 0.12")`
 - Standard error tuples: `{:ok, result} | {:error, {:tag, reason}}`
 

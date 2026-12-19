@@ -693,25 +693,19 @@ short: this checkout source-builds core and needs Rust/Cargo (DIST-4), while
 bad checksum (DIST-2, DIST-3). `ONCHAIN_BUILD` / `ONCHAIN_EVM_BUILD` are scoped
 per crate (DIST-7), and unsupported hosts are rejected (DIST-6).
 
-Publish-time commands (run from this package; artifacts must be built from the
-exact release revision):
+Publish-time release (from the monorepo root, on the pushed release commit;
+root CLAUDE.md publish step 10):
 
 ```sh
 # Requires Rust targets, Zig and cargo-zigbuild on the release builder only.
-# Use an empty OUT_DIR; the script rejects stale artifact directories.
-OUT_DIR="$PWD/artifacts/precompiled/release" scripts/build-precompiled.sh
-# Produces aarch64/x86_64 Darwin, aarch64/x86_64 GNU/Linux, x86_64 musl.
-# Human step, never run by an agent (public tag + binaries; root CLAUDE.md publish step 10):
-#   gh release create onchain-v<ver> artifacts/precompiled/release/*.tar.gz --target <release sha> ...
-# After the human confirms the release:
-mix rustler_precompiled.download Onchain.ABI.Native --all --print
-# Commit checksum-Elixir.Onchain.ABI.Native.exs, then verify packaging:
-ONCHAIN_PUBLISH=1 mix deps.get
-ONCHAIN_PUBLISH=1 mix hex.build | tee artifacts/hex-build.log
-! grep -q 'excluded from the package' artifacts/hex-build.log
-# Inspect metadata/files and ensure checksum-Elixir.Onchain.ABI.Native.exs is included.
-# Restore the development lock after publish preparation.
-git restore mix.lock
+bin/nif-release.sh prep onchain
+#   Builds aarch64/x86_64 Darwin, aarch64/x86_64 GNU/Linux and x86_64 musl into
+#   an empty artifacts dir and prints the `gh release create onchain-v<ver> ...`
+#   command. That command is a human step, never run by an agent.
+bin/nif-release.sh finish onchain
+#   After the human confirms the release: checks the assets, writes
+#   checksum-Elixir.Onchain.ABI.Native.exs and prints the commit + publish commands.
+bin/publish-prep.sh check onchain   # ONCHAIN_PUBLISH=1 hex.build gate
 ```
 
 Verify a fresh consumer of the built tarball with Cargo absent from PATH and
