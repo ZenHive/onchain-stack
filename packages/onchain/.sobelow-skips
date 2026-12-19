@@ -1,4 +1,7 @@
 Config.HTTPS: HTTPS Not Enabled,config/prod.exs:0,2B5C077
+DOS.ModuleConcat: Atom Creation in Dynamic Module Names,lib/onchain/contract/generator.ex:864,622FF6B
+DOS.ModuleConcat: Atom Creation in Dynamic Module Names,lib/onchain/contract/generator.ex:931,2740787
+DOS.ModuleConcat: Atom Creation in Dynamic Module Names,lib/onchain/contract/generator.ex:938,4C860B9
 DOS.StringToAtom: Unsafe `String.to_atom`,lib/onchain/contract/generator.ex:379,2B8B699
 DOS.StringToAtom: Unsafe `String.to_atom`,lib/onchain/log.ex:289,5EAA1D3
 Traversal.FileModule: Directory Traversal in `File.read!`,lib/onchain/contract/generator.ex:113,3643002

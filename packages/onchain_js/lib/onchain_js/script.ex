@@ -123,8 +123,7 @@ defmodule OnchainJs.Script do
 
   defp do_bundle(entry, opts) do
     case QuickBEAM.JS.bundle_file(entry, opts) do
-      {:ok, js} when is_binary(js) -> {:ok, js}
-      {:ok, other} -> {:error, {:bundle_error, entry, {:unexpected_bundle_output, other}}}
+      {:ok, js} -> {:ok, js}
       {:error, reason} -> {:error, {:bundle_error, entry, reason}}
     end
   end

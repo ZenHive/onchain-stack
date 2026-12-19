@@ -87,9 +87,12 @@ Decide in this order:
 1. **Platforms → UI stack.** Multi-platform → TypeScript (React + Expo + Tauri/Electron) or Flutter. Elixir/LiveView only for explicitly web-only. Per-platform native (SwiftUI, Compose, WinUI, GTK) only when OS integration is the product (widgets, background execution, share/system extensions, platform UX a cross-platform stack can't reach) **and** harness has the native verification loop for that platform. Reason: for agents the bottleneck is verification — N native codebases mean N toolchains, test frameworks and reviews per feature.
 2. **Official SDKs.** Use maintained official libraries (ccxt, viem, alloy, go-ethereum, protocol SDKs) in their language. Never port them.
 3. **Known over own.** Product code sits on libraries agents know from training. Every library the user would own needs explicit approval, with the reason nothing known solves it stated in the task.
+   - Same inside apps: never hand-roll standard app infrastructure — auth/user management, HTTP routing/static serving, schema validation, ORM/migrations, UI primitives/modals, client routing, server-state caching, wallet connectors, structured logging, protocol SDKs.
+   - Establish the standard libraries in the initial scaffold (Task 1), before the first feature. TypeScript defaults: Hono, Zod, Drizzle, Better Auth, pino; Tailwind, shadcn/ui, TanStack Router/Query, wagmi.
+   - Reviewer: a hand-rolled substitute is a `reject` unless the task explicitly justifies why no known library fits.
 4. **Backend by main workload:**
-   - multi-platform app → TypeScript end to end (chain via viem, exchanges via ccxt)
-   - many long-lived stateful connections → Elixir
+   - multi-platform app with TS-only official SDKs (chain via viem, exchanges via ccxt, venue SDKs) or a thin API → TypeScript end to end, on standard app infra (rule 3), not hand-rolled
+   - many long-lived stateful connections, or a multi-tenant domain/auth/policy/workflow backend without TS-only SDK lock-in → Elixir / Ash, exposed via JSON API to the rule-1 multi-platform UI
    - standalone integration service / worker with official SDKs in Go → Go
    - bounded core: EVM simulation (revm), heavy compute, Tauri backend → Rust
    - research / quant / ML → Python, not as default for long-running services
@@ -102,9 +105,9 @@ State the stack and the deciding criterion. A Hex publish as "distribution bet" 
 
 Evidence (2026-09 audit): 21 Hex packages with no external dependents; `onchain-stack` + `mpp` reimplement alloy/revm/viem and the official MPP SDKs; `bourse` (113k LOC) duplicates `ccxt`.
 
-## Never start the Phoenix server
+## Never start the dev server
 
-It is always already running on localhost:4000. Never `mix phx.server`; to verify behavior, ask the user to check the browser.
+The user runs each project's dev server (`mix phx.server` and equivalents). Never start it; to verify behavior, ask the user to check the browser.
 
 ## Tests
 
@@ -143,9 +146,9 @@ Reason to the fix by reading code; run once to confirm, not to discover. Treat a
 
 You have no telemetry or demand signal; the developer asking IS the demand signal. Don't gate requested work on "unproven demand", "wait until a Nth case", or "cheap to add later". A legitimate "wait" names an external blocker with an unblock path. Same for scores: "table-stakes" / "buyers expect" is not a reason — name a concrete one or score honestly low.
 
-## Git — commit / push / PR allowed by default
+## Git — commit & push freely, ask before PRs/issues/force-push
 
-Commit, push, open PRs without asking when the task calls for it; announce in one line. Only gate: **rewriting already-pushed history** (force-push, amend/rebase of shared commits) — confirm first.
+Commit locally and run non-force `git push` to your own repos/branches without asking when the task calls for it; announce in one line. Before opening/posting on GitHub (PR, issue, comment) or pushing to third-party/upstream repos, ask the user once: go ahead, and should a review by a different harness run first — with your recommendation (yes/no) and a one-line reason. **Rewriting already-pushed history** (force-push, amend/rebase of shared commits) always needs explicit confirmation.
 
 The working tree is shared — stage path-scoped:
 - Never `git add -A` / `git add .` / `git commit -a`. Stage `git add <path>` or commit `git commit <path>`; check `git diff --cached --name-only` before every commit.
@@ -201,7 +204,7 @@ Skip for mainstream language/framework knowledge and anything in the codebase or
 
 ## No evasion — sit with the hard thing
 
-Hitting a wall and silently moving to easier work is the failure. Deferring, skipping, "out of scope", "you could manually…" need the user's approval. Blocked → name it: "blocked on X because Y. Options: A, B." Tempted to add a fallback or nil-guard for missing data → ask whether it should come from upstream; then report instead of working around it. Must move on → a tracked TODO, not a silent gap.
+Hitting a wall and silently moving to easier work is the failure. Dropping or deferring the core of what was asked needs the user's approval; anything peripheral follows § Surface the override and gets a tracked TODO. Blocked → name it: "blocked on X because Y. Options: A, B." Tempted to add a fallback or nil-guard for missing data → ask whether it should come from upstream; then report instead of working around it. Must move on → a tracked TODO, not a silent gap.
 
 <!-- @-import: ~/.claude/includes/harness-guardrails.md -->
 ## Harness Guardrails (eager)
