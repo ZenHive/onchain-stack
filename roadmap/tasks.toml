@@ -4821,12 +4821,13 @@ phase = 3012
 bundle = "onchain_subscription_hardening"
 target_repo = "onchain"
 milestone = "stack_read_surface_boundary"
-status = "pending"
+status = "done"
 title = "Onchain.Filter (renamed Cartouche.Filter): Subscription-compatible delivery and optional ABI event decoding, so HTTP log/block/pending polling works on the default transport"
 scores = { d = 5, b = 6, u = 5 }
 depends_on = [9036]
 acceptance_criteria = ["No new module wraps the filter GenServer: the changes live in Onchain.Filter itself (the post-9036 name of Cartouche.Filter), and `grep -rn 'Cartouche.Filter' packages/*/lib` is empty", "An Onchain.Filter with kind: :log delivers the same message shape a Subscription {:logs, filter} consumer receives, and substitutes for it against an HTTP rpc_url on a known mainnet Transfer log, asserted on address and topic0", "The :block kind either delivers headers in Subscription's :new_heads shape or the hash-vs-header divergence is documented next to Onchain.Subscription's message table and pinned by a test; :pending delivers a hash list in a tested shape", "Stopping the filter uninstalls the node-side filter, asserted with a follow-up eth_getFilterChanges that the node rejects, not assumed", "A kind: :log filter given an ABI event decodes matching logs through the surviving ABI event decoder before delivery, including an event with a tuple parameter", "The delivered message shapes for both transports are documented side by side in the moduledocs", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Modifying or replacing Onchain.Subscription — the WebSocket path is unchanged", "Named Onchain.RPC wrappers for cartouche 0.8.0's node-custody methods (accounts, coinbase, fill_transaction, sign, sign_transaction, send_transaction) — Onchain.RPC.call/3 already passes any method through, so wrappers are ergonomics with no capability behind them; file separately if a caller actually wants them", "eth_createAccessList, eth_baseFee, eth_blobBaseFee, eth_config and eth_capabilities — other 0.8.0 additions, unrelated to filters", "hieroglyph strict decode — task 88 owns that", "A new facade or wrapper module over the filter GenServer; the re-scope of 2026-09-29 changes Onchain.Filter in place", "Changing Onchain.RPC's default node URL (packages/onchain/lib/onchain/rpc.ex:195); tests use an explicit rpc_url"]
+touches = ["packages/onchain/lib/onchain/", "packages/onchain/lib/cartouche/filter.ex", "packages/onchain/test/", "packages/onchain/CHANGELOG.md"]
 assignee = "codex"
 model = "gpt-6-astra"
 body = """Onchain.Subscription is WebSocket-only: it drives :new_heads, :pending_transactions and {:logs, filter} through eth_subscribe (packages/onchain/lib/onchain/subscription.ex). A caller on an HTTP endpoint has no push path; the only log retrieval left is the one-shot Onchain.Transfer.fetch/2.
@@ -4838,9 +4839,14 @@ The HTTP sibling already exists: Cartouche.Filter (packages/onchain/lib/cartouch
 2. Add optional decoded contract-event delivery (the viem watchContractEvent shape) through the package's single surviving ABI event decoder after 9035, including tuple parameters. Do not revive Onchain.Log's comma-splitting parser (packages/onchain/lib/onchain/log.ex:1-12), which 9035 removes.
 
 Known trap for the tests: Onchain.RPC's default node URL is `https://mainnet.infura.io` (packages/onchain/lib/onchain/rpc.ex:195) with no project id, so it does not answer. Every live test passes an explicit rpc_url. Fixing the default is out of scope here."""
+implemented = "Updated Onchain.Filter in place to emit Subscription-compatible {:subscription, {type, id, payload}} messages, multi-event topic0 OR-list encoding, ABI event decoding with tuple params, side-by-side moduledoc tables, and unit + live mainnet tests."
+delivered_by = "codex"
+verified = true
+verified_by = "claude"
 created_at = "2026-08-25"
 scored_at = "2026-09-29"
-touches = ["packages/onchain/lib/onchain/", "packages/onchain/lib/cartouche/filter.ex", "packages/onchain/test/", "packages/onchain/CHANGELOG.md"]
+done_at = "2026-12-19"
+shipped_in = "e945512"
 
 [[task]]
 id = 3091
@@ -10839,13 +10845,12 @@ id = "9055"
 phase = 0
 bundle = "monorepo_root_gates"
 target_repo = "onchain-stack"
-status = "pending"
+status = "done"
 title = "One script for the precompiled-NIF release ceremony, with the GitHub release left as the human step"
 scores = { d = 4, b = 6, u = 6 }
 acceptance_criteria = ["`prep <pkg>` for each of onchain, onchain_evm and onchain_tempo builds the artifacts into an empty dir and prints a gh release create command whose tag, target sha and asset list match the package's @version and HEAD. It refuses with a clear message on a dirty tree, an unpushed HEAD, or a version already on Hex", "`finish <pkg>` fails loudly when the release is missing or lacks any expected asset (verified against a nonexistent version), and on success leaves an updated checksum-Elixir.<Native>.exs that lists every target from Onchain.Precompiled", "grep shows the script never invokes `gh release create`, `gh release upload`, `git tag`, `git push --tags` or `mix hex.publish`", "Root CLAUDE.md publish workflow and the three packages' CLAUDE.md native-release sections point at the script instead of the hand-run command sequence; AGENTS.md files are regenerated"]
 out_of_scope = ["Re-introducing GitHub Actions or any CI runner (operator decision 2026-08-22)", "Decoupling the NIF artifact version from the package version (rejected 2026-10-03: non-standard, and it risks consumers getting stale binaries)", "Creating any real GitHub release, tag or Hex publish while building or testing the script"]
 touches = ["bin/publish-prep.sh", "CLAUDE.md", "AGENTS.md", "packages/onchain/CLAUDE.md", "packages/onchain_evm/CLAUDE.md", "packages/onchain_tempo/CLAUDE.md", "docs/specs/onchain-distribution.md"]
-spec_changes = [{ rule = "DIST-16", op = "change" }]
 assignee = "codex"
 model = "gpt-6-astra"
 body = """
@@ -10858,8 +10863,15 @@ Collapse this into one script with two phases. A good home is a `nif` subcommand
 - **finish `<pkg>`:** check the release exists and every expected asset name is present, download the checksums, check the checksum file covers every target in `Onchain.Precompiled`, and print the path-scoped commit and the `ONCHAIN_PUBLISH=1 mix hex.publish` command.
 
 The script never creates releases or tags and never publishes. Those stay human steps, like hex.publish."""
+implemented = "Added bin/nif-release.sh (prep/finish) for onchain, onchain_evm, and onchain_tempo, DIST-16 test suite (test/nif_release_test.exs, 22 tests), updated DIST-16 Verified by, and updated root + package CLAUDE.md/AGENTS.md release sections."
+delivered_by = "claude"
+verified = true
+verified_by = "codex"
 created_at = "2026-10-02"
 scored_at = "2026-10-02"
+done_at = "2026-12-19"
+shipped_in = "1e9382f"
+spec_changes = [{ rule = "DIST-16", op = "change" }]
 
 [[task]]
 id = "9056"

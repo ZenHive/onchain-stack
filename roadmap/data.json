@@ -7158,7 +7158,7 @@
       "bundle": "onchain_subscription_hardening",
       "target_repo": "onchain",
       "milestone": "stack_read_surface_boundary",
-      "status": "pending",
+      "status": "done",
       "title": "Onchain.Filter (renamed Cartouche.Filter): Subscription-compatible delivery and optional ABI event decoding, so HTTP log/block/pending polling works on the default transport",
       "scores": {
         "d": 5,
@@ -7197,9 +7197,15 @@
         "packages/onchain/test/",
         "packages/onchain/CHANGELOG.md"
       ],
+      "shipped_in": "e945512",
       "body": "Onchain.Subscription is WebSocket-only: it drives :new_heads, :pending_transactions and {:logs, filter} through eth_subscribe (packages/onchain/lib/onchain/subscription.ex). A caller on an HTTP endpoint has no push path; the only log retrieval left is the one-shot Onchain.Transfer.fetch/2.\n\nThe HTTP sibling already exists: Cartouche.Filter (packages/onchain/lib/cartouche/filter.ex) takes kind: :log | :block | :pending, delivers {:event, log} or {:hashes, hashes}, recovers from expired filters, and uninstalls the node-side filter in terminate/2 (filter.ex:100). Nothing outside its own module and tests starts it.\n\n(2026-09-29 review, re-scoped) Do NOT add a new Onchain.* facade over it. That would create one more Cartouche.*/Onchain.* duplicate pair, the exact class 9035 removes. This task runs after 9036, when the module is Onchain.Filter, and changes that module in place:\n1. Align its delivered message shapes with Onchain.Subscription's, so a consumer can switch transports without rewriting its receive loop. One mismatch is real, not cosmetic: an eth_subscribe newHeads subscription pushes block headers, while eth_newBlockFilter returns block hashes. Resolve it explicitly: either the :block poller fetches the headers, or the difference is documented and tested as the one intended divergence.\n2. Add optional decoded contract-event delivery (the viem watchContractEvent shape) through the package's single surviving ABI event decoder after 9035, including tuple parameters. Do not revive Onchain.Log's comma-splitting parser (packages/onchain/lib/onchain/log.ex:1-12), which 9035 removes.\n\nKnown trap for the tests: Onchain.RPC's default node URL is `https://mainnet.infura.io` (packages/onchain/lib/onchain/rpc.ex:195) with no project id, so it does not answer. Every live test passes an explicit rpc_url. Fixing the default is out of scope here.",
       "created_at": "2026-08-25",
+      "done_at": "2026-12-19",
       "scored_at": "2026-09-29",
+      "implemented": "Updated Onchain.Filter in place to emit Subscription-compatible {:subscription, {type, id, payload}} messages, multi-event topic0 OR-list encoding, ABI event decoding with tuple params, side-by-side moduledoc tables, and unit + live mainnet tests.",
+      "delivered_by": "codex",
+      "verified": true,
+      "verified_by": "claude",
       "cross_repo": []
     },
     {
@@ -16728,7 +16734,7 @@
       "phase": 0,
       "bundle": "monorepo_root_gates",
       "target_repo": "onchain-stack",
-      "status": "pending",
+      "status": "done",
       "title": "One script for the precompiled-NIF release ceremony, with the GitHub release left as the human step",
       "scores": {
         "d": 4,
@@ -16762,9 +16768,15 @@
         "packages/onchain_tempo/CLAUDE.md",
         "docs/specs/onchain-distribution.md"
       ],
+      "shipped_in": "1e9382f",
       "body": "(2026-10-03) DIST-16 in docs/specs/onchain-distribution.md now states the rule this script serves. Tag any script test `# spec-tags: DIST-16` and update DIST-16's \"Verified by\" line to name the script and test.\n\nonchain, onchain_evm and onchain_tempo ship Rust NIFs through RustlerPrecompiled. Their base_url is `…/releases/download/<pkg>-v<version>`, so every Hex release, including a pure-Elixir patch, needs a GitHub release carrying that version's artifacts plus a committed checksum file before `mix hex.publish`. This NIF-per-package-version coupling is the Elixir community standard (explorer, tokenizers and mdex do the same), and it stays. What is non-standard is that there is no CI: by operator decision (2026-08-22) there are no GitHub Actions, so the steps run by hand. They are build into an empty dir, create the release, `mix rustler_precompiled.download <Native> --all --print`, commit the checksum, then the `ONCHAIN_PUBLISH=1` hex.build check. Observed 2026-10-03 cutting onchain 0.16.1: the ordering is easy to get wrong, and an agent tried to run `gh release create` itself, which the auto-mode classifier blocked as a public surface.\n\nCollapse this into one script with two phases. A good home is a `nif` subcommand of `bin/publish-prep.sh`; a sibling script is acceptable if it reads better.\n- **prep `<pkg>`:** check the tree is clean and HEAD is pushed to origin, check `@version` is ahead of Hex, run the package's `scripts/build-precompiled.sh` into an empty OUT_DIR, then print the exact `gh release create <pkg>-v<ver> <artifacts> --target <HEAD sha> --title … --notes …` command for the human.\n- **finish `<pkg>`:** check the release exists and every expected asset name is present, download the checksums, check the checksum file covers every target in `Onchain.Precompiled`, and print the path-scoped commit and the `ONCHAIN_PUBLISH=1 mix hex.publish` command.\n\nThe script never creates releases or tags and never publishes. Those stay human steps, like hex.publish.",
       "created_at": "2026-10-02",
+      "done_at": "2026-12-19",
       "scored_at": "2026-10-02",
+      "implemented": "Added bin/nif-release.sh (prep/finish) for onchain, onchain_evm, and onchain_tempo, DIST-16 test suite (test/nif_release_test.exs, 22 tests), updated DIST-16 Verified by, and updated root + package CLAUDE.md/AGENTS.md release sections.",
+      "delivered_by": "claude",
+      "verified": true,
+      "verified_by": "codex",
       "spec_changes": [
         {
           "rule": "DIST-16",

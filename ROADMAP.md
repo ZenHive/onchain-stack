@@ -18,7 +18,7 @@
 - **target_version:** none
 - **status:** 🔄 active
 - **hypothesis:** Tests whether, with cartouche folded into onchain (9030), every spec'd read method can end up with exactly one transport, one decoder and one struct — Cartouche.RPC and Onchain.RPC reconciled before 9036 renames them into a single Onchain.RPC.
-- **pinned tasks:** 9/10 done
+- **pinned tasks:** 10/10 done
 
 ### onchain_core_consolidation — [onchain] One core package, encoding from alloy
 
@@ -117,7 +117,7 @@
 | Task 9027 | ⛔ | 🎁 **monorepo_root_gates** · Make AGENTS freshness reproducible on harness nodes without stale workspace imports [D:3/B:5/U:6 → Eff:1.83?] 🚀 |
 | Task 9037 | ✅ | 🎁 **monorepo_root_gates** · Declare onchain_solana's direct public_key application dependency [D:1/B:4/U:5 → Eff:4.5?] 🎯 |
 | Task 9054 | ⬜ | 🎁 **monorepo_root_gates** · Centralize the per-package mix.exs gate aliases, docs and dialyzer config in shared/mix_helpers.exs and fix the drift it exposes [D:4/B:5/U:5 → Eff:1.25?] 📋 |
-| Task 9055 | ⬜ | 🎁 **monorepo_root_gates** · One script for the precompiled-NIF release ceremony, with the GitHub release left as the human step [D:4/B:6/U:6 → Eff:1.5?] 🚀 |
+| Task 9055 | ✅ | 🎁 **monorepo_root_gates** · One script for the precompiled-NIF release ceremony, with the GitHub release left as the human step [D:4/B:6/U:6 → Eff:1.5?] 🚀 |
 | Task 9056 | ⬜ | 🎁 **monorepo_root_gates** · 🔒 Remove RUSTSEC-2026-0387 .cargo/audit.toml ignores once alloy, revm, and tempo-primitives move off k256/p256 0.13 [D:3/B:5/U:3 → Eff:1.33] 📋 |
 <!-- TASKS:END -->
 
@@ -410,7 +410,7 @@
 | Task 3087 | ⛔ | 🎁 **onchain_differential_testing** · 🔒 Mutation-adequacy campaign over the signing, key and address surface [D:5/B:8/U:3 → Eff:1.1?] 📋 |
 | Task 3088 | ✅ | 🎁 **onchain_abi_decode_hardening** · 🔒 Expose hieroglyph's strict decode mode through the Onchain.ABI, Contract and Log decode surface [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 3089 | ✅ | 🎁 **onchain_signer_backend_contract** · 🚀 **stack_read_surface_boundary** · 🔒 Route Onchain.Signer.sign_transaction through cartouche's {backend, config} carrier instead of the legacy MFA [D:3/B:7/U:6 → Eff:2.17?] 🎯 |
-| Task 3090 | ⬜ | 🎁 **onchain_subscription_hardening** · 🚀 **stack_read_surface_boundary** · Onchain.Filter (renamed Cartouche.Filter): Subscription-compatible delivery and optional ABI event decoding, so HTTP log/block/pending polling works on the default transport [D:5/B:6/U:5 → Eff:1.1?] 📋 |
+| Task 3090 | ✅ | 🎁 **onchain_subscription_hardening** · 🚀 **stack_read_surface_boundary** · Onchain.Filter (renamed Cartouche.Filter): Subscription-compatible delivery and optional ABI event decoding, so HTTP log/block/pending polling works on the default transport [D:5/B:6/U:5 → Eff:1.1?] 📋 |
 | Task 3091 | ✅ | 🎁 **onchain_node_portability** · Normalize node-capability refusals into typed errors instead of passing the raw JSON-RPC code through [D:3/B:7/U:7 → Eff:2.33?] 🎯 |
 | Task 3092 | ⬜ | 🎁 **onchain_node_portability** · Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries [D:3/B:7/U:6 → Eff:2.17?] 🎯 |
 | Task 3093 | ⬜ | 🎁 **onchain_rpc_composition** · eth_createAccessList end to end: the access list feeds Signer.build_transaction unmodified, with gas comparison and partial failure pinned live [D:3/B:6/U:5 → Eff:1.83?] 🚀 |
