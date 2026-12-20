@@ -1,42 +1,30 @@
-# Security Policy
+# Security policy for `onchain_aave`
 
-`onchain_aave` wraps Aave V3 protocol interactions — calldata construction for
-supply/borrow/repay/withdraw and position reads. Mis-encoded calldata or a
-misread position can move or risk funds, so we take security reports seriously.
+Only the **0.7** release line (currently **0.7.0**) receives security fixes.
 
-## Supported Versions
+## Reporting a vulnerability
 
-This library is pre-1.0; only the current release line receives security fixes.
+[Report privately through the onchain-stack security advisory form](https://github.com/ZenHive/onchain-stack/security/advisories/new).
+Include the affected version, impact and a minimal reproduction with secrets
+removed. Keep details out of public issues and pull requests.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.2.x   | :white_check_mark: |
-| < 0.2   | :x:                |
+## In scope
 
-## Reporting a Vulnerability
+- Network and contract selection in `Onchain.Aave.Contracts`.
+- V3 calldata, allowances, oracle prices and account data in
+  `Onchain.Aave.Pool`, `DebtToken`, `Oracle` and `UiPoolDataProvider`.
+- V4 calls and decoding in `Onchain.Aave.V4.Hub`, `Spoke`, `TokenizationSpoke`,
+  `Oracle` and `PositionManager`. Calls must preserve the intended reserve,
+  position owner, spender and amount.
+- Rounding and risk calculations in `Onchain.Aave.Math` and
+  `Onchain.Aave.Math.V4` that could misstate a position.
 
-**Do not open a public issue for security vulnerabilities.**
+## External dependencies
 
-Report privately through GitHub's **Security** tab on this repository:
-**Security → Advisories → "Report a vulnerability"**
-(<https://github.com/ZenHive/onchain-stack/security/advisories/new>).
+Report defects confined to Aave contracts or `decimal` to their maintainers.
+Report integration errors and bugs in the sibling `onchain` package here.
 
-This opens a private advisory visible only to you and the maintainers.
+## What to expect
 
-### In scope
-
-- Aave V3 calldata construction and parameter/selector encoding
-- Reserve-data and position decoding
-
-### Out of scope
-
-- The Aave V3 protocol contracts themselves
-- Vulnerabilities in upstream dependencies (`onchain`, `onchain_evm`) — a heads-up is welcome.
-
-### What to expect
-
-- **Acknowledgement** within a few business days.
-- A fix or mitigation plan communicated through the private advisory.
-- Coordinated disclosure: we'll agree on a disclosure timeline with you before any public release.
-
-Thank you for helping keep the stack safe.
+We acknowledge reports within a few business days, discuss a fix or mitigation
+privately and agree on a disclosure timeline with you before publication.

@@ -1,44 +1,31 @@
-# Security Policy
+# Security policy for `onchain_tempo`
 
-`onchain_tempo` provides low-level Tempo blockchain primitives — 0x76 transaction
-handling, signing, TIP-20 calldata encoding, and RPC. Bugs in this surface can
-move funds or corrupt signed payloads, so we take security reports seriously.
+Only the **0.13** release line (currently **0.13.1**) receives security fixes.
 
-## Supported Versions
+## Reporting a vulnerability
 
-This library is pre-1.0; only the current release line receives security fixes.
+[Report privately through the onchain-stack security advisory form](https://github.com/ZenHive/onchain-stack/security/advisories/new).
+Include the affected version, impact and a minimal reproduction with secrets
+removed. Keep details out of public issues and pull requests.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.5.x   | :white_check_mark: |
-| < 0.5   | :x:                |
+## In scope
 
-## Reporting a Vulnerability
+- Construction, signing, fee-payer co-signing and payment matching in
+  `Onchain.Tempo.Transaction` and `Onchain.Tempo.Transaction.Builder`.
+- 0x76 encoding and decoding in `Onchain.Tempo.Codec` and the
+  `Onchain.Tempo.Native` Rust NIF. Round trips must preserve signed fields.
+- TIP-20 calldata in `Onchain.Tempo.TIP20`, simulation, broadcast and
+  receipt handling in `Onchain.Tempo.RPC`, and transfer event decoding
+  in `Onchain.Tempo.Transfer`.
 
-**Do not open a public issue for security vulnerabilities.**
+## Out of scope
 
-Report privately through GitHub's **Security** tab on this repository:
-**Security → Advisories → "Report a vulnerability"**
-(<https://github.com/ZenHive/onchain-stack/security/advisories/new>).
+Issues requiring an already compromised developer machine are out of scope.
 
-This opens a private advisory visible only to you and the maintainers.
+Report defects confined to `tempo-primitives`, Alloy or `req` to their
+maintainers. Report our integration and sibling `onchain` issues here.
 
-### In scope
+## What to expect
 
-- Transaction construction, deserialization, and payment matching (`Onchain.Tempo.Transaction`)
-- Signing and fee-payer co-signing (k256 / recid recovery paths)
-- TIP-20 selector and calldata encoding (`Onchain.Tempo.TIP20`)
-- RPC broadcast / receipt parsing and event-log decoding
-
-### Out of scope
-
-- Vulnerabilities in upstream dependencies (`onchain`, `cartouche`, `req`) — report those to their respective projects, though we welcome a heads-up.
-- Issues requiring a malicious local environment or compromised developer machine.
-
-### What to expect
-
-- **Acknowledgement** within a few business days.
-- A fix or mitigation plan communicated through the private advisory.
-- Coordinated disclosure: we'll agree on a disclosure timeline with you before any public release.
-
-Thank you for helping keep the Tempo ecosystem safe.
+We acknowledge reports within a few business days, discuss a fix or mitigation
+privately and agree on a disclosure timeline with you before publication.

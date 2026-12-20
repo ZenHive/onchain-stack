@@ -1,44 +1,30 @@
-# Security Policy
+# Security policy for `onchain_js`
 
-`onchain_js` runs JavaScript / npm packages on the BEAM via QuickBEAM, backed by
-Zig NIFs. Executing JS — potentially from untrusted bundles — together with the
-native boundary makes this a security-sensitive surface.
+Only the **0.5** release line (currently **0.5.0**) receives security fixes.
 
-## Supported Versions
+## Reporting a vulnerability
 
-This library is pre-1.0; only the current release line receives security fixes.
+[Report privately through the onchain-stack security advisory form](https://github.com/ZenHive/onchain-stack/security/advisories/new).
+Include the affected version, impact and a minimal reproduction with secrets
+removed. Keep details out of public issues and pull requests.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.2.x   | :white_check_mark: |
-| < 0.2   | :x:                |
+## In scope
 
-## Reporting a Vulnerability
+- Bundle resolution and loading from local npm dependencies in
+  `OnchainJs.Script`, including unintended file access.
+- Evaluation, JavaScript-to-Elixir calls and access to host capabilities
+  in `OnchainJs.Runtime`, including how we configure QuickBEAM.
+- Runtime lifecycle and isolation in `OnchainJs.RuntimeSupervisor`.
+  A single runtime retains globals across calls. Report state leaking
+  between separate runtimes or access beyond configured permissions.
 
-**Do not open a public issue for security vulnerabilities.**
+## External dependencies
 
-Report privately through GitHub's **Security** tab on this repository:
-**Security → Advisories → "Report a vulnerability"**
-(<https://github.com/ZenHive/onchain-stack/security/advisories/new>).
+Report defects confined to QuickBEAM and its native code, the `npm`
+Hex dependency or a loaded JavaScript package to its maintainers.
+Report our integration and sibling `onchain` issues here.
 
-This opens a private advisory visible only to you and the maintainers.
+## What to expect
 
-### In scope
-
-- The Zig NIF boundary — memory safety and sandbox escape
-- Evaluation of untrusted JavaScript / npm bundles
-- The Elixir↔JS bridge and handler exposure
-- Runtime pool / context isolation
-
-### Out of scope
-
-- Vulnerabilities within the npm packages you choose to load
-- Vulnerabilities in upstream dependencies — a heads-up is welcome.
-
-### What to expect
-
-- **Acknowledgement** within a few business days.
-- A fix or mitigation plan communicated through the private advisory.
-- Coordinated disclosure: we'll agree on a disclosure timeline with you before any public release.
-
-Thank you for helping keep the stack safe.
+We acknowledge reports within a few business days, discuss a fix or mitigation
+privately and agree on a disclosure timeline with you before publication.

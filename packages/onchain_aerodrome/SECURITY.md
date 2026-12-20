@@ -1,43 +1,29 @@
-# Security Policy
+# Security policy for `onchain_aerodrome`
 
-`onchain_aerodrome` wraps Aerodrome Finance protocol interactions on Base —
-calldata construction for pool/gauge/voter reads and writes, and reserve/price
-reads. Mis-encoded calldata or a misread position can move or risk funds, so
-we take security reports seriously.
+Only the **0.3** release line (currently **0.3.0**) receives security fixes.
 
-## Supported Versions
+## Reporting a vulnerability
 
-This library is pre-1.0; only the current release line receives security fixes.
+[Report privately through the onchain-stack security advisory form](https://github.com/ZenHive/onchain-stack/security/advisories/new).
+Include the affected version, impact and a minimal reproduction with secrets
+removed. Keep details out of public issues and pull requests.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
-| < 0.1   | :x:                |
+## In scope
 
-## Reporting a Vulnerability
+- Base contract addresses and ABI selection in `Onchain.Aerodrome.Contracts`
+  and `Onchain.Aerodrome.Bindings.Abi`.
+- Read calldata, filters and pagination in `Onchain.Aerodrome.Bindings.LpSugar`.
+  A failed page must not appear as a complete result.
+- Decoding untrusted pool, position, swap and token rows in
+  `Onchain.Aerodrome.Types.*`, including errors that misattribute balances.
 
-**Do not open a public issue for security vulnerabilities.**
+## External dependencies
 
-Report privately through GitHub's **Security** tab on this repository:
-**Security → Advisories → "Report a vulnerability"**
-(<https://github.com/ZenHive/onchain-stack/security/advisories/new>).
+Report defects confined to Aerodrome or Sugar contracts, `decimal` or
+`jason` to their maintainers. Report binding errors and bugs in the
+sibling `onchain` package here.
 
-This opens a private advisory visible only to you and the maintainers.
+## What to expect
 
-### In scope
-
-- Aerodrome calldata construction and parameter/selector encoding
-- Reserve-data and position decoding
-
-### Out of scope
-
-- The Aerodrome protocol contracts themselves
-- Vulnerabilities in upstream dependencies (`onchain`, `onchain_evm`) — a heads-up is welcome.
-
-### What to expect
-
-- **Acknowledgement** within a few business days.
-- A fix or mitigation plan communicated through the private advisory.
-- Coordinated disclosure: we'll agree on a disclosure timeline with you before any public release.
-
-Thank you for helping keep the stack safe.
+We acknowledge reports within a few business days, discuss a fix or mitigation
+privately and agree on a disclosure timeline with you before publication.

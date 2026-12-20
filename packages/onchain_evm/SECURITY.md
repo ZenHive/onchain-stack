@@ -1,44 +1,29 @@
-# Security Policy
+# Security policy for `onchain_evm`
 
-`onchain_evm` provides EVM simulation, Solidity parsing, tracing, and codegen,
-backed by a Rust (Rustler) NIF. Bugs in the native layer or in simulation/parsing
-of untrusted bytecode or Solidity are security-relevant.
+Only the **0.8** release line (currently **0.8.0**) receives security fixes.
 
-## Supported Versions
+## Reporting a vulnerability
 
-This library is pre-1.0; only the current release line receives security fixes.
+[Report privately through the onchain-stack security advisory form](https://github.com/ZenHive/onchain-stack/security/advisories/new).
+Include the affected version, impact and a minimal reproduction with secrets
+removed. Keep details out of public issues and pull requests.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.2.x   | :white_check_mark: |
-| < 0.2   | :x:                |
+## In scope
 
-## Reporting a Vulnerability
+- Simulation of untrusted bytecode and fork state in `Onchain.EVM`,
+  including misleading execution results and state leaking between runs.
+- Solidity parsing, import resolution and code generation inputs in
+  `Onchain.Solidity` and `Onchain.Solidity.Resolver`.
+- Trace interpretation in `Onchain.Trace` and memory safety, crashes or
+  resource exhaustion in either Rust NIF (`onchain_evm`, `onchain_solidity`).
 
-**Do not open a public issue for security vulnerabilities.**
+## External dependencies
 
-Report privately through GitHub's **Security** tab on this repository:
-**Security → Advisories → "Report a vulnerability"**
-(<https://github.com/ZenHive/onchain-stack/security/advisories/new>).
+Report flaws in simulated contracts or defects confined to `revm`,
+Alloy, `solar-parse` or Rustler to their maintainers. Report our integration
+and sibling `onchain` issues here.
 
-This opens a private advisory visible only to you and the maintainers.
+## What to expect
 
-### In scope
-
-- The Rust NIF boundary — memory safety and panics crossing the NIF
-- EVM simulation of untrusted bytecode
-- Solidity / source parsing of untrusted input
-- Trace and codegen output
-
-### Out of scope
-
-- Vulnerabilities in the contracts being simulated
-- Vulnerabilities in upstream dependencies — a heads-up is welcome.
-
-### What to expect
-
-- **Acknowledgement** within a few business days.
-- A fix or mitigation plan communicated through the private advisory.
-- Coordinated disclosure: we'll agree on a disclosure timeline with you before any public release.
-
-Thank you for helping keep the stack safe.
+We acknowledge reports within a few business days, discuss a fix or mitigation
+privately and agree on a disclosure timeline with you before publication.
