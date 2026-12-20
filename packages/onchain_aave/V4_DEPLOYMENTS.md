@@ -1,7 +1,7 @@
 # Aave V4 Deployments — Landscape Snapshot
 
 **Captured:** 2026-08-26
-**Purpose:** dated map of *where V4 actually is*, for sessions that would otherwise treat `V4_SCOPING.md` (Ethereum addresses as of 2026-04-20) as the whole story. Address and ABI detail for the DAO deployments still lives in [V4_SCOPING.md](V4_SCOPING.md); Task 69 re-derives that file from the current address book.
+**Purpose:** historical deployment landscape. Ethereum and Avalanche registry counts and coverage were refreshed on 2026-12-20. See [V4_SCOPING.md](V4_SCOPING.md) for the pinned addresses and naming rules.
 
 This is not an address registry. Do not copy numbers from here into `Onchain.Aave.Contracts`. Authority for DAO deployments is `aave-dao/aave-address-book`. Authority for the ether.fi Cash instance is the live Optimism deployment plus the AIP that listed it.
 
@@ -11,12 +11,12 @@ This is not an address registry. Do not copy numbers from here into `Onchain.Aav
 
 | Instance | Chain | Operator | In `safe.csv`? | Library coverage |
 |----------|-------|----------|----------------|------------------|
-| Ethereum DAO V4 (4 Hubs) | Ethereum (1) | Aave DAO | `AaveV4Ethereum` (304 entries) | Ethereum Core/Prime/Plus Hubs + Spokes wrapped; **Global Dollar Hub missing**; Hub type closed as `:core \| :prime \| :plus` |
-| Avalanche DAO V4 | Avalanche (43114) | Aave DAO | `AaveV4Avalanche` (73 entries), deployed 2026-07-15 | **Missing** — Task 69 |
+| Ethereum DAO V4 (4 Hubs) | Ethereum (1) | Aave DAO | `AaveV4Ethereum` (345 entries) | Core, Prime, Plus and Global Dollar Hubs, 14 Spokes and 38 Tokenization Spokes |
+| Avalanche DAO V4 | Avalanche (43114) | Aave DAO | `AaveV4Avalanche` (96 entries), deployed 2026-07-15 | Core Hub, 4 Spokes and 8 Tokenization Spokes |
 | ether.fi Cash | Optimism (10) | EtherFi (Aave-licensed whitelabel) | **No** `AaveV4Optimism` namespace | **Missing** — follow-on after 69 |
 | Base V4 | Base (8453) | Aave DAO (announced) | **No** `AaveV4Base` namespace | Not deployed. Tokenized-stock *lending* is "soon" |
 
-Verified 2026-08-26 against [aave-dao/aave-address-book `safe.csv`](https://github.com/aave-dao/aave-address-book/blob/main/safe.csv): the only `AaveV4*` chain IDs are `1` and `43114`.
+Counts use [aave-dao/aave-address-book `safe.csv` at `c4a14fad`](https://github.com/aave-dao/aave-address-book/blob/c4a14fad810547498d5a51f6149ba835beccc9ae/safe.csv). Other deployments below reflect the original August snapshot.
 
 ---
 
@@ -56,7 +56,7 @@ Stani, quoting [@alphaleaked](https://x.com/alphaleaked/status/20919275789866601
 
 ## Avalanche DAO V4
 
-First V4 deployment beyond Ethereum. Address book: 73 `AaveV4Avalanche` entries — one Core Hub (`0xd07369fAE4A5BB13c9Ce446B052c7867B1AbDf6e`), Main / Forex / AVAX-Correlated Spokes with oracles, seven Tokenization Spokes, full Position Manager set, Treasury Spoke. Contract-kind labels match Ethereum, so the registry shape does not need a new axis — only a new network key and an open Hub type.
+First V4 deployment beyond Ethereum. The 96 `AaveV4Avalanche` rows include the Core Hub (`0xd07369fAE4A5BB13c9Ce446B052c7867B1AbDf6e`), Main, Forex, AVAX-Correlated and Ethena Ecosystem Spokes with oracles, eight Tokenization Spokes, Position Managers and the Treasury Spoke.
 
 Task 69 already owns this. Out of scope here.
 
@@ -133,7 +133,7 @@ v0.5 stays pinned to 69/66/67 plus the V3 write-gap tasks. The Cash instance tes
 **Address book (DAO deployments)**
 
 - https://github.com/aave-dao/aave-address-book (`safe.csv`; org moved off `bgd-labs`)
-- Local check 2026-08-26: `AaveV4Ethereum` 304 rows, `AaveV4Avalanche` 73 rows, no other `AaveV4*` namespace
+- Registry check at `c4a14fad` against the two supported namespaces yielded 345 `AaveV4Ethereum` rows and 96 `AaveV4Avalanche` rows.
 
 **Governance / operator docs (Cash)**
 

@@ -207,7 +207,7 @@ defmodule Onchain.Aave.ContractsTest do
   # manager, hub, spoke, per-spoke oracle).
   @v4_singletons %{
     v4_access_manager: "0x08aE3BE30958cDd1847ec58fFfd4C451a87fDF01",
-    v4_config_engine: "0xa1673fbD457747A05e91D9ef904Cb12827916B1E",
+    v4_config_engine: "0x17a200Af33bb06511b1F89709659E1807BD13957",
     v4_treasury_spoke: "0xB9B0b8616f6Bf6841972a52058132BE08d723155",
     v4_giver_position_manager: "0x17A54b8d6D9C68e7fa1C7112AC998EA1BA51d11e",
     v4_native_token_gateway: "0xe68ab4F90Fe026B9873F5F276eD2d7efBbbE42Be",
@@ -308,7 +308,7 @@ defmodule Onchain.Aave.ContractsTest do
         assert {:ok, ^addr} = Onchain.Address.checksum(addr)
       end
 
-      assert ethereum_total + length(avalanche_core) == 43
+      assert ethereum_total + length(avalanche_core) == 46
     end
 
     test "unknown hub returns unknown_hub" do
@@ -360,10 +360,10 @@ defmodule Onchain.Aave.ContractsTest do
 
   # Asset keys per hub, mirroring the V4_SCOPING.md Tokenization Spoke tables.
   defp tokenization_assets(:core),
-    do: ~w(aave cbbtc eurc frxusd gho lbtc link rlusd rseth usdc usdg usdt wbtc weeth weth wsteth xaut)a
+    do: ~w(aave cbbtc cirbtc eurc frxusd gho lbtc link rlusd rseth usat usdc usdg usdt wbtc weeth weth wsteth xaut)a
 
   defp tokenization_assets(:prime), do: ~w(cbbtc gho usdc usdt wbtc weth wsteth)a
   defp tokenization_assets(:plus), do: ~w(gho pt_susde pt_usde susde usdc usde usdt)a
   defp tokenization_assets(:global_dollar), do: ~w(pt_usdg_24sep2026 usdc usdt usdg paxg)a
-  defp tokenization_assets(:avalanche_core), do: ~w(wavax btcb usdc usdt wethe eurc savax)a
+  defp tokenization_assets(:avalanche_core), do: ~w(wavax btcb usdc usdt wethe eurc savax usat)a
 end

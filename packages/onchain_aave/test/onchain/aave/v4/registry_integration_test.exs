@@ -9,16 +9,19 @@ defmodule Onchain.Aave.V4.RegistryIntegrationTest do
   @ethereum_block 25_985_721
   @avalanche_block 95_376_891
 
-  test "Global Dollar Hub has assets at the pinned Ethereum block" do
+  test "Global Dollar Hub and PAXG Paxos e-Spoke at pinned Ethereum blocks" do
     rpc_url =
       System.get_env("ETHEREUM_API_URL") || System.get_env("ETH_RPC_URL") ||
         flunk("Missing Ethereum RPC: export ETHEREUM_API_URL=\"https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY\"")
 
     assert {:ok, count} = Hub.get_asset_count(:global_dollar, rpc_url: rpc_url, block: @ethereum_block)
     assert count == 6
+
+    assert {:ok, spoke} = Contracts.address(:v4_paxg_paxos_espoke)
+    assert {:ok, 2} = Spoke.get_reserve_count(spoke, rpc_url: rpc_url, block: 26_668_000)
   end
 
-  test "Avalanche Main Spoke has reserves at the pinned Avalanche block" do
+  test "Main and Ethena Ecosystem Spokes at pinned Avalanche blocks" do
     rpc_url =
       System.get_env("AVALANCHE_RPC_URL") ||
         flunk("Missing Avalanche RPC: export AVALANCHE_RPC_URL=\"https://api.avax.network/ext/bc/C/rpc\"")
@@ -29,5 +32,8 @@ defmodule Onchain.Aave.V4.RegistryIntegrationTest do
              Spoke.get_reserve_count(spoke, network: :avalanche, rpc_url: rpc_url, block: @avalanche_block)
 
     assert count == 6
+
+    assert {:ok, ethena} = Contracts.address(:v4_ethena_ecosystem_spoke, network: :avalanche)
+    assert {:ok, 4} = Spoke.get_reserve_count(ethena, network: :avalanche, rpc_url: rpc_url, block: 103_597_300)
   end
 end

@@ -1,8 +1,8 @@
 # Aave V4 Scoping
 
-**Registry re-derived:** 2026-09-15 from aave-dao/aave-address-book commit
-[`fdaecf26c96398e6a9b54c2b6477647fba293a91`](https://github.com/aave-dao/aave-address-book/blob/fdaecf26c96398e6a9b54c2b6477647fba293a91/safe.csv).
-The pinned CSV contains **317 Ethereum entries and 73 Avalanche entries**.
+**Registry re-derived:** 2026-12-20 from aave-dao/aave-address-book commit
+[`c4a14fad810547498d5a51f6149ba835beccc9ae`](https://github.com/aave-dao/aave-address-book/blob/c4a14fad810547498d5a51f6149ba835beccc9ae/safe.csv).
+The pinned CSV contains **345 AaveV4Ethereum rows and 96 AaveV4Avalanche rows**.
 V4 supports Ethereum (chain ID 1) and Avalanche (43114); it is not Ethereum-only.
 The original architecture/ABI notes below were captured on 2026-04-20 during Task 44.
 **Purpose:** enumerate the Aave V4 mainnet contract surface as the basis for follow-on wrapper tasks (see ROADMAP.md Tasks 45+). The pinned address book is the authority for addresses; this document provides ABI pointers — downstream tasks should link here rather than duplicating the data. Which chains and instances exist *now* (including deployments this snapshot does not list) is in [V4_DEPLOYMENTS.md](V4_DEPLOYMENTS.md).
@@ -32,17 +32,26 @@ V4 went live on Ethereum mainnet on **2026-03-30** (AIP executed; Snapshot passe
 ## Current registry and naming
 
 `lib/onchain/aave/contracts.ex` enumerates the pinned snapshot in full for both
-networks. `test/fixtures/v4_safe.csv` retains the 390 original namespace rows;
+networks. `test/fixtures/v4_safe.csv` retains the 441 original namespace rows;
 the registry tests check every row through the public API. This includes the
 Aave namespace's per-Spoke price feeds, not the separate Chainlink namespace.
 Array rows are upstream aliases of named contracts, not additional deployments.
 
-Ethereum now has four Hubs: Core, Prime, Plus, and Global Dollar. Avalanche has
-one Core Hub, Main / Forex / AVAX-Correlated Spokes, seven Tokenization Spokes,
-Position Managers, both gateways, Treasury, configurators and access manager.
-Ethereum also adds PAXG Gold, USDG Pendle and USDG Maple e-Spokes, five Global
-Dollar Tokenization Spokes and their interest-rate strategies. Its config engine
-is now `0xa1673fbD457747A05e91D9ef904Cb12827916B1E`.
+Both networks use CONFIG_ENGINE at `0x17a200Af33bb06511b1F89709659E1807BD13957`
+and register RISK_COUNCIL, RISK_STEWARD and all five COW_* addresses.
+On each network, `SPOKES TREASURY_SPOKE` and `TREASURY_SPOKE` share one key.
+
+The following indices are zero-based and specific to this snapshot.
+
+| Network | ALL_SPOKES | ALL_SPOKES_RAW | ALL_TOKENIZED_SPOKES |
+| --- | --- | --- | --- |
+| Ethereum | 0–13, PAXG_PAXOS_ESPOKE at 12 | Treasury at 0, Spokes at 1–14, tokenized at 15–52 | 0–37, Core cirBTC and USAT at 17 and 18 |
+| Avalanche | 0–3, ETHENA_ECOSYSTEM_SPOKE at 3 | Treasury at 0, Spokes at 1–4, tokenized at 5–12 | 0–7, Core USAT at 7 |
+
+Ethereum has Core, Prime, Plus and Global Dollar Hubs. Avalanche has one
+Core Hub and Main, Forex, AVAX-Correlated and Ethena Ecosystem Spokes.
+The pinned `getReserveCount()` reads return 2 for PAXG Paxos at Ethereum
+block 26,668,000 and 4 for Ethena Ecosystem at Avalanche block 103,597,300.
 
 `address/2` keys are `:v4_` plus the lowercase upstream label. Named-contract
 category prefixes (`HUBS`, `SPOKES`, `POSITION_MANAGERS`, `EXTERNAL_LIBRARIES`,
@@ -61,14 +70,14 @@ Hub reads discover the matching `:v4_<name>_hub` key.
 
 The historical Ethereum tables below describe the initial deployment only.
 Use the pinned CSV and registry for the complete current address set.
-Optimism ether.fi Cash and announced Base lending remain outside this registry;
-see [V4_DEPLOYMENTS.md](V4_DEPLOYMENTS.md).
+Other V4 namespaces remain outside this registry, including Optimism ether.fi Cash, Base, Arc and Ethereum Sentora.
+See [V4_DEPLOYMENTS.md](V4_DEPLOYMENTS.md).
 
 ### Live evidence
 
 `test/onchain/aave/v4/registry_integration_test.exs` reads the Global Dollar Hub at
 Ethereum block **25,985,721** and Main Spoke at Avalanche block **95,376,891**.
-On 2026-09-15 both reads returned six entries (assets and reserves, respectively).
+On 2026-12-20 both reads returned six entries (assets and reserves, respectively).
 These historical reads require an endpoint retaining state at the pinned blocks.
 Run with:
 
