@@ -567,7 +567,7 @@ defmodule Onchain.Tempo.TransactionTest do
       assert {:ok, ^expected} = Transaction.sender(cosigned_transfer([]))
     end
 
-    test "sender/1 recovers the same sender from complement-s signature encodings" do
+    test "sender/1 rejects high-s signatures with either recovery byte convention" do
       tx = cosigned_transfer([])
       {:ok, expected} = Secp256k1.get_address(@client_key)
       assert {:ok, ^expected} = Transaction.sender(tx)
@@ -586,7 +586,8 @@ defmodule Onchain.Tempo.TransactionTest do
         raw = "0x76" <> Base.encode16(ExRLP.encode(fields), case: :lower)
         refute raw == tx.raw
         assert {:ok, complement} = Transaction.deserialize(raw)
-        assert {:ok, ^expected} = Transaction.sender(complement)
+        assert {:error, _} = Transaction.sender(complement)
+        assert {:error, _} = Transaction.cosign_fee_payer(complement, @fee_payer_key, @fee_token_bin)
       end
     end
 

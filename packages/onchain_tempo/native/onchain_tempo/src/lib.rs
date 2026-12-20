@@ -5,10 +5,8 @@ use alloy_primitives::{Address, Signature, U256, hex};
 use alloy_rlp::Header;
 use rustler::types::atom::Atom;
 use serde_json::{Value, json};
-use tempo_primitives::transaction::KeyAuthorization;
-use tempo_primitives::{
-    AASigned, TempoSignature, TempoTransaction, transaction::PrimitiveSignature,
-};
+use tempo_primitives::transaction::{KeyAuthorization, SignatureType};
+use tempo_primitives::{AASigned, TempoSignature, TempoTransaction};
 
 mod atoms {
     rustler::atoms! { ok, error }
@@ -30,10 +28,16 @@ fn transaction(value: &Value) -> Result<TempoTransaction> {
     Ok(tx)
 }
 
+// Local resource bound on the complete typed envelope, including the prefix.
+const MAX_TRANSACTION_BYTES: usize = 1024 * 1024;
+
 // tempo-primitives emits the service marker but its consensus decoder only
 // accepts None or an RLP signature. Adapt that single marker before decoding;
 // all transaction fields and signatures are decoded by tempo-primitives.
 fn decode(bytes: &[u8]) -> Result<(AASigned, bool)> {
+    if bytes.len() > MAX_TRANSACTION_BYTES {
+        return Err("Tempo transaction exceeds 1 MiB".into());
+    }
     if bytes.first() != Some(&0x76) {
         return Err("Not a Tempo transaction: expected 0x76 type prefix".into());
     }
@@ -58,6 +62,26 @@ fn decode(bytes: &[u8]) -> Result<(AASigned, bool)> {
     if !input.is_empty() {
         return Err("trailing transaction bytes".into());
     }
+    // Keep new upstream variants out of the Elixir codec until it can represent them.
+    let supported = |kind| {
+        matches!(
+            kind,
+            Some(SignatureType::Secp256k1 | SignatureType::P256 | SignatureType::WebAuthn)
+        )
+    };
+    let tx = signed.tx();
+    if !supported(signed.signature().primitive_signature_type())
+        || tx
+            .tempo_authorization_list
+            .iter()
+            .any(|auth| !supported(auth.signature().primitive_signature_type()))
+        || tx.key_authorization.as_ref().is_some_and(|auth| {
+            !supported(Some(auth.authorization().key_type))
+                || !supported(auth.signature().primitive_signature_type())
+        })
+    {
+        return Err("unsupported Tempo signature or key type".into());
+    }
     let sig = signed.signature().clone();
     let mut tx = signed.strip_signature();
     if placeholder {
@@ -69,8 +93,16 @@ fn decode(bytes: &[u8]) -> Result<(AASigned, bool)> {
 fn execute(request: Value) -> Result<Value> {
     let operation = request["operation"].as_str().ok_or("missing operation")?;
     if operation == "decode" {
-        let bytes = hex::decode(request["raw"].as_str().ok_or("missing raw")?)
-            .map_err(|e| e.to_string())?;
+        let raw = request["raw"].as_str().ok_or("missing raw")?;
+        let prefix_len = if raw.starts_with("0x") || raw.starts_with("0X") {
+            2
+        } else {
+            0
+        };
+        if raw.len() - prefix_len > 2 * MAX_TRANSACTION_BYTES {
+            return Err("Tempo transaction exceeds 1 MiB".into());
+        }
+        let bytes = hex::decode(raw).map_err(|e| e.to_string())?;
         let (signed, placeholder) = decode(&bytes)?;
         return Ok(
             json!({"transaction": signed.tx(), "signature": signed.signature(), "placeholder": placeholder}),
@@ -109,12 +141,7 @@ fn execute(request: Value) -> Result<Value> {
             }
         }
         "sender" => {
-            let mut sig = signature(&request["signature"])?;
-            // Preserve the documented high-s secp256k1 recovery contract.
-            if let TempoSignature::Primitive(PrimitiveSignature::Secp256k1(ref mut inner)) = sig {
-                *inner = inner.normalize_s().unwrap_or(*inner);
-            }
-            let sender = sig
+            let sender = signature(&request["signature"])?
                 .recover_signer(&tx.signature_hash())
                 .map_err(|e| e.to_string())?;
             Ok(json!(sender))
@@ -247,6 +274,79 @@ mod tests {
         tx.key_authorization = None;
         assert_ne!(tx.signature_hash().to_string(), vector["signing_hash"]);
         assert_ne!(tx.fee_payer_signature_hash(sender), fee_hash);
+    }
+
+    #[test]
+    fn size_limit_precedes_rlp_decoding() {
+        let mut raw = vec![0x76; MAX_TRANSACTION_BYTES];
+        assert_eq!(decode(&raw).unwrap_err(), "invalid transaction length");
+        raw.push(0);
+        assert_eq!(decode(&raw).unwrap_err(), "Tempo transaction exceeds 1 MiB");
+    }
+
+    #[test]
+    fn size_limit_precedes_hex_decoding() {
+        let digits = "z".repeat(2 * MAX_TRANSACTION_BYTES);
+        for prefix in ["", "0x", "0X"] {
+            let raw = format!("{prefix}{digits}00");
+            let err = execute(json!({"operation": "decode", "raw": raw})).unwrap_err();
+            assert_eq!(err, "Tempo transaction exceeds 1 MiB");
+        }
+    }
+
+    #[test]
+    fn rejects_configurable_account_sender_before_codec_conversion() {
+        use tempo_primitives::transaction::{
+            ConfigurableAccountConfig, ConfigurableAccountOwner, ConfigurableAccountSignature,
+            PrimitiveSignature,
+        };
+
+        let vector: Value = serde_json::from_str(KEY).unwrap();
+        let raw = hex::decode(vector["serialized"].as_str().unwrap()).unwrap();
+        let (signed, _) = decode(&raw).unwrap();
+        let config = ConfigurableAccountConfig {
+            salt: Default::default(),
+            version: 0,
+            threshold: 1,
+            owners: vec![ConfigurableAccountOwner {
+                owner: Address::repeat_byte(1),
+                weight: 1,
+            }],
+        };
+        let approval = PrimitiveSignature::Secp256k1(Signature::new(U256::ONE, U256::ONE, false));
+        let account = ConfigurableAccountSignature::try_new(
+            config.derive_account().unwrap(),
+            config,
+            vec![approval],
+        )
+        .unwrap();
+        let signature = TempoSignature::ConfigurableAccount(account);
+        assert_eq!(signature.primitive_signature_type(), None);
+        let mut encoded = Vec::new();
+        signed
+            .strip_signature()
+            .into_signed(signature)
+            .encode_for_fee_payer_service(&mut encoded);
+        assert_eq!(
+            decode(&encoded).unwrap_err(),
+            "unsupported Tempo signature or key type"
+        );
+    }
+
+    #[test]
+    fn rejects_create_after_the_first_call() {
+        let vector: Value = serde_json::from_str(KEY).unwrap();
+        let raw = hex::decode(vector["serialized"].as_str().unwrap()).unwrap();
+        let (signed, _) = decode(&raw).unwrap();
+        let signature = signed.signature().clone();
+        let mut tx = signed.strip_signature();
+        let mut create = tx.calls[0].clone();
+        create.to = alloy_primitives::TxKind::Create;
+        tx.calls.push(create);
+        let mut encoded = Vec::new();
+        tx.into_signed(signature)
+            .encode_for_fee_payer_service(&mut encoded);
+        assert!(decode(&encoded).unwrap_err().contains("CREATE"));
     }
 
     #[test]

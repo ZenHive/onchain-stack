@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { Address, Hex, P256, Secp256k1, WebAuthnP256 } from 'ox'
 import { AuthorizationTempo, KeyAuthorization, TxEnvelopeTempo } from 'ox/tempo'
@@ -63,8 +64,20 @@ cases.all_fields = vector({ ...base, nonceKey: 12n, validBefore: 2000000000, val
   accessList: [{ address: token, storageKeys: [`0x${'33'.repeat(32)}`] }],
   authorizationList: [authorization], keyAuthorization: scoped }, 'p256')
 cases.contract_creation = vector({ ...base, calls: [{ value: 1n, data: '0x6000' }] }, 'p256')
+const oracle = { package: 'ox', version: '1.10.7', generator: 'oracle/generate.mjs' }
 writeFileSync(new URL('../all_signatures.json', import.meta.url), JSON.stringify({
-  oracle: { package: 'ox', version: '1.8.5', generator: 'oracle/generate.mjs' },
-  fee_payer_private_key: feeKey, fee_token: token, cases,
+  oracle, fee_payer_private_key: feeKey, fee_token: token, cases,
 }, null, 2) + '\n')
-console.log(`Generated ${Object.keys(cases).length} ox vectors`)
+
+const limitsCases = {}
+for (const [name, fields] of Object.entries({ unlimited: {}, deny_all: { limits: [] } })) {
+  const authorization = { chainId: 42431n, type: 'secp256k1', address: user, ...fields }
+  authorization.signature = primitive('secp256k1', KeyAuthorization.getSignPayload(authorization))
+  limitsCases[name] = vector({ ...base, keyAuthorization: authorization }, 'secp256k1')
+}
+assert.notEqual(limitsCases.unlimited.key_hash, limitsCases.deny_all.key_hash)
+writeFileSync(new URL('../limits.json', import.meta.url), JSON.stringify({
+  oracle,
+  cases: limitsCases,
+}, null, 2) + '\n')
+console.log(`Generated ${Object.keys(cases).length} ox vectors and two limits vectors`)

@@ -83,9 +83,10 @@ use `nil`. A fee-payer placeholder is `:placeholder`.
 | Last | `fields["signature"]` | `signature` |
 | Original envelope | `raw` | `raw` |
 
-`Transaction.sender/1` normalizes high-s Secp256k1 signatures to low-s before recovery,
-so equivalent complement-s encodings recover the same sender. It preserves
-the original envelope; successful recovery does not imply broadcast acceptance.
+`Transaction.sender/1` rejects high-s secp256k1 signatures during recovery,
+consistent with `tempo-primitives` 1.17.0 and signature verification in Ox 1.10.7.
+`Transaction.cosign_fee_payer/3` checks the sender before signing and returns
+an error for these signatures. Deserialization alone does not verify the sender.
 
 ### Find a payment call
 

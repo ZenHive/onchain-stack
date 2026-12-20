@@ -8,11 +8,16 @@ defmodule Onchain.Tempo.Verification.AllSignaturesTest do
   @external_resource @fixture
   @vectors @fixture |> File.read!() |> Jason.decode!()
 
+  @limits_fixture "priv/verification/0x76/limits.json"
+  @external_resource @limits_fixture
+  @limits @limits_fixture |> File.read!() |> Jason.decode!()
+
   # spec-tags: TEMPO-2, TEMPO-4, TEMPO-5, TEMPO-6
   test "every signature and key type matches the independent ox oracle" do
-    assert @vectors["oracle"]["version"] == "1.8.5"
+    assert @vectors["oracle"]["version"] == "1.10.7"
+    assert @limits["oracle"] == @vectors["oracle"]
 
-    for {name, vector} <- @vectors["cases"] do
+    for {name, vector} <- Map.merge(@vectors["cases"], @limits["cases"]) do
       assert {:ok, tx} = Transaction.deserialize(vector["serialized"]), name
       refute Map.has_key?(tx, :fields)
       assert {:ok, raw} = Transaction.serialize(tx)
@@ -46,6 +51,52 @@ defmodule Onchain.Tempo.Verification.AllSignaturesTest do
         assert {:ok, changed_hash} = Codec.run("fee_hash", Map.put(changed_request, "sender", Codec.hex(sender)))
         refute changed_hash == vector["fee_payer_hash"]
       end
+    end
+  end
+
+  test "absent limits allow unlimited spending and empty limits deny all spending" do
+    for {name, expected} <- [{"unlimited", nil}, {"deny_all", []}] do
+      assert {:ok, tx} = Transaction.deserialize(@limits["cases"][name]["serialized"])
+      assert tx.key_authorization.limits == expected
+    end
+  end
+
+  test "fee payer parity must be zero or one on the wire and during serialization" do
+    raw = @vectors["cases"]["secp256k1"]["cosigned"]
+    assert {:ok, tx} = Transaction.deserialize(raw)
+    assert {:error, _} = Transaction.serialize(put_in(tx.fee_payer_signature.y_parity, 2))
+    <<0x76, body::binary>> = Codec.bytes(raw)
+    fields = List.update_at(ExRLP.decode(body), 11, &List.replace_at(&1, 0, <<2>>))
+    assert {:error, _} = Transaction.deserialize(Codec.hex(<<0x76>> <> ExRLP.encode(fields)))
+  end
+
+  test "keychain signatures cannot wrap a second keychain" do
+    for version <- ["v1", "v2"] do
+      <<0x76, body::binary>> = Codec.bytes(@vectors["cases"]["keychain_#{version}_secp256k1"]["serialized"])
+      fields = List.update_at(ExRLP.decode(body), -1, fn sig -> binary_part(sig, 0, 21) <> sig end)
+      assert {:error, _} = Transaction.deserialize(Codec.hex(<<0x76>> <> ExRLP.encode(fields)))
+    end
+  end
+
+  test "key types outside the typed codec return a tagged error" do
+    <<0x76, body::binary>> = Codec.bytes(@limits["cases"]["unlimited"]["serialized"])
+
+    for type <- [3, 4, 5] do
+      fields =
+        List.update_at(ExRLP.decode(body), 13, fn [auth, signature] ->
+          [List.replace_at(auth, 1, <<type>>), signature]
+        end)
+
+      assert {:error, _} = Transaction.deserialize(Codec.hex(<<0x76>> <> ExRLP.encode(fields)))
+    end
+  end
+
+  test "oversized envelopes return a tagged error before parsing fields" do
+    digits = String.duplicate("z", 2 * 1_048_576)
+
+    for prefix <- ["", "0x"] do
+      assert {:error, "Invalid hex encoding"} = Transaction.deserialize(prefix <> digits)
+      assert {:error, "Tempo transaction exceeds 1 MiB"} = Transaction.deserialize(prefix <> digits <> "00")
     end
   end
 

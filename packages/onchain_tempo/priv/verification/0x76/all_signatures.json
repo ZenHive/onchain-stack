@@ -1,7 +1,7 @@
 {
   "oracle": {
     "package": "ox",
-    "version": "1.8.5",
+    "version": "1.10.7",
     "generator": "oracle/generate.mjs"
   },
   "fee_payer_private_key": "0x0000000000000000000000000000000000000000000000000000000000000002",

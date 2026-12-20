@@ -102,8 +102,10 @@ defmodule Onchain.Tempo.Transaction do
     [@approve_selector, @swap_exact_amount_out_selector, @transfer_with_memo_selector]
   ]
 
+  @max_transaction_bytes 1_048_576
+
   @doc """
-  Deserialize a hex-encoded Tempo Transaction (0x76 prefix).
+  Deserialize a hex-encoded Tempo transaction of up to 1 MiB including the 0x76 type byte.
 
   Returns `{:ok, %Transaction{}}` with `chain_id`, parsed `calls`, and the
   original hex string as `raw` (for broadcast). Returns `{:error, reason}`
@@ -266,9 +268,8 @@ defmodule Onchain.Tempo.Transaction do
   It does not establish that the access key is authorized on-chain; callers must
   check the AccountKeychain precompile for that authorization.
 
-  High-s Secp256k1 encodings are accepted: `s` and the recovery bit are flipped together
-  to BIP-62 low-s form before recovery, so a complement-s envelope returns the
-  same address. The original `raw` is not rewritten.
+  Sender recovery rejects high-s secp256k1 signatures. As a result,
+  `cosign_fee_payer/3` also rejects them before signing.
 
   Returns `{:ok, address_binary}` or `{:error, reason}`.
   """
@@ -409,6 +410,9 @@ defmodule Onchain.Tempo.Transaction do
 
   defp decode_hex("0x" <> hex), do: decode_hex_string(hex)
   defp decode_hex(hex), do: decode_hex_string(hex)
+
+  defp decode_hex_string(hex) when byte_size(hex) > 2 * @max_transaction_bytes,
+    do: {:error, "Tempo transaction exceeds 1 MiB"}
 
   defp decode_hex_string(hex) do
     case Base.decode16(hex, case: :mixed) do

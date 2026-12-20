@@ -492,7 +492,7 @@ exception to its rule 2** — and the exception has to be stated, not assumed:
 
 ### Key Design Decisions
 
-- **Signing uses the local secp256k1 backend directly** — `tempo-primitives` supplies the digest; `Onchain.Signer.Secp256k1.sign_payload/2` returns the signature and recovery bit. Sender recovery is native, with high-s normalization. `Onchain.Signer` handles EIP-1559 only.
+- **Signing uses the local secp256k1 backend directly** — `tempo-primitives` supplies the digest; `Onchain.Signer.Secp256k1.sign_payload/2` returns the signature and recovery bit. Native sender recovery rejects high-s secp256k1 signatures, so `Transaction.sender/1` and `Transaction.cosign_fee_payer/3` both return errors for them. `Onchain.Signer` handles EIP-1559 only.
 - **TIP20 owns all selectors** — Single source of truth, eliminates duplication.
 - **RPC uses plain errors** — `{:error, "message"}` not wrapped error structs.
 - **Encoding belongs to tempo-primitives** — The separate `onchain_tempo` NIF owns transaction decoding, signing payloads, fee-payer hashes, and serialization. `Transaction` exposes typed named fields and signature unions; `Codec` is the internal JSON boundary. No public serde map or positional RLP field list is retained. ExRLP remains only in independent verification tests.
@@ -526,8 +526,8 @@ exception to its rule 2** — and the exception has to be stated, not assumed:
 
 ## Native build
 
-`native/onchain_tempo` pins `tempo-primitives = 1.11.0`, with default features
-disabled and only `std` + `serde`. Rust 1.95 or newer and a C/C++ toolchain
+`native/onchain_tempo` pins `tempo-primitives = 1.17.0`, with default features
+disabled and only `std` + `serde`. Rust 1.100 or newer and a C/C++ toolchain
 are required for source builds (aws-lc/commonware dependencies). No Tempo or
 commonware dependency is added to the core ABI NIF.
 
@@ -543,10 +543,10 @@ and prints the commit and publish commands.
 The initial Tempo artifacts/checksum are not published by this change.
 
 The native decoder adapts only the fee-payer-service `0x00` marker before
-calling the upstream decoder: 1.11.0 emits this marker but its consensus
+calling the upstream decoder: 1.17.0 emits this marker but its consensus
 RLP decoder rejects it. All encodings come from upstream. Our signing remains Secp256k1-only. Decode, serialize, signing/transaction hashes,
-fee-payer cosigning and sender recovery support all upstream signature types,
-including P-256, WebAuthn and keychain V1/V2. Keychain recovery does not prove
+fee-payer cosigning and sender recovery support secp256k1, P-256, WebAuthn
+and keychain V1/V2. The decoder rejects unsupported signature and key types. Keychain recovery does not prove
 on-chain authorization. Malformed signatures, incomplete calls,
 and invalid validity windows now fail during decoding.
 
