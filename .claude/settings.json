@@ -19,5 +19,18 @@
         "repo": "NethermindEth/defi-skills"
       }
     }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/sdk-watch-reminder.sh\" --format claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

@@ -1,0 +1,11 @@
+{
+  "sdk-watch-reminder": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "bash ../.claude/hooks/sdk-watch-reminder.sh --format agy",
+        "timeout": 10
+      }
+    ]
+  }
+}

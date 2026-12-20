@@ -16840,6 +16840,97 @@
       "created_at": "2026-12-19",
       "scored_at": "2026-12-19",
       "cross_repo": []
+    },
+    {
+      "id": "9057",
+      "phase": 0,
+      "bundle": "monorepo_root_gates",
+      "target_repo": "onchain_tempo",
+      "status": "pending",
+      "title": "onchain_tempo: add cargo test, cargo clippy and unwrap_used = deny to match onchain and onchain_evm Rust gates",
+      "scores": {
+        "d": 3,
+        "b": 6,
+        "u": 4
+      },
+      "eff": 1.67,
+      "dep_layer": 0,
+      "unlocks": 0,
+      "markers": [],
+      "depends_on": [],
+      "assignee": "codex",
+      "model": "gpt-6-astra",
+      "acceptance_criteria": [
+        "Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied",
+        "`packages/onchain_tempo/native/onchain_tempo/Cargo.toml` defines `[lints.clippy] unwrap_used = \"deny\"` (production denied, test code exempted) matching `onchain_abi` and `onchain_evm`",
+        "`cargo test --locked --manifest-path packages/onchain_tempo/native/onchain_tempo/Cargo.toml` and `cargo clippy --manifest-path packages/onchain_tempo/native/onchain_tempo/Cargo.toml --all-targets -- -D warnings` both pass with zero warnings",
+        "`packages/onchain_tempo/mix.exs` runs `cargo_audit`, `cargo_test`, and `cargo_clippy` in `precommit.full` via `shared/cargo.exs` (not in `check.dispatch`), and `elixir test/alias_separation_test.exs` passes with the updated baseline",
+        "`cd packages/onchain_tempo && mix check.dispatch` passes; root `CLAUDE.md`, `packages/onchain_tempo/CLAUDE.md`, and regenerated `AGENTS.md` files pass `sync-agents-md.sh --check` and reflect that all three native packages run `cargo test` and `cargo clippy`"
+      ],
+      "out_of_scope": [
+        "Bumping tempo-primitives or removing the 0x00 fee-payer adapter (task 9053)",
+        "Removing RUSTSEC-2026-0387 ignores (task 9056)",
+        "Adding cargo steps to `check.dispatch` or refactoring unrelated mix.exs aliases (task 9054)"
+      ],
+      "touches": [
+        "packages/onchain_tempo/mix.exs",
+        "packages/onchain_tempo/native/onchain_tempo/Cargo.toml",
+        "packages/onchain_tempo/native/onchain_tempo/src/lib.rs",
+        "packages/onchain_tempo/CLAUDE.md",
+        "packages/onchain_tempo/AGENTS.md",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "test/alias_separation_test.exs"
+      ],
+      "body": "`packages/onchain` and `packages/onchain_evm` run `cargo audit`, `cargo test`, and `cargo clippy --all-targets -- -D warnings` in `precommit.full` (via `shared/cargo.exs`) and deny `clippy::unwrap_used` in production via `[lints.clippy]` in `Cargo.toml` (tests exempted with `#![cfg_attr(test, allow(clippy::unwrap_used))]`).\n\n`packages/onchain_tempo` currently runs only `&cargo_audit/1` in `packages/onchain_tempo/mix.exs` (`precommit.full`) and lacks `[lints.clippy] unwrap_used = \"deny\"` in `packages/onchain_tempo/native/onchain_tempo/Cargo.toml` (verified 2026-12-20). Production code in `packages/onchain_tempo/native/onchain_tempo/src/lib.rs` is on the 0x76 transaction decode/serialize/hash path (money/protocol blast radius), so a panic via `unwrap()` in the NIF would crash the BEAM.\n\nBring `onchain_tempo` to parity with `onchain` and `onchain_evm`: add `[lints.clippy] unwrap_used = \"deny\"` (with test exemption matching the sibling crates), wire `cargo_test` and `cargo_clippy` into `packages/onchain_tempo/mix.exs`'s `precommit.full` via `OnchainMonorepo.Cargo`, update `test/alias_separation_test.exs`'s baseline fixture for the expanded full-QA graph, and update root and package `CLAUDE.md` + regenerated `AGENTS.md`.",
+      "created_at": "2026-12-20",
+      "scored_at": "2026-12-20",
+      "cross_repo": []
+    },
+    {
+      "id": "9058",
+      "phase": 0,
+      "bundle": "monorepo_root_gates",
+      "target_repo": "onchain-stack",
+      "status": "pending",
+      "title": "Add root SECURITY.md and refresh stale/missing package SECURITY.md files across all eight packages",
+      "scores": {
+        "d": 2,
+        "b": 5,
+        "u": 3
+      },
+      "eff": 2.0,
+      "dep_layer": 0,
+      "unlocks": 0,
+      "markers": [],
+      "depends_on": [],
+      "assignee": "codex",
+      "model": "gpt-6-astra",
+      "acceptance_criteria": [
+        "Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied",
+        "Root `SECURITY.md` exists, covers all eight packages in `packages/`, and directs private reports to `https://github.com/ZenHive/onchain-stack/security/advisories/new`",
+        "All eight packages under `packages/*/` have an accurate `SECURITY.md` matching their current `@version` line and in-scope modules, with `packages/onchain/SECURITY.md` no longer listing `0.8.x` or folded `cartouche`/`hieroglyph` as external upstream deps",
+        "Every package's `mix.exs` `package[:files]` check confirms whether `SECURITY.md` is intentionally shipped or omitted (preserve existing packaging intent; no accidental tarball regressions)"
+      ],
+      "out_of_scope": [
+        "Cutting any Hex release or bumping package `@version`",
+        "Changing `.agents/skills/sdk-delta-watch/` or `.sdk-watch.json`"
+      ],
+      "touches": [
+        "SECURITY.md",
+        "packages/onchain/SECURITY.md",
+        "packages/onchain_aave/SECURITY.md",
+        "packages/onchain_aerodrome/SECURITY.md",
+        "packages/onchain_evm/SECURITY.md",
+        "packages/onchain_js/SECURITY.md",
+        "packages/onchain_solana/SECURITY.md",
+        "packages/onchain_tempo/SECURITY.md",
+        "packages/faucet_ex/SECURITY.md"
+      ],
+      "body": "Audit on 2026-12-20 found three gaps in the repo's public security policies:\n1. No root `SECURITY.md` exists in `/src/ZenHive/onchain-stack` (GitHub falls back to the org default instead of naming the monorepo packages and private GHSA reporting link `https://github.com/ZenHive/onchain-stack/security/advisories/new`).\n2. `packages/faucet_ex` and `packages/onchain_solana` lack `SECURITY.md` (the other six packages ship one).\n3. `packages/onchain/SECURITY.md` still lists supported version `0.8.x` (current `@version` is `0.17.0`) and lists `cartouche` and `hieroglyph` under external out-of-scope upstream dependencies even though both were folded into `onchain` in `0.16.0`.\n\nAdd a root `SECURITY.md` covering the monorepo's eight packages and coordinated disclosure policy, add `SECURITY.md` to `packages/faucet_ex` and `packages/onchain_solana`, and audit/update all six existing package `SECURITY.md` files so supported version lines, in-scope surfaces, and upstream references match each package's current `mix.exs` `@version` and monorepo reality.",
+      "created_at": "2026-12-20",
+      "scored_at": "2026-12-20",
+      "cross_repo": []
     }
   ]
 }

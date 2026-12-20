@@ -119,6 +119,8 @@
 | Task 9054 | ⬜ | 🎁 **monorepo_root_gates** · Centralize the per-package mix.exs gate aliases, docs and dialyzer config in shared/mix_helpers.exs and fix the drift it exposes [D:4/B:5/U:5 → Eff:1.25?] 📋 |
 | Task 9055 | ✅ | 🎁 **monorepo_root_gates** · One script for the precompiled-NIF release ceremony, with the GitHub release left as the human step [D:4/B:6/U:6 → Eff:1.5?] 🚀 |
 | Task 9056 | ⬜ | 🎁 **monorepo_root_gates** · 🔒 Remove RUSTSEC-2026-0387 .cargo/audit.toml ignores once alloy, revm, and tempo-primitives move off k256/p256 0.13 [D:3/B:5/U:3 → Eff:1.33] 📋 |
+| Task 9057 | ⬜ | 🎁 **monorepo_root_gates** · onchain_tempo: add cargo test, cargo clippy and unwrap_used = deny to match onchain and onchain_evm Rust gates [D:3/B:6/U:4 → Eff:1.67] 🚀 |
+| Task 9058 | ⬜ | 🎁 **monorepo_root_gates** · Add root SECURITY.md and refresh stale/missing package SECURITY.md files across all eight packages [D:2/B:5/U:3 → Eff:2.0] 🎯 |
 <!-- TASKS:END -->
 
 ---

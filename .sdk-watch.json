@@ -1,0 +1,109 @@
+{
+  "_doc": "Watermark for the sdk-delta-watch skill (.agents/skills/sdk-delta-watch/SKILL.md; see CLAUDE.md § Security disclosure & sdk-delta-watch). API-, release- and ABI-based: no local clones. Track 1 compares crates.io (version authority) against each crate's Cargo.lock; Track 2 diffs on-chain sources from last_seen to the current tip. checked_at stays null until the first triage run; the SessionStart hook reminds while it is null or older than 7 days.",
+  "checked_at": null,
+  "crates": {
+    "packages/onchain/native/onchain_abi": {
+      "manifest": "packages/onchain/native/onchain_abi/Cargo.toml",
+      "lock": "packages/onchain/native/onchain_abi/Cargo.lock",
+      "watch": {
+        "alloy-dyn-abi": "alloy-rs/core",
+        "alloy-json-abi": "alloy-rs/core",
+        "alloy-primitives": "alloy-rs/core",
+        "alloy-sol-type-parser": "alloy-rs/core",
+        "alloy-consensus": "alloy-rs/alloy",
+        "alloy-eips": "alloy-rs/alloy",
+        "alloy-rlp": "alloy-rs/rlp"
+      }
+    },
+    "packages/onchain_evm/native/onchain_evm": {
+      "manifest": "packages/onchain_evm/native/onchain_evm/Cargo.toml",
+      "lock": "packages/onchain_evm/native/onchain_evm/Cargo.lock",
+      "watch": {
+        "revm": "bluealloy/revm",
+        "revm-database": "bluealloy/revm",
+        "alloy-eips": "alloy-rs/alloy",
+        "alloy-provider": "alloy-rs/alloy",
+        "alloy-primitives": "alloy-rs/core"
+      },
+      "note": "bluealloy/revm GitHub release tags (e.g. v120) are monorepo release numbers, not crate semver (revm 4x.y); map via the release notes or crates.io."
+    },
+    "packages/onchain_evm/native/onchain_solidity": {
+      "manifest": "packages/onchain_evm/native/onchain_solidity/Cargo.toml",
+      "lock": "packages/onchain_evm/native/onchain_solidity/Cargo.lock",
+      "watch": {
+        "solar-parse": "paradigmxyz/solar"
+      }
+    },
+    "packages/onchain_tempo/native/onchain_tempo": {
+      "manifest": "packages/onchain_tempo/native/onchain_tempo/Cargo.toml",
+      "lock": "packages/onchain_tempo/native/onchain_tempo/Cargo.lock",
+      "watch": {
+        "tempo-primitives": "tempoxyz/tempo",
+        "alloy-consensus": "alloy-rs/alloy",
+        "alloy-primitives": "alloy-rs/core"
+      },
+      "note": "tempoxyz/tempo tags crates as tempo-primitives@<ver>."
+    }
+  },
+  "onchain_sources": {
+    "velodrome-finance/sugar": {
+      "branch": "main",
+      "path": "deployments/base.env",
+      "last_seen": "23c575219769fcf8b9199a6e38736f02338755ad",
+      "contracts": "packages/onchain_aerodrome/lib/onchain/aerodrome/contracts.ex",
+      "abi_dir": "packages/onchain_aerodrome/priv/abis",
+      "chain_id": 8453
+    },
+    "aave-dao/aave-address-book": {
+      "branch": "main",
+      "path": "safe.csv",
+      "last_seen": "fdaecf26c96398e6a9b54c2b6477647fba293a91",
+      "contracts": "packages/onchain_aave/lib/onchain/aave/contracts.ex"
+    },
+    "aave/aave-v4": {
+      "branch": "main",
+      "last_seen": null,
+      "baseline_date": "2026-09-15",
+      "scoping": "packages/onchain_aave/V4_SCOPING.md"
+    },
+    "ethereum/execution-apis": {
+      "last_seen_tag": "v1.0.0-beta.7",
+      "last_seen": "5aebdfdd45cadeb723be4bd45b4611b71c8b1c85",
+      "pinned": "packages/onchain/priv/specs/openrpc-v1.0.0-beta.7.json"
+    },
+    "wevm/ox": {
+      "manifest": "packages/onchain_tempo/priv/verification/0x76/oracle/package.json"
+    }
+  },
+  "triage_keywords": [
+    "security",
+    "advisory",
+    "GHSA",
+    "RUSTSEC",
+    "CVE",
+    "soundness",
+    "unsound",
+    "panic",
+    "overflow",
+    "DoS",
+    "malleab",
+    "signature",
+    "ecrecover",
+    "k256",
+    "p256",
+    "crypto-bigint",
+    "EIP-712",
+    "typed data",
+    "abi decode",
+    "rlp",
+    "breaking",
+    "fee payer",
+    "0x76",
+    "AASigned",
+    "hardfork",
+    "redeploy",
+    "deprecat",
+    "address",
+    "oracle"
+  ]
+}

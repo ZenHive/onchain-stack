@@ -763,6 +763,29 @@ change warrants it.
 
 ---
 
+## Security disclosure & sdk-delta-watch
+
+`ZenHive/onchain-stack` is **public**: `roadmap/tasks.toml`, `ROADMAP.md`, docs,
+CHANGELOGs and commit messages publish on push. An unfixed, exploitable security
+gap is never written to any committed file. It goes to a **private draft GitHub
+security advisory** (`gh api repos/ZenHive/onchain-stack/security-advisories`,
+dedupe first), published only with the fixed release. Non-security findings go
+through `rmap` as usual.
+
+The `sdk-delta-watch` skill (`.agents/skills/sdk-delta-watch/`, symlinked into
+`.claude/skills/`) applies that policy to upstream drift. It compares the four
+native crates' `Cargo.lock` against crates.io and checks Aerodrome/Aave
+addresses and ABIs (Sugar `deployments/base.env`, Sourcify, `aave-address-book`,
+`aave-v4`) plus pinned specs and oracles. It uses APIs and releases only, no
+clones. Its watermark is `.sdk-watch.json`. A SessionStart hook
+(`.claude/hooks/sdk-watch-reminder.sh`, wired for Claude in
+`.claude/settings.json` and for Antigravity in `.agents/hooks.json`) reminds
+when `checked_at` is null or 7+ days old. `dep-audit@zenhive` scans only
+repo-root manifests, so `bin/fleet-health.sh` and per-package `mix ci` /
+`cargo audit` stay authoritative for CVEs.
+
+---
+
 ## Open items
 
 - **The `.sobelow-skips` drift check has no replacement.** A workflow used to
