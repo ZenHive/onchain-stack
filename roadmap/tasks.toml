@@ -11020,3 +11020,28 @@ Key protocol/EVM changes in `42 -> 43`:
 Upgrade `revm` and `revm-database` to `43` in `packages/onchain_evm/native/onchain_evm`, adapt any breaking Rust API changes in `src/`, and verify against the EVM semantics and simulation test suites. Blast radius: EVM execution and fork simulation accuracy."""
 created_at = "2026-12-20"
 scored_at = "2026-12-20"
+
+[[task]]
+id = "6066"
+phase = 6003
+bundle = "onchain_evm_standalone"
+target_repo = "onchain_evm"
+status = "pending"
+title = "Compile Solidity (.sol → ABI + bytecode) natively in Rust via solar-compiler 0.3.x in onchain_solidity"
+scores = { d = 5, b = 8, u = 6 }
+acceptance_criteria = ["Before writing the Elixir API, prove that upgrading packages/onchain_evm/native/onchain_solidity from solar-parse 0.2.0 to solar-compiler 0.3.x (0.3.1+) builds cleanly under the repo rust-version, passes all existing onchain_solidity parser tests, passes cargo audit and cargo clippy --all-targets -- -D warnings, and compiles a minimal .sol contract to ABI + EVM bytecode.", 'Onchain.Solidity.compile/2 (and compile!/2) accepts .sol source and returns {:ok, %{abi: [...], bytecode: "0x...", runtime_bytecode: "0x...", warnings: [...]}} for a real contract, with non-empty even-length hex creation and runtime bytecode.', "Returned ABI function entries match the contract's declared external/public functions by name and signature against a fixture contract, and the compiled creation bytecode executes identically in revm (Onchain.EVM) on a real contract call.", "EVM version and optimizer settings are caller-supplied options surfaced in the result (no hardcoded compiler/optimizer/EVM version constants).", "A contract with a compile error returns a tagged error carrying solar's own diagnostic (message, severity, source location); warnings are surfaced rather than discarded.", "An integration test compiles a contract with constructor arguments, pins the creation-bytecode vs runtime-bytecode distinction, and demonstrates the handoff to Onchain.Sleuth.query/3 (plus updates packages/onchain/lib/onchain/sleuth.ex docs from OnchainJs.Solc.compile/2 to Onchain.Solidity.compile/2).", "Moduledoc states clearly that solar 0.3.x is intended for Sleuth queries, codegen, and local simulation/test workflows, while canonical solc / Foundry remains the reference for verified mainnet deployments.", "Every public function added is Descripex-annotated following onchain_evm's existing contract tests, and cd packages/onchain_evm && mix check.dispatch plus cargo test / clippy are green."]
+out_of_scope = ["Deploying compiled bytecode or signing transactions — that belongs to onchain.", "Replacing canonical solc or Foundry for verified mainnet contract deployments (Etherscan/Sourcify bytecode matching).", "Multi-file import remapping resolution beyond what solar's Standard JSON / source map APIs expose directly.", "Running full monorepo mix ci (post-merge QA only)."]
+domains = ["solidity", "evm", "rust"]
+assignee = "codex"
+model = "gpt-6-astra"
+body = """
+Supersedes task 7002 (solc-js via QuickBEAM): QuickBEAM 0.11.3 lacks runtime-backed WebAssembly.Table, live zero-copy WebAssembly.Memory.buffer, JS exception pass-through across WASM frames, and host table.grow/table.set (documented in elixir-volt/quickbeam#27 and #28).
+
+Meanwhile Paradigm shipped `solar-compiler` 0.3.1 (2026-11-24, with `solar-parse` 0.3.1 and `solar-evmir` 0.3.1), adding full Rust-native EVM bytecode codegen (`Solidity -> AST -> HIR -> MIR -> EVM IR -> Bytecode`) and Standard JSON support directly on crates.io. `packages/onchain_evm/native/onchain_solidity` already embeds `solar-parse 0.2.0` as a Rustler NIF.
+
+Upgrade `onchain_solidity` to `solar-compiler 0.3.x` and expose `Onchain.Solidity.compile/2` so `.sol -> ABI + creation/runtime bytecode` runs natively in Rust with zero JS runtime, zero WASM bridge, and zero Node.js dependency. Consumers: `Onchain.Sleuth.query/3` (inline read-only Solidity queries) and local `revm` simulation / contract codegen workflows.
+
+Before implementing, check `.agents/skills/`, `.claude/skills/`, and global skills (`code-style`, `testing`, `ex-unit-json`, `development-commands`, `ex-slop`, `onchain-verification`) and report which skills were applied.
+"""
+created_at = "2026-12-20"
+scored_at = "2026-12-20"

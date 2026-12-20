@@ -658,6 +658,7 @@
 | Task 6065 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable [D:5/B:7/U:6 → Eff:1.3?] 📋 |
 | Task 9019 | ✅ | 🎁 **onchain_evm_standalone** · 🐛 Preserve fork chain identity through every simulation path [D:3/B:9/U:8 → Eff:2.83?] 🎯 |
 | Task 9060 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · Upgrade revm and revm-database from 42 to 43 in onchain_evm NIF [D:3/B:6/U:4 → Eff:1.67] 🚀 |
+| Task 6066 | ⬜ | 🎁 **onchain_evm_standalone** · Compile Solidity (.sol → ABI + bytecode) natively in Rust via solar-compiler 0.3.x in onchain_solidity [D:5/B:8/U:6 → Eff:1.4] 📋 |
 <!-- TASKS:END -->
 
 ---
