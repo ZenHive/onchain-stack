@@ -6,6 +6,74 @@ defmodule Onchain.SolidityTest do
   @priv_abis Path.join(:code.priv_dir(:onchain_evm), "abis")
   @priv_contracts Path.join(:code.priv_dir(:onchain_evm), "contracts")
 
+  describe "compile/2" do
+    @probe "contract Probe { function value() external pure returns (uint) { 1; return 42; } }"
+
+    test "reports the linked compiler, actual settings and located warnings" do
+      assert {:ok, result} = Solidity.compile(@probe, evm_version: "cancun", optimizer: :size, optimizer_runs: 17)
+      assert Version.match?(result.compiler_version, "~> 0.3.1")
+      assert result.evm_version == "cancun"
+      assert result.optimizer == :size
+      assert result.optimizer_runs == 17
+
+      assert [%{"severity" => "warning", "message" => "statement has no effect", "sourceLocation" => location}] =
+               result.warnings
+
+      assert binary_part(@probe, location["start"], location["end"] - location["start"]) == "1"
+
+      paris = Solidity.compile!(@probe, evm_version: "paris", optimizer: :size, optimizer_runs: 17)
+      refute result.runtime_bytecode == paris.runtime_bytecode
+      unoptimized = Solidity.compile!(@probe, evm_version: "cancun", optimizer: :none)
+      refute result.runtime_bytecode == unoptimized.runtime_bytecode
+    end
+
+    test "returns Solar type errors with byte offsets and raises in the bang variant" do
+      source = "contract C { uint x = true; }"
+      assert {:error, {:compile_error, [diagnostic]}} = Solidity.compile(source)
+      assert diagnostic["message"] == "mismatched types"
+      assert diagnostic["severity"] == "error"
+      assert %{"file" => "<input.sol>", "start" => 22, "end" => 26} = diagnostic["sourceLocation"]
+      assert_raise RuntimeError, ~r/mismatched types/, fn -> Solidity.compile!(source) end
+    end
+
+    test "selects a named contract and rejects ambiguous input, imports and invalid settings" do
+      source = "contract Empty {} " <> @probe
+
+      assert {:error,
+              {:compile_error,
+               [
+                 %{"severity" => "warning"},
+                 %{"severity" => "error", "message" => "Multiple deployable contracts, specify root_contract"}
+               ]}} =
+               Solidity.compile(source)
+
+      assert [%{"name" => "value"}] = Solidity.compile!(source, root_contract: "Probe").abi
+
+      assert {:error, {:compile_error, [%{"message" => "Compilation requires a self-contained source"}]}} =
+               Solidity.compile(~s(import "./Other.sol"; contract C {}))
+
+      for opts <- [
+            [evm_version: "invalid"],
+            [optimizer: :invalid],
+            [optimizer_runs: -1],
+            [optimizer_runs: 0x10000000000000000],
+            [unknown: true]
+          ] do
+        assert {:error, {:compile_error, reason}} = Solidity.compile(@probe, opts)
+        assert is_binary(reason)
+      end
+    end
+
+    test "enforces source and delimiter limits before compilation while ignoring comments" do
+      assert {:error, {:compile_error, "Solidity source exceeds 1048576 bytes"}} =
+               Solidity.compile(String.duplicate(" ", 1_048_577))
+
+      nested = String.duplicate("(", 129)
+      assert {:error, {:compile_error, [%{"message" => "delimiter nesting limit exceeded"}]}} = Solidity.compile(nested)
+      assert {:ok, %{abi: []}} = Solidity.compile("contract C {} // " <> nested)
+    end
+  end
+
   describe "parse_abi_json/1" do
     test "parses function with no inputs and single output" do
       json = File.read!(Path.join(@priv_abis, "chainlink_aggregator.json"))

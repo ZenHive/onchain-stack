@@ -1,8 +1,13 @@
 defmodule Onchain.Solidity do
   @moduledoc """
-  Solidity ABI parser powered by Alloy and solar-parse via Rustler NIF.
+  Solidity parsing and native compilation via Rustler.
 
-  Supports three input modes:
+  Use Solar 0.3.x through `compile/2` or `compile!/2` for Sleuth queries,
+  code generation, local simulation and tests. Canonical `solc` or Foundry
+  remains the reference for verified mainnet deployments. Solar can emit
+  different bytecode for the same source.
+
+  Parsing supports three input modes:
 
   - **ABI JSON** — standard `solc` output. Parses function signatures, selectors,
     parameter types, events, and errors. Use `parse_abi_json/1`.
@@ -37,6 +42,7 @@ defmodule Onchain.Solidity do
   | Source | Error Shape |
   |--------|-------------|
   | Invalid JSON / malformed ABI | `{:error, {:parse_error, reason}}` |
+  | Compilation failure | `{:error, {:compile_error, diagnostics_or_reason}}` |
   | Invalid Solidity source | `{:error, {:parse_error, reason}}` |
   | File not found / unreadable | `{:error, {:file_error, reason}}` |
 
@@ -44,6 +50,8 @@ defmodule Onchain.Solidity do
 
   | Function | Purpose |
   |----------|---------|
+  | `compile/2` | Compile a self-contained contract to ABI and bytecode |
+  | `compile!/2` | Same, raises on error |
   | `parse_abi_json/1` | Parse ABI JSON string → structured map |
   | `parse_abi_json!/1` | Same, raises on error |
   | `parse_abi_file/1` | Read file + parse ABI JSON |
@@ -167,6 +175,89 @@ defmodule Onchain.Solidity do
           files: [String.t()],
           root_contract: String.t()
         }
+
+  @typedoc "Solar output with string-keyed ABI entries and Standard JSON diagnostics."
+  @type compiled :: %{
+          abi: [map()],
+          bytecode: String.t(),
+          runtime_bytecode: String.t(),
+          warnings: [map()],
+          compiler_version: String.t(),
+          evm_version: String.t(),
+          optimizer: :none | :gas | :size,
+          optimizer_runs: non_neg_integer() | nil
+        }
+
+  api(:compile, "Compile Solidity source with the linked Solar compiler.",
+    params: [
+      source: [kind: :value, description: "Self-contained Solidity source, up to 1 MiB"],
+      opts: [kind: :value, description: "Optional :root_contract, :evm_version, :optimizer and :optimizer_runs"]
+    ],
+    returns: %{
+      type: "{:ok, compiled()} | {:error, {:compile_error, term()}}",
+      description: "ABI, bytecodes, warnings and compiler settings"
+    }
+  )
+
+  @doc """
+  Compiles one deployable contract. Specify `:root_contract` by name when
+  the source defines several. Imports are disabled.
+
+  Pass an EVM fork string as `:evm_version`, an `:optimizer` mode of
+  `:none`, `:gas` or `:size`, and optionally an unsigned 64-bit
+  `:optimizer_runs` count. Omitted settings use Solar's defaults.
+  The result reports the linked compiler version and selected settings.
+
+  `:bytecode` is creation code without constructor arguments. Append the
+  ABI-encoded arguments before passing it to Sleuth. `:runtime_bytecode`
+  is the runtime template before constructor patching of immutable values.
+  Both are 0x-prefixed hex. Solar diagnostics use Standard JSON keys,
+  including `"severity"`, `"message"` and, when available, `"sourceLocation"`.
+  """
+  @spec compile(String.t(), keyword()) :: {:ok, compiled()} | {:error, {:compile_error, [map()] | String.t()}}
+  def compile(source, opts \\ []) when is_binary(source) and is_list(opts) do
+    with {:ok, settings} <- Keyword.validate(opts, [:root_contract, :evm_version, :optimizer, :optimizer_runs]),
+         mode when mode in [nil, :none, :gas, :size] <- settings[:optimizer],
+         runs when is_nil(runs) or runs in 0..0xFFFFFFFFFFFFFFFF <- settings[:optimizer_runs],
+         evm when is_nil(evm) or is_binary(evm) <- settings[:evm_version],
+         root when is_nil(root) or is_binary(root) <- settings[:root_contract] do
+      case compile_native(source, root, evm, mode && Atom.to_string(mode), runs) do
+        {:ok, json} -> decode_compilation(JSON.decode!(json))
+        {:error, reason} -> {:error, {:compile_error, reason}}
+      end
+    else
+      _ -> {:error, {:compile_error, "Invalid Solar compiler options"}}
+    end
+  end
+
+  api(:compile!, "Compile Solidity source or raise on failure.",
+    params: [
+      source: [kind: :value, description: "Self-contained Solidity source, up to 1 MiB"],
+      opts: [kind: :value, description: "Optional :root_contract, :evm_version, :optimizer and :optimizer_runs"]
+    ],
+    returns: %{type: "compiled()", description: "ABI, bytecodes, warnings and compiler settings"}
+  )
+
+  @spec compile!(String.t(), keyword()) :: compiled()
+  defbang(compile!(source, opts \\ []), fallback: "Solidity compilation failed")
+
+  defp compile_native(_source, _root, _evm, _optimizer, _runs), do: :erlang.nif_error(:nif_not_loaded)
+
+  defp decode_compilation(%{"errors" => errors}), do: {:error, {:compile_error, errors}}
+
+  defp decode_compilation(result) do
+    {:ok,
+     %{
+       abi: result["abi"],
+       bytecode: result["bytecode"],
+       runtime_bytecode: result["runtime_bytecode"],
+       warnings: result["warnings"],
+       compiler_version: result["compiler_version"],
+       evm_version: result["evm_version"],
+       optimizer: String.to_existing_atom(result["optimizer"]),
+       optimizer_runs: result["optimizer_runs"]
+     }}
+  end
 
   # --- parse_abi_json ---
 

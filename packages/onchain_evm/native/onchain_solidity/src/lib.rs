@@ -1,8 +1,4 @@
-//! Solidity source parsing for Elixir, backed by solar-parse.
-//! ABI JSON parsing lives in onchain_abi; this crate owns only the optional
-//! compiler frontend. Source parsing extracts syntax, not type checking or
-//! evaluation. Compiled ABI fixtures remain as test-only signature oracles.
-
+//! Solidity parsing and native compilation for Elixir via Solar.
 // `cargo clippy --all-targets` lints #[cfg(test)] modules too.
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
@@ -17,6 +13,8 @@ use solar_parse::{
 };
 use std::collections::{HashMap, HashSet};
 use tiny_keccak::{Hasher, Keccak};
+
+mod compile;
 
 mod atoms {
     rustler::atoms! {
@@ -181,6 +179,30 @@ const MAX_DELIMITER_DEPTH: usize = 128;
 // separately and report excess depth through the same session diagnostics.
 const MAX_AST_DEPTH: usize = 64;
 
+fn check_depth(
+    sess: &Session,
+    tokens: &[solar_parse::token::Token],
+) -> solar::interface::Result<()> {
+    // Yul calls can recurse without hitting Solar's parser recursion limit.
+    let mut depth = 0usize;
+    for token in tokens {
+        match token.kind {
+            TokenKind::OpenDelim(_) => {
+                depth += 1;
+                if depth > MAX_DELIMITER_DEPTH {
+                    return Err(sess
+                        .dcx
+                        .emit_err(token.span, "delimiter nesting limit exceeded"));
+                }
+            }
+            TokenKind::CloseDelim(_) => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+
+    Ok(())
+}
+
 fn parse_source_unit(source: &str) -> Result<ParsedUnit, String> {
     if source.len() > MAX_SOURCE_BYTES {
         return Err(format!("Solidity source exceeds {MAX_SOURCE_BYTES} bytes"));
@@ -198,22 +220,7 @@ fn parse_source_unit(source: &str) -> Result<ParsedUnit, String> {
             .map_err(|_| ())?;
         let tokens = Lexer::from_source_file(&sess, &file).into_tokens();
 
-        // Yul calls can recurse without hitting Solar's parser recursion limit.
-        let mut depth = 0usize;
-        for token in &tokens {
-            match token.kind {
-                TokenKind::OpenDelim(_) => {
-                    depth += 1;
-                    if depth > MAX_DELIMITER_DEPTH {
-                        sess.dcx
-                            .emit_err(token.span, "delimiter nesting limit exceeded");
-                        return Err(());
-                    }
-                }
-                TokenKind::CloseDelim(_) => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-        }
+        check_depth(&sess, &tokens).map_err(|_| ())?;
 
         let arena = Arena::new();
         let mut parser = Parser::new(&sess, &arena, tokens);

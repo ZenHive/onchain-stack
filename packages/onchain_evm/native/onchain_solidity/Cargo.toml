@@ -11,12 +11,13 @@ crate-type = ["cdylib"]
 [dependencies]
 rustler = "0.38"
 hex = "0.4"
+serde_json = "1"
 solar-parse = "0.3.1"
 tiny-keccak = { version = "2", features = ["keccak"] }
+solar-compiler = { version = "0.3.1", default-features = false, features = ["codegen"] }
 
 [dev-dependencies]
 alloy-json-abi = "1.6"
-serde_json = "1"
 
 [lints.clippy]
 # Production has zero unwrap() and nine infallible expect()s (Task 31).
