@@ -204,6 +204,8 @@ defmodule OnchainTempo.MixProject do
         # `flaky` array instead of blocking), and a confirmed failure prints
         # full assertion detail instead of a bare summary line.
         "cmd env MIX_ENV=test mix test.json --cover --cover-threshold 90 --exclude integration",
+        &cargo_test/1,
+        &cargo_clippy/1,
         "dialyzer",
         # AGENTS.md is what the cross-family (codex/cursor/grok) reviewers read;
         # a stale render makes them gate against rules that already changed.
@@ -249,6 +251,10 @@ defmodule OnchainTempo.MixProject do
   # out of the tarball (where that file does not exist) gets a skip, not a
   # crash.
   defp cargo_audit(args), do: shared_gate(:cargo_audit, args)
+
+  defp cargo_test(args), do: shared_gate(:cargo_test, args)
+
+  defp cargo_clippy(args), do: shared_gate(:cargo_clippy, args)
 
   defp agents_check(args), do: shared_gate(:agents_check, args)
 

@@ -73,10 +73,15 @@ defmodule AliasSeparationTest do
       expected =
         if @relative in ~w(packages/onchain/mix.exs packages/onchain_evm/mix.exs packages/onchain_tempo/mix.exs) do
           Enum.flat_map(expected, fn step ->
-            if String.starts_with?(step, ~s("deps.audit)) do
-              [step, "&cargo_audit/1"]
-            else
-              [step]
+            cond do
+              String.starts_with?(step, ~s("deps.audit)) ->
+                [step, "&cargo_audit/1"]
+
+              @relative == "packages/onchain_tempo/mix.exs" and step == inspect("dialyzer") ->
+                ["&cargo_test/1", "&cargo_clippy/1", step]
+
+              true ->
+                [step]
             end
           end)
         else

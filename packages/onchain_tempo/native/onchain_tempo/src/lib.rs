@@ -1,3 +1,5 @@
+#![cfg_attr(test, allow(clippy::unwrap_used))]
+
 use alloy_consensus::SignableTransaction;
 use alloy_primitives::{Address, Signature, U256, hex};
 use alloy_rlp::Header;

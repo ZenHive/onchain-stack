@@ -34,6 +34,11 @@ steps). `mix precommit` is the fast local loop.
   helper. Vulnerabilities and offline fetch failures fail; warnings pass.
   Missing Cargo skips visibly; missing cargo-audit fails with
   `cargo install cargo-audit --locked`. See root Gates for the ignore policy.
+- Like onchain and onchain_evm, onchain_tempo runs `cargo test` and
+  `cargo clippy --all-targets -- -D warnings` through the shared helper in
+  `precommit.full`. Missing Clippy skips visibly. Production code denies
+  `clippy::unwrap_used`, with an exemption for test builds.
+  `check.dispatch` only checks formatting and compilation.
 - `.reach.exs` carries no `smells.ignore` entries — this package's smell pass
   is clean without any workaround.
 - `deps.audit.gated` runs against `.mix_audit_ignore` (symlinked from the

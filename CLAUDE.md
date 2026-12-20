@@ -345,8 +345,8 @@ crate's `.cargo/audit.toml`, never a blanket ignore.
 
 Missing Cargo retains the explicit skip path. With Cargo present, missing
 cargo-audit fails with `cargo install cargo-audit --locked`. Offline fetches
-are errors, never a clean audit. onchain and onchain_evm also run `cargo test`
-and `cargo clippy --all-targets -- -D warnings`; missing clippy skips visibly.
+are errors, never a clean audit. All three native packages also run `cargo test`
+and `cargo clippy --all-targets -- -D warnings`. Missing Clippy skips visibly.
 Production denies `unwrap_used`, test code is exempt, and `expect_used` is
 not denied. These steps belong to full QA, not `check.dispatch`.
 
