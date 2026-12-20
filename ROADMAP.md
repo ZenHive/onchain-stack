@@ -478,7 +478,7 @@
 | Task 4070 | ⬜ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 9009 | ⬜ | 🎁 **onchain_aave_v4_support** · Detect Aave address-book drift against upstream (V4 registry and V3 periphery), not only against the committed snapshot [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 9020 | ✅ | 🎁 **onchain_aave_v4_support** · Complete Config permission grants for risk-premium and dynamic-config updates [D:4/B:8/U:7 → Eff:1.88?] 🚀 |
-| Task 9059 | ⬜ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Re-sync AaveV4Ethereum and AaveV4Avalanche registries from aave-address-book@c4a14fad [D:3/B:7/U:6 → Eff:2.17] 🎯 |
+| Task 9059 | ✅ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Re-sync AaveV4Ethereum and AaveV4Avalanche registries from aave-address-book@c4a14fad [D:3/B:7/U:6 → Eff:2.17] 🎯 |
 <!-- TASKS:END -->
 
 ### Phase 4006: V3 Write Surface Gaps
@@ -657,8 +657,9 @@
 | Task 6064 | ✅ | 🎁 **onchain_evm_standalone** · *native/onchain_evm, Onchain.EVM* · Unblock non-mainnet forks in Onchain.EVM — OP-Stack/L2 hardfork schedule or a caller-supplied spec_id escape hatch [D:5/B:9/U:8 → Eff:1.7?] 🚀 |
 | Task 6065 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable [D:5/B:7/U:6 → Eff:1.3?] 📋 |
 | Task 9019 | ✅ | 🎁 **onchain_evm_standalone** · 🐛 Preserve fork chain identity through every simulation path [D:3/B:9/U:8 → Eff:2.83?] 🎯 |
-| Task 9060 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · Upgrade revm and revm-database from 42 to 43 in onchain_evm NIF [D:3/B:6/U:4 → Eff:1.67] 🚀 |
-| Task 6066 | ⬜ | 🎁 **onchain_evm_standalone** · Compile Solidity (.sol → ABI + bytecode) natively in Rust via solar-compiler 0.3.x in onchain_solidity [D:5/B:8/U:6 → Eff:1.4] 📋 |
+| Task 9060 | ✅ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · Upgrade revm and revm-database from 42 to 43 in onchain_evm NIF [D:3/B:6/U:4 → Eff:1.67] 🚀 |
+| Task 6066 | ✅ | 🎁 **onchain_evm_standalone** · Compile Solidity (.sol → ABI + bytecode) natively in Rust via solar-compiler 0.3.x in onchain_solidity [D:5/B:8/U:6 → Eff:1.4] 📋 |
+| Task 9061 | ⬜ | 🎁 **onchain_evm_standalone** · Fix pre-existing double-hex decode of miner/mix_hash in evm_integration_test.exs [D:2/B:5/U:3 → Eff:2.0] 🎯 |
 <!-- TASKS:END -->
 
 ---
