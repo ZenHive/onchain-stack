@@ -512,8 +512,12 @@ fn resolve_block_id<'a>(params: &HashMap<String, Term<'a>>) -> Result<BlockId, E
     parse_block_id(block_number, block_tag.as_deref())
 }
 
-fn build_current_thread_runtime() -> Result<tokio::runtime::Runtime, EvmError> {
-    tokio::runtime::Builder::new_current_thread()
+// revm-database 43 drives `WrapDatabaseAsync` through `Handle::block_on`,
+// which cannot poll IO or timers on a current_thread runtime (the lazy fork
+// reads would hang). One worker thread owns the drivers instead.
+fn build_fork_runtime() -> Result<tokio::runtime::Runtime, EvmError> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
         .enable_all()
         .build()
         .map_err(|e| EvmError::ForkError(format!("tokio runtime: {}", e)))
@@ -526,7 +530,7 @@ fn build_fork(
     connect_timeout_ms: u64,
     caller_spec_id: Option<&str>,
 ) -> Result<(ForkDB, BlockEnv, SpecId, u64), EvmError> {
-    let rt = build_current_thread_runtime()?;
+    let rt = build_fork_runtime()?;
 
     let url: reqwest::Url = rpc_url
         .parse()
@@ -913,22 +917,21 @@ mod tests {
     const TEST_VALUE: u64 = 7;
 
     #[test]
-    fn current_thread_runtime_construction_is_sub_millisecond() {
-        // Task 33 spike: isolate the cost `build_fork` pays for
-        // `tokio::runtime::Builder::new_current_thread().enable_all().build()`.
+    fn fork_runtime_construction_is_sub_millisecond() {
+        // Task 33 spike: isolate the per-call runtime cost `build_fork` pays.
         let cold_start = std::time::Instant::now();
-        drop(build_current_thread_runtime().expect("cold runtime"));
+        drop(build_fork_runtime().expect("cold runtime"));
         let cold = cold_start.elapsed();
 
         for _ in 0..1_000 {
-            drop(build_current_thread_runtime().expect("warmup runtime"));
+            drop(build_fork_runtime().expect("warmup runtime"));
         }
 
         const ITERS: usize = 10_000;
         let mut samples = Vec::with_capacity(ITERS);
         for _ in 0..ITERS {
             let start = std::time::Instant::now();
-            let rt = build_current_thread_runtime().expect("runtime");
+            let rt = build_fork_runtime().expect("runtime");
             samples.push(start.elapsed());
             drop(rt);
         }
@@ -938,7 +941,7 @@ mod tests {
         let p99 = samples[(ITERS * 99) / 100];
         let max = samples[ITERS - 1];
         eprintln!(
-            "tokio current_thread runtime construction n={ITERS} cold={cold:?} median={median:?} p99={p99:?} max={max:?}"
+            "tokio fork runtime construction n={ITERS} cold={cold:?} median={median:?} p99={p99:?} max={max:?}"
         );
 
         assert!(
@@ -949,6 +952,71 @@ mod tests {
             cold < Duration::from_millis(5),
             "first runtime construction {cold:?} exceeds 5ms"
         );
+    }
+
+    // Each read awaits a tokio timer, like AlloyDB awaiting HTTP IO.
+    struct TimerDb;
+
+    impl revm::database_interface::DatabaseAsync for TimerDb {
+        type Error = std::convert::Infallible;
+
+        async fn basic_async(
+            &mut self,
+            _address: Address,
+        ) -> Result<Option<revm::state::AccountInfo>, Self::Error> {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            Ok(Some(revm::state::AccountInfo {
+                nonce: TEST_NONCE,
+                ..Default::default()
+            }))
+        }
+
+        async fn code_by_hash_async(
+            &mut self,
+            _code_hash: alloy_primitives::B256,
+        ) -> Result<revm::state::Bytecode, Self::Error> {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            Ok(revm::state::Bytecode::default())
+        }
+
+        async fn storage_async(
+            &mut self,
+            _address: Address,
+            _index: U256,
+        ) -> Result<U256, Self::Error> {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            Ok(U256::from(TEST_VALUE))
+        }
+
+        async fn block_hash_async(
+            &mut self,
+            _number: u64,
+        ) -> Result<alloy_primitives::B256, Self::Error> {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+            Ok(alloy_primitives::B256::ZERO)
+        }
+    }
+
+    #[test]
+    fn fork_runtime_drives_sync_async_db_reads() {
+        // Regression (revm 43): a current_thread runtime here hangs forever.
+        let (tx, rx) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let rt = build_fork_runtime().expect("runtime");
+            let mut db = WrapDatabaseAsync::with_runtime(TimerDb, rt);
+            let addr = Address::repeat_byte(TEST_TO_BYTE);
+            let nonce = db.basic(addr).expect("basic").map(|info| info.nonce);
+            let slot = db.storage(addr, U256::ZERO).expect("storage");
+            // Runtime shutdown must also finish inside the deadline.
+            drop(db);
+            let _ = tx.send((nonce, slot));
+        });
+        let (nonce, slot) = rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("WrapDatabaseAsync read or runtime shutdown did not complete");
+        worker.join().expect("fork runtime worker panicked");
+        assert_eq!(nonce, Some(TEST_NONCE));
+        assert_eq!(slot, U256::from(TEST_VALUE));
     }
 
     #[test]
@@ -1182,6 +1250,163 @@ mod tests {
 
         let result = evm.transact(tx).map_err(classify_transport_error)?;
         extract_tx_result(result.result)
+    }
+
+    const SELFDESTRUCT_BENEFICIARY_BYTE: u8 = 0xbe;
+    const SELFDESTRUCT_BALANCE: u64 = 1_000;
+    const SELFDESTRUCT_SLOT_VALUE: u64 = 7;
+
+    // PUSH20 <beneficiary>; SELFDESTRUCT
+    fn selfdestruct_to(beneficiary: Address) -> Vec<u8> {
+        [&[0x73][..], beneficiary.as_slice(), &[0xff]].concat()
+    }
+
+    // One committed call through the `do_simulate_batch` path, then the
+    // finalized state is read back from the cache.
+    fn commit_call(
+        db: &mut CacheDB<revm_database::EmptyDB>,
+        spec: SpecId,
+        to: Address,
+    ) -> TxResult {
+        let from = Address::repeat_byte(TEST_FROM_BYTE);
+        db.insert_account_info(
+            from,
+            revm::state::AccountInfo::default().with_balance(U256::from(1_000_000_000_000_000u64)),
+        );
+        let params = CallParams {
+            to,
+            from,
+            data: Vec::new(),
+            value: U256::ZERO,
+            gas_limit: Some(200_000),
+        };
+        let tx = build_tx_with_nonce(&params, Bytes::new(), ETHEREUM_MAINNET_CHAIN_ID, Some(0))
+            .expect("valid tx");
+        let mut evm = Context::mainnet()
+            .with_db(db)
+            .modify_cfg_chained(|cfg| {
+                configure_fork_cfg(cfg, spec, ETHEREUM_MAINNET_CHAIN_ID, false)
+            })
+            .build_mainnet();
+        let result = evm.transact_commit(tx).expect("transact_commit");
+        extract_tx_result(result).expect("tx result")
+    }
+
+    fn predeployed_selfdestruct(
+        spec: SpecId,
+    ) -> (CacheDB<revm_database::EmptyDB>, Address, Bytecode) {
+        let victim = Address::repeat_byte(TEST_TO_BYTE);
+        let beneficiary = Address::repeat_byte(SELFDESTRUCT_BENEFICIARY_BYTE);
+        let code = Bytecode::new_raw(Bytes::from(selfdestruct_to(beneficiary)));
+        let mut db = CacheDB::new(revm_database::EmptyDB::default());
+        db.insert_account_info(
+            victim,
+            revm::state::AccountInfo::default()
+                .with_balance(U256::from(SELFDESTRUCT_BALANCE))
+                .with_code(code.clone()),
+        );
+        db.insert_account_storage(victim, U256::ZERO, U256::from(SELFDESTRUCT_SLOT_VALUE))
+            .expect("seed storage");
+        let result = commit_call(&mut db, spec, victim);
+        assert!(result.success, "{result:?}");
+        (db, victim, code)
+    }
+
+    fn balance_of(db: &CacheDB<revm_database::EmptyDB>, address: Address) -> U256 {
+        db.basic_ref(address)
+            .expect("basic_ref")
+            .map(|info| info.balance)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn cancun_selfdestruct_of_existing_contract_moves_balance_and_keeps_code_and_storage() {
+        // EIP-6780: outside its creating transaction SELFDESTRUCT only sends the balance.
+        let (db, victim, code) = predeployed_selfdestruct(SpecId::CANCUN);
+        let beneficiary = Address::repeat_byte(SELFDESTRUCT_BENEFICIARY_BYTE);
+
+        let info = db
+            .basic_ref(victim)
+            .expect("basic_ref")
+            .expect("account survives");
+        assert_eq!(info.balance, U256::ZERO);
+        assert_eq!(info.code_hash, code.hash_slow());
+        assert_eq!(
+            db.code_by_hash_ref(info.code_hash)
+                .expect("code")
+                .original_bytes(),
+            code.original_bytes()
+        );
+        assert_eq!(
+            db.storage_ref(victim, U256::ZERO).expect("storage"),
+            U256::from(SELFDESTRUCT_SLOT_VALUE)
+        );
+        assert_eq!(
+            balance_of(&db, beneficiary),
+            U256::from(SELFDESTRUCT_BALANCE)
+        );
+    }
+
+    #[test]
+    fn pre_cancun_selfdestruct_of_existing_contract_destroys_it() {
+        // Control: the Cancun assertions above must distinguish the old semantics.
+        let (db, victim, _code) = predeployed_selfdestruct(SpecId::SHANGHAI);
+        let beneficiary = Address::repeat_byte(SELFDESTRUCT_BENEFICIARY_BYTE);
+
+        assert_eq!(db.basic_ref(victim).expect("basic_ref"), None);
+        assert_eq!(
+            db.storage_ref(victim, U256::ZERO).expect("storage"),
+            U256::ZERO
+        );
+        assert_eq!(
+            balance_of(&db, beneficiary),
+            U256::from(SELFDESTRUCT_BALANCE)
+        );
+    }
+
+    #[test]
+    fn cancun_selfdestruct_in_creating_transaction_destroys_the_new_account() {
+        let factory = Address::repeat_byte(TEST_TO_BYTE);
+        let beneficiary = Address::repeat_byte(SELFDESTRUCT_BENEFICIARY_BYTE);
+        // Initcode: SSTORE(0, 7); PUSH20 <beneficiary>; SELFDESTRUCT
+        let initcode = [
+            &[0x60, 0x07, 0x60, 0x00, 0x55][..],
+            &selfdestruct_to(beneficiary),
+        ]
+        .concat();
+        let len = u8::try_from(initcode.len()).expect("short initcode");
+        // CODECOPY(0, 0x15, len); CREATE(SELFBALANCE, 0, len); MSTORE(0, addr); RETURN(0, 32)
+        let prefix = [
+            0x60, len, 0x60, 0x15, 0x60, 0x00, 0x39, 0x60, len, 0x60, 0x00, 0x47, 0xf0, 0x60, 0x00,
+            0x52, 0x60, 0x20, 0x60, 0x00, 0xf3,
+        ];
+        assert_eq!(prefix.len(), 0x15);
+        let mut db = CacheDB::new(revm_database::EmptyDB::default());
+        db.insert_account_info(
+            factory,
+            revm::state::AccountInfo::default()
+                .with_nonce(1)
+                .with_balance(U256::from(SELFDESTRUCT_BALANCE))
+                .with_code(Bytecode::new_raw(Bytes::from(
+                    [&prefix[..], &initcode].concat(),
+                ))),
+        );
+
+        let result = commit_call(&mut db, SpecId::CANCUN, factory);
+        let created = factory.create(1);
+
+        assert!(result.success, "{result:?}");
+        assert_eq!(result.output, bytes_to_hex(created.into_word().as_slice()));
+        assert_eq!(db.basic_ref(created).expect("basic_ref"), None);
+        assert_eq!(
+            db.storage_ref(created, U256::ZERO).expect("storage"),
+            U256::ZERO
+        );
+        assert_eq!(balance_of(&db, factory), U256::ZERO);
+        assert_eq!(
+            balance_of(&db, beneficiary),
+            U256::from(SELFDESTRUCT_BALANCE)
+        );
     }
 
     #[test]

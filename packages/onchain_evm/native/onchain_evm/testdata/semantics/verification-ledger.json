@@ -12,8 +12,8 @@
     "repository": "https://github.com/ethereum/tests"
   },
   "tools": {
-    "revm": "42.0.1",
-    "revm_database": "42.0.0",
+    "revm": "43.0.3",
+    "revm_database": "43.0.1",
     "kontrol": "1.0.255",
     "kevm": "1.0.678",
     "forge": "1.5.1-v1.5.1",

@@ -557,9 +557,9 @@ fn corrupted_out_and_post_are_rejected() {
 fn ledger_pins_fixtures_bytecode_and_tool_versions() {
     let ledger = parse_json(LEDGER);
     assert_eq!(ledger["schema"], 1);
-    assert_eq!(ledger["tools"]["revm"], "42.0.1");
-    assert_eq!(ledger["tools"]["revm_database"], "42.0.0");
-    assert!(include_str!("../Cargo.lock").contains("name = \"revm\"\nversion = \"42.0.1\""));
+    assert_eq!(ledger["tools"]["revm"], "43.0.3");
+    assert_eq!(ledger["tools"]["revm_database"], "43.0.1");
+    assert!(include_str!("../Cargo.lock").contains("name = \"revm\"\nversion = \"43.0.3\""));
 
     for entry in ledger["vectors"].as_array().expect("ledger vectors") {
         let id = string_field(entry, "id");
