@@ -11,11 +11,11 @@ crate-type = ["cdylib"]
 rustler = "0.38"
 revm = { version = "42", features = ["std", "optional_no_base_fee"] }
 revm-database = { version = "42", features = ["alloydb"] }
-alloy-eips = "2.1"
-alloy-primitives = "1.6"
-alloy-provider = { version = "2.1", features = ["reqwest"] }
-alloy-rpc-client = "2.1"
-alloy-transport-http = "2.1"
+alloy-eips = "2.9"
+alloy-primitives = "1.8.1"
+alloy-provider = { version = "2.9", features = ["reqwest"] }
+alloy-rpc-client = "2.9"
+alloy-transport-http = "2.9"
 reqwest = "0.13"
 tokio = { version = "1", features = ["rt"] }
 serde_json = "1"

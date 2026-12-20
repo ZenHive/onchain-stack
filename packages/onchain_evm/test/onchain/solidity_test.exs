@@ -1052,6 +1052,50 @@ defmodule Onchain.SolidityTest do
       {:ok, nested: nested}
     end
 
+    test "all source entrypoints reject inputs larger than one MiB" do
+      source = String.duplicate(" ", 1_048_577) <> "contract C {}"
+
+      for result <- [
+            Solidity.parse_sol(source),
+            Solidity.__parse_sol_root__(source, "C"),
+            Solidity.__extract_sol_imports__(source)
+          ] do
+        assert {:error, {:parse_error, message}} = result
+        assert message =~ "1048576 bytes"
+      end
+    end
+
+    test "rejects nested Yul calls and function types before recursive parsing" do
+      yul = String.duplicate("add(1,", 600) <> "1" <> String.duplicate(")", 600)
+      type = String.duplicate("function(", 255) <> "uint" <> String.duplicate(")", 255)
+
+      for body <- ["function f() external { assembly { let x := #{yul} } }", "#{type} x;"] do
+        assert {:error, {:parse_error, message}} = Solidity.parse_sol("contract C { #{body} }")
+        assert message =~ "delimiter nesting limit exceeded"
+      end
+    end
+
+    test "rejects deeply nested types, member access and exponentiation" do
+      closing = String.duplicate(")", 4096)
+
+      for declaration <- [
+            String.duplicate("mapping(uint => ", 4096) <> "uint" <> closing <> " x;",
+            String.duplicate("function(", 4096) <> "uint" <> closing <> " x;",
+            "uint" <> String.duplicate("[]", 4096) <> " x;",
+            "uint constant X = a" <> String.duplicate(".b", 4096) <> ";",
+            "uint constant X = " <> String.duplicate("2 ** ", 4096) <> "1;"
+          ] do
+        assert {:error, {:parse_error, _}} = Solidity.parse_sol("contract C { #{declaration} }")
+      end
+    end
+
+    test "rejects malformed binary literals and preserves fractional literals" do
+      assert {:error, {:parse_error, _}} = Solidity.parse_sol("uint constant X = 0b2;")
+
+      assert {:ok, %{constants: [%{value: "1.25"}]}} =
+               Solidity.parse_sol("uint constant X = 1.25;")
+    end
+
     test "deeply nested expressions return a tagged error instead of killing the VM",
          %{nested: nested} do
       for depth <- [1_000, 10_000, 50_000] do

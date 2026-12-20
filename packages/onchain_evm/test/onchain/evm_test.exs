@@ -308,6 +308,50 @@ defmodule Onchain.EVMTest do
     end
   end
 
+  describe "simulate_call/3 fork transport" do
+    setup do
+      {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
+      {:ok, port} = :inet.port(listener)
+
+      url =
+        "http://private-user:private-password@127.0.0.1:#{port}/private-path?private-key=private-value#private-fragment"
+
+      %{listener: listener, url: url}
+    end
+
+    test "a stalled RPC returns a timeout without credentials", %{url: url} do
+      assert {:error, {:timeout, message}} =
+               EVM.simulate_call(@valid_address, @valid_data, rpc_url: url, timeout_ms: 200)
+
+      assert message != ""
+      refute message =~ "private-"
+    end
+
+    test "returns a sanitized error for a malformed non-object pending block RPC response", %{
+      listener: listener,
+      url: url
+    } do
+      request =
+        Task.async(fn ->
+          EVM.simulate_call(@valid_address, @valid_data, rpc_url: url, block: "pending")
+        end)
+
+      {:ok, socket} = :gen_tcp.accept(listener, 5000)
+      {:ok, _} = :gen_tcp.recv(socket, 0, 5000)
+      body = JSON.encode!(%{jsonrpc: "2.0", id: 0, result: url})
+
+      :ok =
+        :gen_tcp.send(socket, [
+          "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: #{byte_size(body)}\r\n\r\n",
+          body
+        ])
+
+      assert {:error, {:evm_error, message}} = Task.await(request)
+      assert message =~ "[redacted URL]"
+      refute message =~ "private-"
+    end
+  end
+
   describe "simulate_call/3 :timeout_ms validation" do
     test "accepts positive integer timeout_ms (passes validation)" do
       result =

@@ -12,7 +12,8 @@ use rustler::{Encoder, Env, NifResult, Term};
 use solar_parse::{
     ast::{self, Arena},
     interface::{source_map::FileName, ColorChoice, Session},
-    Parser,
+    token::TokenKind,
+    Lexer, Parser,
 };
 use std::collections::{HashMap, HashSet};
 use tiny_keccak::{Hasher, Keccak};
@@ -132,28 +133,30 @@ struct ParsedError {
 
 // --- NIF functions ---
 
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn parse_sol<'a>(env: Env<'a>, source: &str) -> NifResult<Term<'a>> {
-    encode_parse_result(env, parse_sol_source(env, source, None))
+    encode_parse_result(env, || parse_sol_source(env, source, None))
 }
 
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn __parse_sol_root__<'a>(env: Env<'a>, source: &str, root_contract: &str) -> NifResult<Term<'a>> {
-    encode_parse_result(env, parse_sol_source(env, source, Some(root_contract)))
+    encode_parse_result(env, || parse_sol_source(env, source, Some(root_contract)))
 }
 
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn __extract_sol_imports__<'a>(env: Env<'a>, source: &str) -> NifResult<Term<'a>> {
-    match parse_source_unit(source) {
-        Ok(tree) => {
-            let imports = collect_imports(&tree);
-            Ok((atoms::ok(), imports).encode(env))
-        }
-        Err(reason) => Ok((atoms::error(), (atoms::parse_error(), reason)).encode(env)),
-    }
+    encode_parse_result(env, || {
+        let tree = parse_source_unit(source)?;
+        Ok(collect_imports(&tree).encode(env))
+    })
 }
 
-fn encode_parse_result<'a>(env: Env<'a>, result: Result<Term<'a>, String>) -> NifResult<Term<'a>> {
+fn encode_parse_result<'a>(
+    env: Env<'a>,
+    parse: impl FnOnce() -> Result<Term<'a>, String> + std::panic::UnwindSafe,
+) -> NifResult<Term<'a>> {
+    let result = std::panic::catch_unwind(parse)
+        .unwrap_or_else(|_| Err("Solidity parser failed".to_string()));
     match result {
         Ok(map) => Ok((atoms::ok(), map).encode(env)),
         Err(reason) => Ok((atoms::error(), (atoms::parse_error(), reason)).encode(env)),
@@ -172,22 +175,48 @@ fn parse_sol_source<'a>(
     encode_sol_source(env, &tree, root_contract, &registry, &mut doc_comments)
 }
 
+const MAX_SOURCE_BYTES: usize = 1024 * 1024;
+const MAX_DELIMITER_DEPTH: usize = 128;
+// Solar builds array and member chains iteratively. Bound recursive extraction
+// separately and report excess depth through the same session diagnostics.
+const MAX_AST_DEPTH: usize = 64;
+
 fn parse_source_unit(source: &str) -> Result<ParsedUnit, String> {
+    if source.len() > MAX_SOURCE_BYTES {
+        return Err(format!("Solidity source exceeds {MAX_SOURCE_BYTES} bytes"));
+    }
+
     let sess = Session::builder()
         .with_buffer_emitter(ColorChoice::Never)
         .single_threaded()
         .build();
 
     let extracted = sess.enter_sequential(|| -> Result<ParsedUnit, ()> {
-        let arena = Arena::new();
-        let mut parser = Parser::from_source_code(
-            &sess,
-            &arena,
-            FileName::Custom("<input>".into()),
-            source.to_string(),
-        )
-        .map_err(|_| ())?;
+        let file = sess
+            .source_map()
+            .new_source_file(FileName::Custom("<input>".into()), source)
+            .map_err(|_| ())?;
+        let tokens = Lexer::from_source_file(&sess, &file).into_tokens();
 
+        // Yul calls can recurse without hitting Solar's parser recursion limit.
+        let mut depth = 0usize;
+        for token in &tokens {
+            match token.kind {
+                TokenKind::OpenDelim(_) => {
+                    depth += 1;
+                    if depth > MAX_DELIMITER_DEPTH {
+                        sess.dcx
+                            .emit_err(token.span, "delimiter nesting limit exceeded");
+                        return Err(());
+                    }
+                }
+                TokenKind::CloseDelim(_) => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+
+        let arena = Arena::new();
+        let mut parser = Parser::new(&sess, &arena, tokens);
         let unit = parser.parse_file().map_err(|err| {
             err.emit();
         })?;
@@ -226,11 +255,15 @@ fn extract_item<'ast>(sess: &Session, item: &ast::Item<'ast>) -> Option<ParsedIt
         ast::ItemKind::Function(function) => {
             extract_function(sess, function).map(ParsedItem::Function)
         }
-        ast::ItemKind::Variable(variable) => Some(ParsedItem::Variable(extract_variable(variable))),
-        ast::ItemKind::Struct(struct_def) => Some(ParsedItem::Struct(extract_struct(struct_def))),
+        ast::ItemKind::Variable(variable) => {
+            Some(ParsedItem::Variable(extract_variable(sess, variable)))
+        }
+        ast::ItemKind::Struct(struct_def) => {
+            Some(ParsedItem::Struct(extract_struct(sess, struct_def)))
+        }
         ast::ItemKind::Enum(enum_def) => Some(ParsedItem::Enum(extract_enum(enum_def))),
-        ast::ItemKind::Event(event_def) => Some(ParsedItem::Event(extract_event(event_def))),
-        ast::ItemKind::Error(error_def) => Some(ParsedItem::Error(extract_error(error_def))),
+        ast::ItemKind::Event(event_def) => Some(ParsedItem::Event(extract_event(sess, event_def))),
+        ast::ItemKind::Error(error_def) => Some(ParsedItem::Error(extract_error(sess, error_def))),
         ast::ItemKind::Import(import) => {
             Some(ParsedItem::Import(import.path.value.as_str().to_string()))
         }
@@ -256,28 +289,31 @@ fn extract_function<'ast>(
             .map(|ident| ident.to_string())
             .unwrap_or_default(),
         span_start: span_local_start(sess, function.header.span),
-        params: extract_params(&function.header.parameters),
+        params: extract_params(sess, &function.header.parameters),
         returns: function
             .header
             .returns
             .as_ref()
-            .map(extract_params)
+            .map(|params| extract_params(sess, params))
             .unwrap_or_default(),
         mutability: sol_function_mutability(&function.header),
     })
 }
 
-fn extract_variable<'ast>(variable: &ast::VariableDefinition<'ast>) -> ParsedVariable {
+fn extract_variable<'ast>(
+    sess: &Session,
+    variable: &ast::VariableDefinition<'ast>,
+) -> ParsedVariable {
     ParsedVariable {
         name: variable
             .name
             .map(|ident| ident.to_string())
             .unwrap_or_default(),
-        ty: type_to_string(&variable.ty),
+        ty: type_to_string(sess, &variable.ty, 0),
         value: variable
             .initializer
             .as_deref()
-            .map(expr_to_value_string)
+            .map(|expr| expr_to_value_string(sess, expr, 0))
             .unwrap_or_default(),
         is_constant: matches!(
             variable.mutability,
@@ -286,7 +322,7 @@ fn extract_variable<'ast>(variable: &ast::VariableDefinition<'ast>) -> ParsedVar
     }
 }
 
-fn extract_struct<'ast>(struct_def: &ast::ItemStruct<'ast>) -> ParsedStruct {
+fn extract_struct<'ast>(sess: &Session, struct_def: &ast::ItemStruct<'ast>) -> ParsedStruct {
     ParsedStruct {
         name: struct_def.name.to_string(),
         fields: struct_def
@@ -297,7 +333,7 @@ fn extract_struct<'ast>(struct_def: &ast::ItemStruct<'ast>) -> ParsedStruct {
                     .name
                     .map(|ident| ident.to_string())
                     .unwrap_or_default(),
-                ty: type_to_string(&field.ty),
+                ty: type_to_string(sess, &field.ty, 0),
             })
             .collect(),
     }
@@ -309,27 +345,27 @@ fn extract_enum<'ast>(enum_def: &ast::ItemEnum<'ast>) -> ParsedEnum {
         variants: enum_def
             .variants
             .iter()
-            .map(|ident| ident.to_string())
+            .map(|variant| variant.name.to_string())
             .collect(),
     }
 }
 
-fn extract_event<'ast>(event_def: &ast::ItemEvent<'ast>) -> ParsedEvent {
+fn extract_event<'ast>(sess: &Session, event_def: &ast::ItemEvent<'ast>) -> ParsedEvent {
     ParsedEvent {
         name: event_def.name.to_string(),
-        fields: extract_params(&event_def.parameters),
+        fields: extract_params(sess, &event_def.parameters),
         anonymous: event_def.anonymous,
     }
 }
 
-fn extract_error<'ast>(error_def: &ast::ItemError<'ast>) -> ParsedError {
+fn extract_error<'ast>(sess: &Session, error_def: &ast::ItemError<'ast>) -> ParsedError {
     ParsedError {
         name: error_def.name.to_string(),
-        fields: extract_params(&error_def.parameters),
+        fields: extract_params(sess, &error_def.parameters),
     }
 }
 
-fn extract_params<'ast>(params: &ast::ParameterList<'ast>) -> Vec<ParsedParam> {
+fn extract_params<'ast>(sess: &Session, params: &ast::ParameterList<'ast>) -> Vec<ParsedParam> {
     params
         .vars
         .iter()
@@ -338,7 +374,7 @@ fn extract_params<'ast>(params: &ast::ParameterList<'ast>) -> Vec<ParsedParam> {
                 .name
                 .map(|ident| ident.to_string())
                 .unwrap_or_default(),
-            ty: type_to_string(&param.ty),
+            ty: type_to_string(sess, &param.ty, 0),
             indexed: param.indexed,
         })
         .collect()
@@ -351,13 +387,18 @@ fn span_local_start(sess: &Session, span: ast::Span) -> usize {
         .unwrap_or_else(|_| span.to_range().start)
 }
 
-fn type_to_string(ty: &ast::Type<'_>) -> String {
+fn type_to_string(sess: &Session, ty: &ast::Type<'_>, depth: usize) -> String {
+    if depth >= MAX_AST_DEPTH {
+        sess.dcx.emit_err(ty.span, "AST nesting limit exceeded");
+        return String::new();
+    }
+
     match &ty.kind {
         ast::TypeKind::Elementary(elem) => elem.to_abi_str().into_owned(),
         ast::TypeKind::Array(arr) => {
-            let base = type_to_string(&arr.element);
+            let base = type_to_string(sess, &arr.element, depth + 1);
             match arr.size.as_deref() {
-                Some(size) => format!("{}[{}]", base, expr_to_value_string(size)),
+                Some(size) => format!("{}[{}]", base, expr_to_value_string(sess, size, depth + 1)),
                 None => format!("{}[]", base),
             }
         }
@@ -375,13 +416,22 @@ fn path_to_string(path: &ast::PathSlice) -> String {
         .join(".")
 }
 
-fn expr_to_value_string(expr: &ast::Expr<'_>) -> String {
+fn expr_to_value_string(sess: &Session, expr: &ast::Expr<'_>, depth: usize) -> String {
+    if depth >= MAX_AST_DEPTH {
+        sess.dcx.emit_err(expr.span, "AST nesting limit exceeded");
+        return String::new();
+    }
+
     match &expr.kind {
         ast::ExprKind::Lit(lit, _) => lit.symbol.as_str().to_string(),
         ast::ExprKind::Ident(ident) => ident.to_string(),
-        ast::ExprKind::Type(ty) => type_to_string(ty),
+        ast::ExprKind::Type(ty) => type_to_string(sess, ty, depth + 1),
         ast::ExprKind::Member(inner, member) => {
-            format!("{}.{}", expr_to_value_string(inner), member)
+            format!(
+                "{}.{}",
+                expr_to_value_string(sess, inner, depth + 1),
+                member
+            )
         }
         _ => "<expr>".to_string(),
     }
@@ -1450,6 +1500,73 @@ mod tests {
         type_to_canonical_inner, JsonAbi, ParsedEvent, ParsedFunction, ParsedItem, ParsedUnit,
         TypeRegistry, MAX_NATSPEC_DISTANCE_BYTES, MAX_TYPE_RECURSION_DEPTH,
     };
+
+    #[test]
+    fn source_size_is_bounded_before_parsing() {
+        let mut source = " ".repeat(super::MAX_SOURCE_BYTES);
+        assert!(parse_source_unit(&source).is_ok());
+        source.push(' ');
+        assert!(parse_source_unit(&source).is_err());
+    }
+
+    #[test]
+    fn bounds_yul_calls_and_function_types_before_parsing() {
+        for body in [
+            format!(
+                "function f() external {{ assembly {{ let x := {}1{} }} }}",
+                "add(1,".repeat(600),
+                ")".repeat(600)
+            ),
+            format!("{}uint{} x;", "function(".repeat(255), ")".repeat(255)),
+        ] {
+            let err = parse_source_unit(&format!("contract C {{ {body} }}"))
+                .err()
+                .unwrap();
+            assert!(err.contains("delimiter nesting limit exceeded"), "{err}");
+        }
+    }
+
+    #[test]
+    fn ignores_delimiters_in_comments_and_strings() {
+        let delimiters = "([{".repeat(128);
+        let source = format!(r#"/* {delimiters} */ string constant S = "{delimiters}";"#);
+        assert!(parse_source_unit(&source).is_ok());
+    }
+
+    #[test]
+    fn rejects_deep_types_and_expressions() {
+        let end = ")".repeat(4096);
+        for body in [
+            format!("{}uint{end} x;", "mapping(uint => ".repeat(4096)),
+            format!("{}uint{end} x;", "function(".repeat(4096)),
+            format!("uint constant x = {}1;", "2 ** ".repeat(4096)),
+        ] {
+            assert!(parse_source_unit(&format!("contract C {{ {body} }}")).is_err());
+        }
+    }
+
+    #[test]
+    fn bounds_array_and_member_extraction() {
+        for body in [
+            format!("uint{} x;", "[]".repeat(super::MAX_AST_DEPTH)),
+            format!("uint constant x = a{};", ".b".repeat(super::MAX_AST_DEPTH)),
+        ] {
+            let err = parse_source_unit(&format!("contract C {{ {body} }}"))
+                .err()
+                .unwrap();
+            assert!(err.contains("AST nesting limit exceeded"), "{err}");
+        }
+    }
+
+    #[test]
+    fn invalid_binary_is_rejected_and_fractional_spelling_is_preserved() {
+        assert!(parse_source_unit("uint constant x = 0b2;").is_err());
+        let unit = parse_source_unit("uint constant x = 1.25;").unwrap();
+        let ParsedItem::Variable(v) = &unit.items[0] else {
+            panic!("expected a variable")
+        };
+        assert_eq!(v.value, "1.25");
+    }
 
     const COMPILED_ABI_SOURCE: &str = r#"
         pragma solidity ^0.8.10;

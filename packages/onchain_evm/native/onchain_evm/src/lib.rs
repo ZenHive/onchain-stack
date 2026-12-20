@@ -200,7 +200,7 @@ mod atoms {
 
 #[rustler::nif(schedule = "DirtyIo")]
 fn nif_simulate_call<'a>(env: Env<'a>, params: HashMap<String, Term<'a>>) -> NifResult<Term<'a>> {
-    match do_simulate_call(&params) {
+    match guard_fork(|| do_simulate_call(&params)) {
         Ok(hex_output) => Ok((atoms::ok(), hex_output).encode(env)),
         Err(err) => Ok(encode_error(env, err)),
     }
@@ -211,7 +211,7 @@ fn nif_simulate_transaction<'a>(
     env: Env<'a>,
     params: HashMap<String, Term<'a>>,
 ) -> NifResult<Term<'a>> {
-    match do_simulate_transaction(&params) {
+    match guard_fork(|| do_simulate_transaction(&params)) {
         Ok(result) => Ok((atoms::ok(), result).encode(env)),
         Err(err) => Ok(encode_error(env, err)),
     }
@@ -219,7 +219,7 @@ fn nif_simulate_transaction<'a>(
 
 #[rustler::nif(schedule = "DirtyIo")]
 fn nif_simulate_batch<'a>(env: Env<'a>, params: HashMap<String, Term<'a>>) -> NifResult<Term<'a>> {
-    match do_simulate_batch(&params) {
+    match guard_fork(|| do_simulate_batch(&params)) {
         Ok(results) => Ok((atoms::ok(), results).encode(env)),
         Err(err) => Ok(encode_error(env, err)),
     }
@@ -235,6 +235,15 @@ enum EvmError {
     ExecutionError(String),
     ForkError(String),
     Timeout(String),
+}
+
+// Lazy state reads can issue RPCs throughout execution. Discard the entire
+// fork on unwind and never forward the panic payload to the caller.
+fn guard_fork<T>(
+    run: impl FnOnce() -> Result<T, EvmError> + std::panic::UnwindSafe,
+) -> Result<T, EvmError> {
+    std::panic::catch_unwind(run)
+        .unwrap_or_else(|_| Err(EvmError::ForkError("fork RPC panicked".into())))
 }
 
 fn encode_error_tag(err: &EvmError) -> &'static str {
@@ -324,7 +333,29 @@ fn error_chain_string<E: std::error::Error>(err: &E) -> String {
         }
         source = s.source();
     }
-    out
+    // RPC errors can echo URLs even when the HTTP client strips its own.
+    // Redact the entire token, including URLs embedded in JSON or parentheses.
+    let contains_url = |text: &str| {
+        text.contains("://")
+            || text.contains(r":\/\/")
+            || text
+                .as_bytes()
+                .windows(9)
+                .any(|s| s.eq_ignore_ascii_case(b"%3A%2F%2F"))
+    };
+    if !contains_url(&out) {
+        return out;
+    }
+    out.split_whitespace()
+        .map(|word| {
+            if contains_url(word) {
+                "[redacted URL]"
+            } else {
+                word
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 // --- Result types for Erlang encoding ---
@@ -1312,6 +1343,55 @@ mod tests {
         match err {
             EvmError::ExecutionError(_) => {}
             other => panic!("expected ExecutionError, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn fork_guard_discards_panic_payload() {
+        let result = guard_fork::<()>(|| panic!("secret"));
+        assert!(matches!(result, Err(EvmError::ForkError(msg)) if msg == "fork RPC panicked"));
+    }
+
+    #[test]
+    fn error_chain_redacts_urls_in_wrappers_and_sources() {
+        let err = WrappedError {
+            message: "RPC (https://user:password@example.org/path?token=key#fragment) failed",
+            source: DisplayError("redirect to HTTP://example.org/secret"),
+        };
+        assert_eq!(
+            error_chain_string(&err),
+            "RPC [redacted URL] failed: redirect to [redacted URL]"
+        );
+    }
+
+    #[test]
+    fn error_chain_redacts_escaped_and_percent_encoded_urls() {
+        for url in [
+            r"https:\/\/user:pass@example.org/key?token=secret",
+            r"http:\/\/example.org/key",
+            r"wss:\/\/example.org/key",
+            r"ws:\/\/example.org/key",
+            "https%3A%2F%2Fexample.org%2Fkey",
+            "http%3a%2f%2fexample.org%2Fkey",
+            "wss%3a%2F%2fexample.org%2Fkey",
+            "ws%3A%2f%2Fexample.org%2Fkey",
+        ] {
+            assert_eq!(error_chain_string(&DisplayError(url)), "[redacted URL]");
+        }
+    }
+
+    #[test]
+    fn alloy_fork_timeout_preserves_classification_without_credentials() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let url = format!("http://private-user:private-pass@{addr}/private-path?private-key=private-value#private-fragment");
+        match build_fork(&url, BlockId::latest(), 100, 500, None) {
+            Err(EvmError::Timeout(msg)) => {
+                assert!(!msg.is_empty());
+                assert!(!msg.contains("private-"), "{msg}");
+            }
+            Err(other) => panic!("expected timeout, got {other:?}"),
+            Ok(_) => panic!("listener never responds"),
         }
     }
 
