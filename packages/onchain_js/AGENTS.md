@@ -28,6 +28,8 @@ This is the canonical policy for **when** checks run. Project command catalogs d
 Maintain this policy in `~/.claude/includes/verification-policy.md`. Import it from project `CLAUDE.md`; regenerate `AGENTS.md` with `claude-marketplace/scripts/sync-agents-md.sh`. Keep scheduling rules here, project-specific commands and justified risk checks in the project. Do not duplicate the policy in project prose.
 
 
+> **Status: Frozen (maintenance-only as of 2026-12-20).** Do not add new JS/npm wrappers or include `onchain_js` in Hex release cascades unless a concrete JS-only requirement is explicitly approved. Solidity compilation (`solar-compiler` in `onchain_evm`), Merkle proofs (`Onchain.Merkle`), and EVM simulation (`revm`) now run natively in Rust/Elixir.
+
 JavaScript bridge for the onchain portfolio — run npm packages on the BEAM via QuickBEAM. No Node.js required.
 
 <!-- Selective-load (Opus 4.8): eager floor = critical-rules + harness-workflow (this repo is

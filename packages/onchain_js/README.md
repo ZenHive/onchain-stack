@@ -1,5 +1,13 @@
 # Onchain JS
 
+> **Status: Frozen (maintenance-only as of 2026-12-20).**
+>
+> All previously planned use cases are now handled natively without a JS runtime:
+> Solidity compilation (`Onchain.Solidity.compile/2` via Rust `solar-compiler` in `onchain_evm`),
+> Merkle proofs (`Onchain.Merkle` in `onchain`), EVM simulation (`Onchain.EVM` via `revm`),
+> and protocol integrations via pure Elixir RPC/ABI/EIP-712 (`onchain`, `onchain_aave`, `onchain_aerodrome`).
+> No active package or consumer depends on `onchain_js`, and no new Hex releases are planned unless a concrete JS-only library requirement arises.
+
 JavaScript bridge for Ethereum — run npm packages on the BEAM via [QuickBEAM](https://hex.pm/packages/quickbeam). No Node.js required. Built on [onchain](https://github.com/ZenHive/onchain-stack/tree/main/packages/onchain).
 
 ## Package Family

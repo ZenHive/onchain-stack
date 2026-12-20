@@ -77,8 +77,8 @@ gotchas. Everything family-wide lives here, once.
 | onchain | `onchain` | Core primitives: RPC, ABI (`Onchain.ABI.*`), ERC, signing | Rust ABI/transaction/EIP-712 NIF; crypto NIF dependencies |
 | onchain_aave | `onchain_aave` | Aave V3 + V4 wrappers | — |
 | onchain_aerodrome | `onchain_aerodrome` | Aerodrome Finance (Base) bindings, Sugar-backed reads + analytics | — |
-| onchain_evm | `onchain_evm` | EVM sim, Solidity parse, trace, codegen | Rust (Rustler) |
-| onchain_js | `onchain_js` | npm packages on the BEAM (QuickBEAM) | Zig NIFs |
+| onchain_evm | `onchain_evm` | EVM sim, Solidity parse/compile, trace, codegen | Rust (Rustler) |
+| onchain_js | `onchain_js` | **Frozen (maintenance-only, 2026-12-20)** — npm packages on the BEAM (QuickBEAM); excluded from release cascades unless a JS-only need arises | Zig NIFs |
 | onchain_solana | `onchain_solana` | Solana RPC, transactions, token programs, Ed25519 signing | — |
 | onchain_tempo | `onchain_tempo` | Tempo chain primitives (0x76 tx, TIP-20) | Rust (Rustler) |
 | faucet_ex | `faucet_ex` | Testnet funding for integration tests (CDP, Tempo, Solana, XRPL, ERC-20 mint, fork overrides) | — |

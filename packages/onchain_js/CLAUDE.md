@@ -2,6 +2,8 @@
 
 @~/.claude/includes/verification-policy.md
 
+> **Status: Frozen (maintenance-only as of 2026-12-20).** Do not add new JS/npm wrappers or include `onchain_js` in Hex release cascades unless a concrete JS-only requirement is explicitly approved. Solidity compilation (`solar-compiler` in `onchain_evm`), Merkle proofs (`Onchain.Merkle`), and EVM simulation (`revm`) now run natively in Rust/Elixir.
+
 JavaScript bridge for the onchain portfolio — run npm packages on the BEAM via QuickBEAM. No Node.js required.
 
 <!-- Selective-load (Opus 4.8): eager floor = critical-rules + harness-workflow (this repo is
