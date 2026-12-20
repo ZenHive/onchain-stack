@@ -12893,7 +12893,7 @@
       "bundle": "onchain_js_eth_tools",
       "target_repo": "onchain_js",
       "milestone": "onchain_js_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "solc-js compilation (.sol → ABI + bytecode)",
       "scores": {
         "d": 4,
@@ -12945,6 +12945,7 @@
       ],
       "body": "Load solc-js via QuickBEAM, expose `OnchainJs.Solc.compile/2` that takes `.sol` source and returns `{:ok, %{abi: [...], bytecode: \"0x...\"}}`. Two consumers:\n\n- **contract codegen** — after task 9034 the alloy-based generator lives in core onchain; generate `.sol` → compile to bytecode → deploy via Signer.\n- **`Onchain.Sleuth.query/3`** (packages/onchain/lib/onchain/sleuth.ex, already shipped; its docs name `OnchainJs.Solc.compile/2` as a bytecode source) — compile a custom read-only `.sol` query to creation bytecode and ship it in an `eth_call` against live chain state.\n\nUnverified premise, prove it first: the `solc` npm package (0.8.37 latest) wraps a multi-megabyte emscripten build (soljson). Nobody has shown it loads and compiles under QuickBEAM's runtime. Establish that with a minimal contract before building the wrapper; if it does not run, stop and report the failure — a host `solc` binary (Foundry is already a dev dependency of onchain_aerodrome) is the alternative, and that decision belongs to the user.\n\n**Authority:** the Solidity compiler's own Standard JSON input/output contract (solidity docs / solc-js) defines semantics here. Third-party Elixir or JS wrappers are reference material only and never override it. Drive solc through Standard JSON rather than the legacy string API, so optimizer settings, EVM version and output selection are expressible.\n\nDispatch trigger: EVM bytecode is the deliverable, it is a public contract other packages consume, and correctness needs evidence from the real compiler.\n",
       "scored_at": "2026-09-29",
+      "blocked_reason": "QuickBEAM 0.11.3 (latest on Hex) violates WebAssembly JS API exported-function arity rules: webassembly.ts passes extra args for 0-param exports and wasm_js.zig rejects arg_len != param_count (1 != 0) when Emscripten soljson.js invokes Cb (___wasm_call_ctors) via callbacks.shift()(Module), throwing RuntimeError: arity mismatch.",
       "cross_repo": []
     },
     {

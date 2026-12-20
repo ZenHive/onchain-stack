@@ -8466,20 +8466,21 @@ shipped_in = "eaee073831f4cefe0e171daf244b3ee9992f02a5"
 id = 7002
 phase = 7002
 bundle = "onchain_js_eth_tools"
-milestone = "onchain_js_v0_3"
-title = "solc-js compilation (.sol → ABI + bytecode)"
-status = "pending"
 target_repo = "onchain_js"
-module = "OnchainJs.Solc"
+milestone = "onchain_js_v0_3"
+status = "blocked"
+title = "solc-js compilation (.sol → ABI + bytecode)"
 scores = { d = 4, b = 9, u = 8 }
-domains = ["solidity", "evm", "javascript"]
 depends_on = [7001]
 acceptance_criteria = ["Before the wrapper is written, a recorded run shows the pinned solc-js build loading in a QuickBEAM runtime and compiling a minimal contract; if it cannot, the task stops and reports instead of landing a workaround", "`OnchainJs.Solc.compile/2` accepts `.sol` source and returns `{:ok, %{abi: [...], bytecode: \"0x...\"}}` for a real contract, with bytecode that is non-empty, even-length hex.", "The returned ABI's function entries match the contract's declared external/public functions by name and signature — asserted against a fixture contract, not just checked for shape.", "Compiler version, optimizer settings and EVM version are caller-supplied parameters surfaced in the result; no solc version, optimizer run count or EVM version is hardcoded as a module constant.", "A contract with a compile error returns a tagged error carrying solc's own diagnostic (message, severity, source location); warnings are surfaced rather than discarded.", "An integration test compiles a contract that exercises a constructor with arguments, and pins the creation-bytecode/runtime-bytecode distinction so callers know which one they receive.", "The handoff to `Onchain.Sleuth.query/3` (creation bytecode taken directly) is shown by a documented example or an integration test.", "solc-js version is pinned in the committed npm manifest from task 7001; the pinned version is reproducible from a clean checkout.", "Every public function added here is `Descripex`-annotated with `api()` (params carry `kind`/`description`, `:exchange_data` params carry `source`, and a `returns` is declared); the module is added to `OnchainJs`'s `Descripex.Discoverable` list and to `@annotated` in `test/onchain_js/descripex_test.exs`, whose contract tests must pass.", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Deploying the compiled bytecode or signing transactions — that belongs to onchain / onchain_evm.", "Solidity source generation (codegen) — the core generator (task 9034) owns it.", "Multi-file projects with import remappings, unless they fall out of Standard JSON for free."]
-touches = ["packages/onchain_js/lib/onchain_js/solc.ex", "packages/onchain_js/test/onchain_js/solc_test.exs", "packages/onchain_js/package.json", "packages/onchain_js/npm.lock", "packages/onchain_js/README.md"]
 files_to_modify = ["packages/onchain_js/lib/onchain_js/solc.ex", "packages/onchain_js/test/onchain_js/solc_test.exs"]
+touches = ["packages/onchain_js/lib/onchain_js/solc.ex", "packages/onchain_js/test/onchain_js/solc_test.exs", "packages/onchain_js/package.json", "packages/onchain_js/npm.lock", "packages/onchain_js/README.md"]
+domains = ["solidity", "evm", "javascript"]
 assignee = "codex"
+module = "OnchainJs.Solc"
 model = "gpt-6-astra"
+blocked_reason = "QuickBEAM 0.11.3 (latest on Hex) violates WebAssembly JS API exported-function arity rules: webassembly.ts passes extra args for 0-param exports and wasm_js.zig rejects arg_len != param_count (1 != 0) when Emscripten soljson.js invokes Cb (___wasm_call_ctors) via callbacks.shift()(Module), throwing RuntimeError: arity mismatch."
 body = """Load solc-js via QuickBEAM, expose `OnchainJs.Solc.compile/2` that takes `.sol` source and returns `{:ok, %{abi: [...], bytecode: "0x..."}}`. Two consumers:
 
 - **contract codegen** — after task 9034 the alloy-based generator lives in core onchain; generate `.sol` → compile to bytecode → deploy via Signer.

@@ -673,7 +673,7 @@
 <!-- TASKS:BEGIN phase=7002 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 7002 | ⬜ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_3** · *OnchainJs.Solc* · solc-js compilation (.sol → ABI + bytecode) [D:4/B:9/U:8 → Eff:2.12?] 🎯 |
+| Task 7002 | 🔶 | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_3** · *OnchainJs.Solc* · solc-js compilation (.sol → ABI + bytecode) [D:4/B:9/U:8 → Eff:2.12?] 🎯 ⛔ QuickBEAM 0.11.3 (latest on Hex) violates WebAssembly JS API exported-function arity rules: webassembly.ts passes extra args for 0-param exports and wasm_js.zig rejects arg_len != param_count (1 != 0) when Emscripten soljson.js invokes Cb (___wasm_call_ctors) via callbacks.shift()(Module), throwing RuntimeError: arity mismatch. |
 | Task 7003 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_4** · *OnchainJs.Uniswap* · Uniswap v3/v4 pool math via sdk-core + v3-sdk/v4-sdk (quotes, price impact, tick math) [D:4/B:4/U:4 → Eff:1.0?] 📋 |
 | Task 7004 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_4** · DeFiSaver recipe builder (@defisaver/sdk) [D:5/B:4/U:3 → Eff:0.7?] ⚠️ |
 | Task 7005 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_4** · 1inch Fusion SDK (DEX aggregation) [D:5/B:5/U:6 → Eff:1.1?] 📋 |
