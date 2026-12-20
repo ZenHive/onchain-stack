@@ -155,7 +155,7 @@ defmodule Faucet.Source.CDP do
       _ ->
         {:error,
          {:missing_credential, env,
-          "export #{env} from https://portal.cdp.coinbase.com/access/api (source ~/.secrets) or pass #{inspect(key)}"}}
+          "export #{env} from https://portal.cdp.coinbase.com/access/api (via 1Password op run --environment <ENV_ID>) or pass #{inspect(key)}"}}
     end
   end
 

@@ -255,7 +255,7 @@ defmodule Onchain.RPC.Differential.CartoucheTest do
 
       To run them, set:
         export ONCHAIN_DIFFERENTIAL_TESTS=1
-        export ETHEREUM_API_URL="https://your-mainnet-node"
+        export ETH_RPC_URL="https://your-mainnet-node"
 
       Then run:
         mix test --include differential test/onchain/differential
@@ -264,11 +264,8 @@ defmodule Onchain.RPC.Differential.CartoucheTest do
   end
 
   defp require_ethereum_api_url! do
-    case System.get_env("ETHEREUM_API_URL") do
+    case non_empty_env("ETH_RPC_URL") || non_empty_env("ETHEREUM_API_URL") do
       nil ->
-        flunk_missing_ethereum_api_url()
-
-      "" ->
         flunk_missing_ethereum_api_url()
 
       rpc_url ->
@@ -276,11 +273,19 @@ defmodule Onchain.RPC.Differential.CartoucheTest do
     end
   end
 
+  defp non_empty_env(var) do
+    case System.get_env(var) do
+      value when is_binary(value) and value != "" -> value
+      _ -> nil
+    end
+  end
+
   defp flunk_missing_ethereum_api_url do
     flunk("""
     Missing Ethereum RPC URL!
 
-    Set:
+    Set one of:
+      export ETH_RPC_URL="https://your-mainnet-node"
       export ETHEREUM_API_URL="https://your-mainnet-node"
     """)
   end
