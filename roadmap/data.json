@@ -6996,7 +6996,7 @@
         "packages/onchain/test/",
         "packages/onchain/CHANGELOG.md"
       ],
-      "body": "Task 2130 (a dependency) adds the single-slot eth_getStorageAt wrapper. Still missing is the multi-slot read. Reading five slots from three contracts costs fifteen requests today, and proxy-implementation detection (EIP-1967 slots) and packed-struct or mapping reads need many slots at once.\n\nThe portable construction comes first. Many eth_getStorageAt calls across many accounts go out in one round trip through the JSON-RPC array batch primitive that task 2137 puts on the shared transport.\n\neth_getStorageValues is a fast path only. It is in the tagged execution-apis spec since v1.0.0-beta.5 (src/eth/state.yaml). Its params are `[{<address>: [<slot>, …], …}, <block>]`, a map from address to slot list followed by a block, and its result is a map of the same shape (see the example in state.yaml). Spec presence is not availability. Alchemy mainnet refused it with `-32600 \"Unsupported method\"` (observed 2026-08-25). reth is unsettled: the `-32602 Invalid params` recorded in packages/onchain/lib/onchain/rpc.ex:95 is reth's answer to empty params, not to the spec shape, so re-probe it with the spec shape. Gate the fast path on a capability probe that uses task 2137's refusal classification.\n\nSequenced after 9035, which leaves one merged RPC module (Cartouche.RPC until the 9036 rename). Add the read there and follow its defrpc convention.\n\nAuthority: execution-apis v1.0.0-beta.7 src/eth/state.yaml plus the live node.",
+      "body": "Task 2130 (a dependency) adds the single-slot eth_getStorageAt wrapper. Still missing is the multi-slot read. Reading five slots from three contracts costs fifteen requests today, and proxy-implementation detection (EIP-1967 slots) and packed-struct or mapping reads need many slots at once.\n\nThe portable construction comes first. Many eth_getStorageAt calls across many accounts go out in one round trip through the JSON-RPC array batch primitive that task 2137 puts on the shared transport.\n\neth_getStorageValues is a fast path only. It is in the tagged execution-apis spec since v1.0.0-beta.5 (src/eth/state.yaml). Its params are `[{<address>: [<slot>, …], …}, <block>]`, a map from address to slot list followed by a block, and its result is a map of the same shape (see the example in state.yaml). Spec presence is not availability. Alchemy mainnet refused it with `-32600 \"Unsupported method\"` (observed 2026-08-25). reth is unsettled: the `-32602 Invalid params` recorded in packages/onchain/lib/onchain/rpc.ex:95 is reth's answer to empty params, not to the spec shape, so re-probe it with the spec shape. Gate the fast path on a capability probe that uses task 2137's refusal classification.\n\nSequenced after 9035, which leaves one merged RPC module (Cartouche.RPC until the 9036 rename). Add the read there and follow its defrpc convention.\n\nAuthority: execution-apis v1.0.0-beta.7 src/eth/state.yaml plus the live node.\n\n(2026-12-20 sdk-delta-watch) Untagged execution-apis main (#1056) clarified that eth_getStorageValues rejects empty storage-key arrays; pin that error/edge case if exercising the fast path.",
       "created_at": "2026-08-23",
       "scored_at": "2026-09-29",
       "cross_repo": []
@@ -9158,7 +9158,7 @@
         "packages/onchain_aave/test/onchain/aave/v4/events_integration_test.exs",
         "packages/onchain_aave/CHANGELOG.md"
       ],
-      "body": "Nothing in this library can observe what V4 did. The wrappers can read current Hub and Spoke state and execute writes, but there is no way to see a supply, a borrow, a liquidation, a credit-line draw or a share mint after the fact — and V4 makes that gap worse than it was in V3, because state that used to be one Pool's is now spread across three Hubs and their Spokes, with credit lines moving liquidity between them. Point-in-time reads cannot reconstruct that movement; only the logs can.\n\nTask 63 builds the event surface for the deployed V3 Pool and explicitly excludes V4. This task extends that work to V4 and should reuse its module, its signature-string conventions and its topic-filter construction rather than starting a second implementation. It depends on 63 landing first.\n\nTwo things are V4-specific and worth attention. Hub liquidity events have no V3 analog — Add/Remove/Draw/Restore (aave-v4 src/hub/interfaces/IHubBase.sol:23-85) are the only externally visible record of a Spoke supplying to, drawing on or restoring Hub liquidity, which is the flow that makes the Hub-and-Spoke design observable at all. (2026-09-29 review) The 9036 dependency is dropped with 4063's; this task inherits the Onchain.Log facade 4063 adds. And Spoke events carry Spoke-local reserveId rather than an asset address, so a decoded event is not self-describing: resolving an id back to its underlying is part of making the output usable.\n\nAUTHORITY: the deployed Ethereum V4 contracts registered in Onchain.Aave.Contracts and Aave-owned aave-v4 IHub / ISpoke / ITokenizationSpoke event definitions. Establish each signature and indexed layout from that source and prove decoding against real mainnet logs at pinned blocks before deriving any fixture; explorers and third-party ABIs are reference material only.\n\nDispatch trigger: public API addition with live external-system evidence against the archive node.\n",
+      "body": "Nothing in this library can observe what V4 did. The wrappers can read current Hub and Spoke state and execute writes, but there is no way to see a supply, a borrow, a liquidation, a credit-line draw or a share mint after the fact — and V4 makes that gap worse than it was in V3, because state that used to be one Pool's is now spread across three Hubs and their Spokes, with credit lines moving liquidity between them. Point-in-time reads cannot reconstruct that movement; only the logs can.\n\nTask 63 builds the event surface for the deployed V3 Pool and explicitly excludes V4. This task extends that work to V4 and should reuse its module, its signature-string conventions and its topic-filter construction rather than starting a second implementation. It depends on 63 landing first.\n\nTwo things are V4-specific and worth attention. Hub liquidity events have no V3 analog — Add/Remove/Draw/Restore (aave-v4 src/hub/interfaces/IHubBase.sol:23-85) are the only externally visible record of a Spoke supplying to, drawing on or restoring Hub liquidity, which is the flow that makes the Hub-and-Spoke design observable at all. (2026-09-29 review) The 9036 dependency is dropped with 4063's; this task inherits the Onchain.Log facade 4063 adds. And Spoke events carry Spoke-local reserveId rather than an asset address, so a decoded event is not self-describing: resolving an id back to its underlying is part of making the output usable.\n\nAUTHORITY: the deployed Ethereum V4 contracts registered in Onchain.Aave.Contracts and Aave-owned aave-v4 IHub / ISpoke / ITokenizationSpoke event definitions. Establish each signature and indexed layout from that source and prove decoding against real mainnet logs at pinned blocks before deriving any fixture; explorers and third-party ABIs are reference material only.\n\n(2026-12-20 sdk-delta-watch) Note that aave/aave-v4#1344 (commit 326751ee2f3b) reverted ITakerPositionManager.sol WithdrawApproval and BorrowApproval event parameter order/indexing to `(address indexed spoke, uint256 indexed reserveId, address indexed owner, address spender, uint256 amount)` to match deployed bytecode; verify against deployed logs if Position Manager events are included.\n\nDispatch trigger: public API addition with live external-system evidence against the archive node.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-09-29",
       "cross_repo": []
@@ -9227,7 +9227,7 @@
       "bundle": "onchain_aave_v4_support",
       "target_repo": "onchain_aave",
       "status": "pending",
-      "title": "Register the unserved V4 deployments: ether.fi Cash on Optimism, plus AaveV4Base and AaveV4Arc from the address book",
+      "title": "Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book",
       "scores": {
         "d": 4,
         "b": 7,
@@ -9244,19 +9244,20 @@
       "module": "Onchain.Aave.Contracts",
       "model": "gpt-6-astra",
       "acceptance_criteria": [
-        "For each new instance — ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc — the Hubs, Spokes, Spoke oracles, Position Managers and Tokenization Spokes that actually exist resolve through this library's public API under that network key",
+        "Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied",
+        "For each new instance — AaveV4EtherFiOptimismWhitelabel (Optimism), AaveV4Base, AaveV4Arc, and AaveV4EthereumSentoraCurated (Ethereum) — the Hubs, Spokes, Spoke oracles, Position Managers and Tokenization Spokes that actually exist resolve through this library's public API under its network/instance key",
         "Each new instance's Hub atoms are distinct from the Ethereum/Avalanche Hub atoms and from each other, and looking each up after registration does not return an unknown_hub error",
-        "A pinned-block integration read against one Hub per new network (Optimism Cash Hub, Base, Arc) returns {:ok, _} for at least one Hub view (member Spokes or asset count); missing RPC env vars flunk with the exact export commands, never skip",
-        "V4_DEPLOYMENTS.md records the observed Optimism addresses with the AIP/explorer/repository source and date, and the Base and Arc addresses with the safe.csv commit; it no longer lists any of the three as unregistered",
-        "The Ethereum Core Hub EtherFi Spoke (weETH e-Mode) remains a distinct lookup — registering Cash does not alias or overwrite it",
+        "A pinned-block integration read against one Hub per new instance (Optimism Cash Hub, Base, Arc, Ethereum Sentora) returns {:ok, _} for at least one Hub view (member Spokes or asset count); missing RPC env vars flunk with the exact export commands, never skip",
+        "V4_DEPLOYMENTS.md records all four deployments with the safe.csv commit (and AIP/explorer cross-check where relevant); it no longer lists any of them as unregistered",
+        "The Ethereum Core Hub EtherFi Spoke (weETH e-Mode) and canonical AaveV4Ethereum addresses remain distinct lookups — registering Cash or Sentora does not alias or overwrite them",
         "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)",
-        "Every AaveV4Base and AaveV4Arc safe.csv row the registry's V4 key vocabulary covers resolves through the public API to the safe.csv address, and those rows join the committed offline snapshot the registry test asserts (test/fixtures/v4_safe.csv or its successor) with the pinned commit recorded"
+        "Every AaveV4EtherFiOptimismWhitelabel, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated safe.csv row the registry's V4 key vocabulary covers resolves through the public API to the safe.csv address, and those rows join the committed offline snapshot the registry test asserts (test/fixtures/v4_safe.csv or its successor) with the pinned commit recorded"
       ],
       "out_of_scope": [
         "Writes through the Cash borrow-whitelist (Cash-user only)",
         "GHO GSM on Optimism and the EtherFi card product",
-        "Aerodrome, and any V4 deployment beyond Optimism (Cash), Base and Arc",
-        "Re-syncing AaveV4Ethereum / AaveV4Avalanche — Task 69"
+        "Aerodrome, and any V4 deployment beyond Optimism (Cash), Base, Arc and Ethereum Sentora",
+        "Re-syncing existing AaveV4Ethereum / AaveV4Avalanche entries — separate resync task"
       ],
       "files_to_modify": [
         "packages/onchain_aave/lib/onchain/aave/contracts.ex",
@@ -9276,7 +9277,7 @@
         "packages/onchain_aave/test/fixtures/v4_safe.csv",
         "packages/onchain_aave/test/onchain/aave/v4/registry_test.exs"
       ],
-      "body": "(2026-09-29 review) Widened to every V4 deployment the registry cannot name, because all three are the same registry shape (Hub, Spokes, Spoke oracles, Position Managers, Tokenization Spokes keyed by network in the @v4_addresses map, lib/onchain/aave/contracts.ex): aave-address-book safe.csv now carries AaveV4Base (48 rows, chainId 8453) and AaveV4Arc (50 rows, chainId 5042; e.g. HUBS CORE_HUB, SPOKES MAIN_SPOKE / FOREX_SPOKE, TOKENIZATION_SPOKES CORE_USDC / CORE_EURC), and safe.csv is the authority for those two. ether.fi Cash on Optimism stays observation-sourced as below, because safe.csv has no AaveV4Optimism namespace (0 rows, re-checked 2026-09-29).\n\nOpen decision for Optimism (default unless observation contradicts it): key this instance as network: :optimism. V3 already uses :optimism for the V3 pool; V4 lives in a separate map so that does not collide. Switch to a named instance key (e.g. :etherfi_cash) only if a second V4 deployment on Optimism is already listed in the address book or an AIP — one V4 per chain is the default.\n\nether.fi Cash is a live Aave V4 market that this library cannot name. It is not a Spoke on Ethereum Core Hub (that is v4_etherfi_spoke, weETH→WETH e-Mode, already registered). It is a DAO-licensed, EtherFi-operated whitelabel on OP Mainnet: one Liquidity Hub (Cash Hub), one Spoke at launch (Cash Spoke), borrow-whitelisted to Cash cardholders, isolated from every other Aave market. It went live in August 2026 (https://optimism.io/blog/etherfi-upgrades-to-aave-v4-on-op-mainnet). No consumer has asked for it yet; it tests whether the open Hub model carries a non-DAO deployment.\n\nThere is no AaveV4Optimism namespace in aave-dao/aave-address-book safe.csv (verified 2026-08-26), so the address book is not the authority here. Task 4069 opened the Hub type (`@type hub :: atom()` in lib/onchain/aave/v4/hub.ex), so registering this instance is additive registry data plus live evidence.\n\nDo not invent addresses. Observe them from the executed AIP, the Optimism explorer, EtherFi's own aave-v4 fork (github.com/etherfi-protocol/aave-v4), and a live eth_call that proves each contract is what it claims, then register what was seen.\n\nAUTHORITY: the deployed Optimism instance itself (eth_call at a pinned block) plus the Aave governance ARFC that authorized it (https://governance.aave.com/t/arfc-deploy-a-dedicated-aave-v4-whitelabel-instance-fully-managed-by-etherfi-on-op-mainnet-to-power-ether-fi-cash/25314).\n\nDispatch trigger: the library's stated V4 coverage disagrees with a live deployed market, and the fix needs live evidence from a source that is not the DAO address book.\n",
+      "body": "(2026-12-20 sdk-delta-watch) Verified against aave-dao/aave-address-book safe.csv@c4a14fad (v5.3.2):\n- `AaveV4EtherFiOptimismWhitelabel` (chainId 10) is NOW present in `safe.csv` with 105 rows (`CASH_HUB`, `CASH_SPOKE`, `LEND_GATEWAY`, etc.), so `safe.csv` is now the primary authority for Optimism Cash alongside live `eth_call` proof.\n- `AaveV4Base` grew to 77 rows and `AaveV4Arc` to 58 rows at `c4a14fad`.\n- A fourth unserved namespace appeared: `AaveV4EthereumSentoraCurated` (chainId 1, 67 rows: `SENTORA_HUB`, `RLUSD_YIELD_SPOKE`, `OUSD_YIELD_SPOKE`, `BLUECHIP_SPOKE`, separate `ACCESS_MANAGER` & Position Managers). Because Ethereum already has canonical `AaveV4Ethereum` under `:ethereum`, key this curated instance distinctly (e.g. `:ethereum_sentora`) so it never aliases or overwrites canonical `:ethereum` lookups.\n\n(2026-09-29 review) Widened to every V4 deployment the registry cannot name, because all three are the same registry shape (Hub, Spokes, Spoke oracles, Position Managers, Tokenization Spokes keyed by network in the @v4_addresses map, lib/onchain/aave/contracts.ex): aave-address-book safe.csv now carries AaveV4Base (48 rows, chainId 8453) and AaveV4Arc (50 rows, chainId 5042; e.g. HUBS CORE_HUB, SPOKES MAIN_SPOKE / FOREX_SPOKE, TOKENIZATION_SPOKES CORE_USDC / CORE_EURC), and safe.csv is the authority for those two. ether.fi Cash on Optimism stays observation-sourced as below, because safe.csv has no AaveV4Optimism namespace (0 rows, re-checked 2026-09-29).\n\nOpen decision for Optimism (default unless observation contradicts it): key this instance as network: :optimism. V3 already uses :optimism for the V3 pool; V4 lives in a separate map so that does not collide. Switch to a named instance key (e.g. :etherfi_cash) only if a second V4 deployment on Optimism is already listed in the address book or an AIP — one V4 per chain is the default.\n\nether.fi Cash is a live Aave V4 market that this library cannot name. It is not a Spoke on Ethereum Core Hub (that is v4_etherfi_spoke, weETH→WETH e-Mode, already registered). It is a DAO-licensed, EtherFi-operated whitelabel on OP Mainnet: one Liquidity Hub (Cash Hub), one Spoke at launch (Cash Spoke), borrow-whitelisted to Cash cardholders, isolated from every other Aave market. It went live in August 2026 (https://optimism.io/blog/etherfi-upgrades-to-aave-v4-on-op-mainnet). No consumer has asked for it yet; it tests whether the open Hub model carries a non-DAO deployment.\n\nThere is no AaveV4Optimism namespace in aave-dao/aave-address-book safe.csv (verified 2026-08-26), so the address book is not the authority here. Task 4069 opened the Hub type (`@type hub :: atom()` in lib/onchain/aave/v4/hub.ex), so registering this instance is additive registry data plus live evidence.\n\nDo not invent addresses. Observe them from the executed AIP, the Optimism explorer, EtherFi's own aave-v4 fork (github.com/etherfi-protocol/aave-v4), and a live eth_call that proves each contract is what it claims, then register what was seen.\n\nAUTHORITY: the deployed Optimism instance itself (eth_call at a pinned block) plus the Aave governance ARFC that authorized it (https://governance.aave.com/t/arfc-deploy-a-dedicated-aave-v4-whitelabel-instance-fully-managed-by-etherfi-on-op-mainnet-to-power-ether-fi-cash/25314).\n\nDispatch trigger: the library's stated V4 coverage disagrees with a live deployed market, and the fix needs live evidence from a source that is not the DAO address book.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-09-29",
       "cross_repo": []
@@ -12893,7 +12894,7 @@
       "bundle": "onchain_js_eth_tools",
       "target_repo": "onchain_js",
       "milestone": "onchain_js_v0_3",
-      "status": "blocked",
+      "status": "superseded",
       "title": "solc-js compilation (.sol → ABI + bytecode)",
       "scores": {
         "d": 4,
@@ -12945,7 +12946,6 @@
       ],
       "body": "Load solc-js via QuickBEAM, expose `OnchainJs.Solc.compile/2` that takes `.sol` source and returns `{:ok, %{abi: [...], bytecode: \"0x...\"}}`. Two consumers:\n\n- **contract codegen** — after task 9034 the alloy-based generator lives in core onchain; generate `.sol` → compile to bytecode → deploy via Signer.\n- **`Onchain.Sleuth.query/3`** (packages/onchain/lib/onchain/sleuth.ex, already shipped; its docs name `OnchainJs.Solc.compile/2` as a bytecode source) — compile a custom read-only `.sol` query to creation bytecode and ship it in an `eth_call` against live chain state.\n\nUnverified premise, prove it first: the `solc` npm package (0.8.37 latest) wraps a multi-megabyte emscripten build (soljson). Nobody has shown it loads and compiles under QuickBEAM's runtime. Establish that with a minimal contract before building the wrapper; if it does not run, stop and report the failure — a host `solc` binary (Foundry is already a dev dependency of onchain_aerodrome) is the alternative, and that decision belongs to the user.\n\n**Authority:** the Solidity compiler's own Standard JSON input/output contract (solidity docs / solc-js) defines semantics here. Third-party Elixir or JS wrappers are reference material only and never override it. Drive solc through Standard JSON rather than the legacy string API, so optimizer settings, EVM version and output selection are expressible.\n\nDispatch trigger: EVM bytecode is the deliverable, it is a public contract other packages consume, and correctness needs evidence from the real compiler.\n",
       "scored_at": "2026-09-29",
-      "blocked_reason": "QuickBEAM 0.11.3 (latest on Hex) violates WebAssembly JS API exported-function arity rules: webassembly.ts passes extra args for 0-param exports and wasm_js.zig rejects arg_len != param_count (1 != 0) when Emscripten soljson.js invokes Cb (___wasm_call_ctors) via callbacks.shift()(Module), throwing RuntimeError: arity mismatch.",
       "cross_repo": []
     },
     {
@@ -16942,6 +16942,94 @@
       "delivered_by": "codex",
       "verified": true,
       "verified_by": "claude",
+      "cross_repo": []
+    },
+    {
+      "id": "9059",
+      "phase": 4005,
+      "bundle": "onchain_aave_v4_support",
+      "target_repo": "onchain_aave",
+      "status": "pending",
+      "title": "Re-sync AaveV4Ethereum and AaveV4Avalanche registries from aave-address-book@c4a14fad",
+      "scores": {
+        "d": 3,
+        "b": 7,
+        "u": 6
+      },
+      "eff": 2.17,
+      "dep_layer": 0,
+      "unlocks": 0,
+      "markers": [],
+      "depends_on": [],
+      "assignee": "codex",
+      "module": "Onchain.Aave.Contracts",
+      "model": "gpt-6-astra",
+      "acceptance_criteria": [
+        "Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied",
+        "Every `AaveV4Ethereum` (345 rows) and `AaveV4Avalanche` (96 rows) entry in `aave-dao/aave-address-book` `safe.csv` at commit `c4a14fad` (or newer pinned commit) that matches the V4 registry vocabulary resolves through `Onchain.Aave.Contracts` to the current address — including the updated `CONFIG_ENGINE` (`0x17a200Af33bb06511b1F89709659E1807BD13957` on both chains), new Spokes (`PAXG_PAXOS_ESPOKE`, `ETHENA_ECOSYSTEM_SPOKE`), new Tokenization Spokes (`CORE_USAT_TOKENIZATION_SPOKE`, `CORE_cirBTC_TOKENIZATION_SPOKE`), `RISK_COUNCIL`, `RISK_STEWARD`, and CoW adapters",
+        "Committed `packages/onchain_aave/test/fixtures/v4_safe.csv` and `packages/onchain_aave/V4_SCOPING.md` are updated to the pinned `safe.csv` commit with accurate row counts and shifted `ALL_SPOKES*` / `ALL_TOKENIZED_SPOKES` indices",
+        "A pinned-block live integration read against at least one newly added Ethereum Spoke (`PAXG_PAXOS_ESPOKE`) and Avalanche Spoke (`ETHENA_ECOSYSTEM_SPOKE`) succeeds; missing RPC env vars fail with exact export commands, never skip",
+        "Focused tests in `packages/onchain_aave` and `(cd packages/onchain_aave && mix check.dispatch)` pass"
+      ],
+      "out_of_scope": [
+        "Registering unserved V4 deployments (Base, Arc, Optimism Cash, Ethereum Sentora) — Task 4070 owns those",
+        "Updating V3 `ui_pool_data_provider` addresses — Task 4058 owns that",
+        "Wrapping `CONFIG_ENGINE` or `COW_*` adapter write interfaces"
+      ],
+      "touches": [
+        "packages/onchain_aave/lib/onchain/aave/contracts.ex",
+        "packages/onchain_aave/test/fixtures/v4_safe.csv",
+        "packages/onchain_aave/test/onchain/aave/contracts_test.exs",
+        "packages/onchain_aave/test/onchain/aave/v4/registry_test.exs",
+        "packages/onchain_aave/V4_SCOPING.md",
+        "packages/onchain_aave/CHANGELOG.md"
+      ],
+      "body": "Verified on 2026-12-20 via `sdk-delta-watch` against `aave-dao/aave-address-book` `safe.csv` (`fdaecf26` -> `c4a14fad`, `v5.3.2`):\n\n- `AaveV4Ethereum` (chain 1) grew from 317 to 345 rows (+28 added, 58 changed): `CONFIG_ENGINE` re-pointed to `0x17a200Af33bb06511b1F89709659E1807BD13957` (post-audit redeploy `#1679`), added `PAXG_PAXOS_ESPOKE` + oracle/feeds, `PAXGy`/`USAT`/`cirBTC` + IR strategies, `CORE_USAT_TOKENIZATION_SPOKE`, `CORE_cirBTC_TOKENIZATION_SPOKE`, `RISK_COUNCIL`, `RISK_STEWARD`, and five `COW_*` adapters (`COW_ADAPTER_FACTORY`, `COW_COLLATERAL_SWAP_ADAPTER`, `COW_DEBT_SWAP_ADAPTER`, `COW_LEVERAGE_ADAPTER`, `COW_REPAY_WITH_COLLATERAL_ADAPTER`), shifting `ALL_SPOKES*` / `ALL_TOKENIZED_SPOKES` indices.\n- `AaveV4Avalanche` (chain 43114) grew from 73 to 96 rows (+23 added, 8 changed): `CONFIG_ENGINE` re-pointed to `0x17a200Af33bb06511b1F89709659E1807BD13957`, added `ETHENA_ECOSYSTEM_SPOKE` + oracle/feeds, `USAT`/`USDe` + IR strategies, `CORE_USAT_TOKENIZATION_SPOKE`, `RISK_COUNCIL`, `RISK_STEWARD`, and the five `COW_*` adapters, shifting `ALL_SPOKES_RAW` indices.\n\nTask 4069 (already done) handled the initial `fdaecf26` sync, and Task 4070 explicitly excludes re-syncing `AaveV4Ethereum` / `AaveV4Avalanche`. Re-sync both existing V4 networks in `Onchain.Aave.Contracts`, refresh `test/fixtures/v4_safe.csv` and `V4_SCOPING.md`, and prove the new addresses via live `eth_call`.\n\nAUTHORITY: `aave-dao/aave-address-book` `safe.csv` at `c4a14fad` (or latest tip) plus live `eth_call` at pinned blocks on Ethereum and Avalanche. Blast radius: money-surface contract address registry.",
+      "created_at": "2026-12-20",
+      "scored_at": "2026-12-20",
+      "cross_repo": []
+    },
+    {
+      "id": "9060",
+      "phase": 6003,
+      "bundle": "onchain_evm_standalone",
+      "target_repo": "onchain_evm",
+      "status": "pending",
+      "title": "Upgrade revm and revm-database from 42 to 43 in onchain_evm NIF",
+      "scores": {
+        "d": 3,
+        "b": 6,
+        "u": 4
+      },
+      "eff": 1.67,
+      "dep_layer": 0,
+      "unlocks": 0,
+      "markers": [],
+      "depends_on": [],
+      "assignee": "codex",
+      "module": "Onchain.EVM",
+      "model": "gpt-6-astra",
+      "acceptance_criteria": [
+        "Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied",
+        "`packages/onchain_evm/native/onchain_evm/Cargo.toml` and `Cargo.lock` upgrade `revm` to `43` (`>= 43.0.3`) and `revm-database` to `43` (`>= 43.0.1`)",
+        "`cargo test --locked --manifest-path packages/onchain_evm/native/onchain_evm/Cargo.toml` and `cargo clippy --manifest-path packages/onchain_evm/native/onchain_evm/Cargo.toml --all-targets -- -D warnings` pass with zero warnings",
+        "Focused `onchain_evm` Elixir tests (including EVM simulation, selfdestruct, and fork tests) and `(cd packages/onchain_evm && mix check.dispatch)` pass"
+      ],
+      "out_of_scope": [
+        "Upgrading `solar-parse` in `packages/onchain_evm/native/onchain_solidity`",
+        "Removing `RUSTSEC-2026-0387` ignores in `.cargo/audit.toml` (Task 9056 — `revm-precompile 43.0.3` still depends on `k256`/`p256 ^0.13`)",
+        "Changing `onchain_abi` or `onchain_tempo` crates"
+      ],
+      "touches": [
+        "packages/onchain_evm/native/onchain_evm/Cargo.toml",
+        "packages/onchain_evm/native/onchain_evm/Cargo.lock",
+        "packages/onchain_evm/native/onchain_evm/src/",
+        "packages/onchain_evm/test/",
+        "packages/onchain_evm/CHANGELOG.md"
+      ],
+      "body": "Verified on 2026-12-20 via `sdk-delta-watch`: `packages/onchain_evm/native/onchain_evm` locks `revm 42.0.1` and `revm-database 42.0.0`, while `bluealloy/revm` has shipped the `43.x` major line (`revm 43.0.3`, `revm-database 43.0.1`, monorepo release `v120`).\n\nKey protocol/EVM changes in `42 -> 43`:\n- Glamsterdam devnet-8 gas repricing (EIP-8038 / EIP-8037)\n- Cancun/Amsterdam selfdestruct finalization fixes (`bluealloy/revm#3863`, `#3887`)\n- `State` caches newly created contract code (`#3855`) and account extension data (`#3894`)\n- BLS12-381 pairing and Blake2 precompile performance improvements\n\nUpgrade `revm` and `revm-database` to `43` in `packages/onchain_evm/native/onchain_evm`, adapt any breaking Rust API changes in `src/`, and verify against the EVM semantics and simulation test suites. Blast radius: EVM execution and fork simulation accuracy.",
+      "created_at": "2026-12-20",
+      "scored_at": "2026-12-20",
       "cross_repo": []
     }
   ]

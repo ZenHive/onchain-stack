@@ -60,7 +60,7 @@
 - **target_version:** 0.3.0
 - **status:** ⬜ pending
 - **hypothesis:** Proves an npm Ethereum library can be installed, loaded and driven from Elixir through QuickBEAM with no Node.js on the host — solc-js is the first consumer that has to work for real.
-- **pinned tasks:** 1/2 done
+- **pinned tasks:** 1/1 done
 
 ### onchain_js_v0_4 — [onchain_js] The JS library shelf
 
@@ -475,9 +475,10 @@
 | Task 4066 | ⬜ | 🎁 **onchain_aave_v4_support** · 🚀 **onchain_aave_v0_7** · *Onchain.Aave.V4.TokenizationSpoke* · Execute the V4 Tokenization Spoke: ERC-4626 writes and the share token's ERC-20 surface [D:5/B:7/U:8 → Eff:1.5?] 🚀 |
 | Task 4067 | ✅ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.V4.PositionManager* · Wrap V4 position configuration and position-manager authorization, and close the Taker fork-evidence gap [D:4/B:8/U:8 → Eff:2.0?] 🎯 |
 | Task 4069 | ✅ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Re-sync the V4 address registry with the deployed surface and stop hardcoding three Hubs [D:4/B:9/U:9 → Eff:2.25?] 🎯 |
-| Task 4070 | ⬜ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Register the unserved V4 deployments: ether.fi Cash on Optimism, plus AaveV4Base and AaveV4Arc from the address book [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
+| Task 4070 | ⬜ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 9009 | ⬜ | 🎁 **onchain_aave_v4_support** · Detect Aave address-book drift against upstream (V4 registry and V3 periphery), not only against the committed snapshot [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 9020 | ✅ | 🎁 **onchain_aave_v4_support** · Complete Config permission grants for risk-premium and dynamic-config updates [D:4/B:8/U:7 → Eff:1.88?] 🚀 |
+| Task 9059 | ⬜ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Re-sync AaveV4Ethereum and AaveV4Avalanche registries from aave-address-book@c4a14fad [D:3/B:7/U:6 → Eff:2.17] 🎯 |
 <!-- TASKS:END -->
 
 ### Phase 4006: V3 Write Surface Gaps
@@ -656,6 +657,7 @@
 | Task 6064 | ✅ | 🎁 **onchain_evm_standalone** · *native/onchain_evm, Onchain.EVM* · Unblock non-mainnet forks in Onchain.EVM — OP-Stack/L2 hardfork schedule or a caller-supplied spec_id escape hatch [D:5/B:9/U:8 → Eff:1.7?] 🚀 |
 | Task 6065 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable [D:5/B:7/U:6 → Eff:1.3?] 📋 |
 | Task 9019 | ✅ | 🎁 **onchain_evm_standalone** · 🐛 Preserve fork chain identity through every simulation path [D:3/B:9/U:8 → Eff:2.83?] 🎯 |
+| Task 9060 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · Upgrade revm and revm-database from 42 to 43 in onchain_evm NIF [D:3/B:6/U:4 → Eff:1.67] 🚀 |
 <!-- TASKS:END -->
 
 ---
@@ -675,7 +677,7 @@
 <!-- TASKS:BEGIN phase=7002 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 7002 | 🔶 | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_3** · *OnchainJs.Solc* · solc-js compilation (.sol → ABI + bytecode) [D:4/B:9/U:8 → Eff:2.12?] 🎯 ⛔ QuickBEAM 0.11.3 (latest on Hex) violates WebAssembly JS API exported-function arity rules: webassembly.ts passes extra args for 0-param exports and wasm_js.zig rejects arg_len != param_count (1 != 0) when Emscripten soljson.js invokes Cb (___wasm_call_ctors) via callbacks.shift()(Module), throwing RuntimeError: arity mismatch. |
+| Task 7002 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_3** · *OnchainJs.Solc* · solc-js compilation (.sol → ABI + bytecode) [D:4/B:9/U:8 → Eff:2.12?] 🎯 |
 | Task 7003 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_4** · *OnchainJs.Uniswap* · Uniswap v3/v4 pool math via sdk-core + v3-sdk/v4-sdk (quotes, price impact, tick math) [D:4/B:4/U:4 → Eff:1.0?] 📋 |
 | Task 7004 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_4** · DeFiSaver recipe builder (@defisaver/sdk) [D:5/B:4/U:3 → Eff:0.7?] ⚠️ |
 | Task 7005 | ⛔ | 🎁 **onchain_js_eth_tools** · 🚀 **onchain_js_v0_4** · 1inch Fusion SDK (DEX aggregation) [D:5/B:5/U:6 → Eff:1.1?] 📋 |

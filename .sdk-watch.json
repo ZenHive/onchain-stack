@@ -1,6 +1,6 @@
 {
   "_doc": "Watermark for the sdk-delta-watch skill (.agents/skills/sdk-delta-watch/SKILL.md; see CLAUDE.md § Security disclosure & sdk-delta-watch). API-, release- and ABI-based: no local clones. Track 1 compares crates.io (version authority) against each crate's Cargo.lock; Track 2 diffs on-chain sources from last_seen to the current tip. checked_at stays null until the first triage run; the SessionStart hook reminds while it is null or older than 7 days.",
-  "checked_at": null,
+  "checked_at": "2026-12-20",
   "crates": {
     "packages/onchain/native/onchain_abi": {
       "manifest": "packages/onchain/native/onchain_abi/Cargo.toml",
@@ -40,7 +40,8 @@
       "watch": {
         "tempo-primitives": "tempoxyz/tempo",
         "alloy-consensus": "alloy-rs/alloy",
-        "alloy-primitives": "alloy-rs/core"
+        "alloy-primitives": "alloy-rs/core",
+        "alloy-rlp": "alloy-rs/rlp"
       },
       "note": "tempoxyz/tempo tags crates as tempo-primitives@<ver>."
     }
@@ -57,18 +58,18 @@
     "aave-dao/aave-address-book": {
       "branch": "main",
       "path": "safe.csv",
-      "last_seen": "fdaecf26c96398e6a9b54c2b6477647fba293a91",
+      "last_seen": "c4a14fad810547498d5a51f6149ba835beccc9ae",
       "contracts": "packages/onchain_aave/lib/onchain/aave/contracts.ex"
     },
     "aave/aave-v4": {
       "branch": "main",
-      "last_seen": null,
+      "last_seen": "1feac3f66307e62d62fab285d6e68d5634bb96fd",
       "baseline_date": "2026-09-15",
       "scoping": "packages/onchain_aave/V4_SCOPING.md"
     },
     "ethereum/execution-apis": {
       "last_seen_tag": "v1.0.0-beta.7",
-      "last_seen": "5aebdfdd45cadeb723be4bd45b4611b71c8b1c85",
+      "last_seen": "074c220c6a19b89f5c75642c23a44e036c35a60c",
       "pinned": "packages/onchain/priv/specs/openrpc-v1.0.0-beta.7.json"
     },
     "wevm/ox": {
