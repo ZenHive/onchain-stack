@@ -237,12 +237,10 @@ defmodule Onchain.Signer do
   @spec sign_typed_data(Onchain.Typed.t(), GenServer.server(), Keyword.t()) ::
           {:ok, Onchain.Configuration.signature()} | {:error, term()}
   def sign_typed_data(%Onchain.Typed{} = typed, name \\ Default, opts \\ []) do
-    sign_digest(
-      Onchain.Typed.Native.signing_hash(typed),
-      Onchain.Typed.encode(typed),
-      name,
-      Keyword.put(opts, :chain_id, 0)
-    )
+    with <<_::256>> = digest <- Onchain.Typed.Native.signing_hash(typed),
+         payload when is_binary(payload) <- Onchain.Typed.encode(typed) do
+      sign_digest(digest, payload, name, Keyword.put(opts, :chain_id, 0))
+    end
   end
 
   api(:address, "Get the Ethereum address controlled by a signer process.",

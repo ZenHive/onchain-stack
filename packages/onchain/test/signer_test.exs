@@ -7,6 +7,7 @@ defmodule Onchain.SignerTest do
   alias Onchain.SignerTest.Ed25519Backend
   alias Onchain.SignerTest.FixedSignature
   alias Onchain.SignerTest.HighSBackend
+  alias Onchain.Typed
 
   doctest Signer
 
@@ -26,6 +27,30 @@ defmodule Onchain.SignerTest do
     test "chain_id/0 returns the configured chain id using the default name" do
       # config/test.exs sets :chain_id to :goerli (5).
       assert Signer.chain_id() == 5
+    end
+  end
+
+  describe "sign_typed_data/3" do
+    test "returns invalid identifiers before contacting the signer" do
+      field = "to,uint256 ignored"
+      types = %{"Root" => %Typed.Type{fields: [{field, :bool}]}}
+      typed = %Typed{domain: %Typed.Domain{}, types: types, value: %{field => true}}
+
+      assert {:error, :invalid_identifier} = Signer.sign_typed_data(typed, self(), [])
+    end
+
+    test "returns the metadata limit before contacting the signer" do
+      name = String.duplicate("A", 4094)
+
+      types = %{
+        "Root" => %Typed.Type{fields: [{"items", {:array, name}}]},
+        name => %Typed.Type{fields: [{"v", :bool}]}
+      }
+
+      value = %{"items" => List.duplicate(%{"v" => true}, 4097)}
+      typed = %Typed{domain: %Typed.Domain{}, types: types, value: value}
+
+      assert {:error, :metadata_limit} = Signer.sign_typed_data(typed, self(), [])
     end
   end
 

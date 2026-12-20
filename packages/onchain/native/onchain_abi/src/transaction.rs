@@ -1,5 +1,5 @@
 //! Transaction/EIP-712 operations use alloy's codecs with a BEAM term boundary.
-use crate::{atoms, binary, bytes, consensus_term, Result};
+use crate::{atoms, binary, bytes, consensus_term, Result, MAX_BYTES, MAX_NODES};
 use alloy_consensus::{
     EthereumTxEnvelope, EthereumTypedTransaction, SignableTransaction, TxEip1559, TxEip2930,
     TxEip4844, TxEip7702, TxLegacy,
@@ -11,7 +11,7 @@ use alloy_eips::{
 };
 use alloy_primitives::{keccak256, Signature, B256, U256};
 use alloy_rlp::Encodable;
-use alloy_sol_type_parser::TypeSpecifier;
+use alloy_sol_type_parser::{is_valid_identifier, TypeSpecifier};
 use rustler::{Encoder, Env, Term};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -195,6 +195,32 @@ fn transaction(operation: &str, input: Term<'_>) -> Result<Vec<u8>> {
     }
 }
 
+fn check_identifier(name: &str) -> Result<()> {
+    if name.len() > 4096 || !is_valid_identifier(name) {
+        return Err("invalid_identifier".into());
+    }
+    Ok(())
+}
+
+fn check_metadata(types: &Value) -> Result<()> {
+    for (name, fields) in types.as_object().ok_or("invalid_types")? {
+        check_identifier(name)?;
+        for field in fields.as_array().ok_or("invalid_fields")? {
+            check_identifier(field["name"].as_str().ok_or("invalid_field")?)?;
+            let ty = field["type"].as_str().ok_or("invalid_type")?;
+            if ty.len() > 4096 {
+                return Err("invalid_identifier".into());
+            }
+            if ty.matches('[').count() > 64 {
+                return Err("type_depth_limit".into());
+            }
+            // Alloy also accepts extended identifiers in EIP-712 type references.
+            check_identifier(ty.split('[').next().ok_or("invalid_type")?)?;
+        }
+    }
+    Ok(())
+}
+
 // Resolving a DAG can expand shared subtypes exponentially. Bound expansion,
 // but stop at back-edges: recursive schemas are converted along finite values.
 fn check_type<'a>(
@@ -203,7 +229,7 @@ fn check_type<'a>(
     path: &mut Vec<&'a str>,
     nodes: &mut usize,
 ) -> Result<bool> {
-    if path.len() > 64 || name.len() > 4096 || name.matches('[').count() > 64 {
+    if path.len() > 64 {
         return Err("type_depth_limit".into());
     }
     crate::spend(nodes)?;
@@ -227,7 +253,7 @@ fn check_type<'a>(
     Ok(recursive)
 }
 
-// Alloy 1.6.1's resolve() builds a DynSolType, which cannot represent cycles.
+// Alloy's resolve() builds a DynSolType, which cannot represent cycles.
 // DynSolValue can represent the finite value tree; keep primitive coercion
 // in alloy while bounding conversion of recursive structs and arrays.
 fn coerce_recursive(
@@ -237,6 +263,7 @@ fn coerce_recursive(
     value: &Value,
     depth: usize,
     nodes: &mut usize,
+    metadata: &mut usize,
 ) -> Result<DynSolValue> {
     if depth > 64 {
         return Err("depth_limit".into());
@@ -251,7 +278,7 @@ fn coerce_recursive(
         let (inner, _) = name.rsplit_once('[').ok_or("invalid_type")?;
         let values = values
             .iter()
-            .map(|value| coerce_recursive(data, types, inner, value, depth + 1, nodes))
+            .map(|value| coerce_recursive(data, types, inner, value, depth + 1, nodes, metadata))
             .collect::<Result<Vec<_>>>()?;
         return Ok(if size.is_some() {
             DynSolValue::FixedArray(values)
@@ -261,10 +288,18 @@ fn coerce_recursive(
     }
     if let Some(fields) = types[name].as_array() {
         let object = value.as_object().ok_or("expected_struct")?;
+        // Recursive values bypass alloy's shared coerce_json metadata budget.
+        let cost = name.len()
+            + (1 + fields.len()) * size_of::<DynSolValue>()
+            + fields.len() * size_of::<String>();
+        *metadata = metadata.checked_sub(cost).ok_or("metadata_limit")?;
         let mut tuple = Vec::new();
         let mut prop_names = Vec::new();
         for field in fields {
             let property = field["name"].as_str().ok_or("invalid_field")?;
+            *metadata = metadata
+                .checked_sub(property.len())
+                .ok_or("metadata_limit")?;
             tuple.push(coerce_recursive(
                 data,
                 types,
@@ -272,6 +307,7 @@ fn coerce_recursive(
                 object.get(property).ok_or("missing_field")?,
                 depth + 1,
                 nodes,
+                metadata,
             )?);
             prop_names.push(property.to_owned());
         }
@@ -364,12 +400,12 @@ fn typed(operation: &str, input: Term<'_>) -> Result<Vec<u8>> {
 }
 
 fn typed_value(operation: &str, value: Value) -> Result<Vec<u8>> {
-    let recursive = check_type(
-        &value["types"],
-        value["primaryType"].as_str().ok_or("primary_type")?,
-        &mut Vec::new(),
-        &mut 100_000,
-    )?;
+    let primary = value["primaryType"].as_str().ok_or("primary_type")?;
+    check_identifier(primary)?;
+    check_metadata(&value["types"])?;
+    let recursive = check_type(&value["types"], primary, &mut Vec::new(), &mut {
+        MAX_NODES
+    })?;
     let data: TypedData = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
     if recursive {
         let types = &value["types"];
@@ -382,7 +418,8 @@ fn typed_value(operation: &str, value: Value) -> Result<Vec<u8>> {
             &data.primary_type,
             &data.message,
             0,
-            &mut 100_000,
+            &mut { MAX_NODES },
+            &mut { MAX_BYTES },
         )?;
         let mut hashes = BTreeMap::new();
         return match operation {
@@ -485,7 +522,8 @@ mod tests {
                 "Node",
                 &data.message,
                 65,
-                &mut 100_000
+                &mut 100_000,
+                &mut { MAX_BYTES }
             ),
             Err("depth_limit".into())
         );
@@ -496,7 +534,8 @@ mod tests {
                 "Node",
                 &data.message,
                 0,
-                &mut 1
+                &mut 1,
+                &mut { MAX_BYTES }
             ),
             Err("value_limit".into())
         );

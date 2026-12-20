@@ -8,6 +8,8 @@ defmodule Onchain.Typed do
 
   defstruct [:domain, :types, :value]
 
+  @type identifier_error() :: {:error, :invalid_identifier}
+  @type encoding_error() :: identifier_error() | {:error, :metadata_limit}
   @type value_map() :: %{String.t() => term()}
   @type type_map() :: %{String.t() => __MODULE__.Type.t()}
   @type t() :: %__MODULE__{
@@ -55,16 +57,26 @@ defmodule Onchain.Typed do
         ...> |> Onchain.Typed.Type.deserialize()
         %Onchain.Typed.Type{fields: [{"from", "Person"}, {"to", "Person"}, {"contents", :string}]}
     """
-    @spec deserialize([%{name: String.t(), type: String.t()}]) :: t()
+    @spec deserialize([map()]) :: t() | Onchain.Typed.identifier_error()
     def deserialize(types) do
-      fields =
-        for %{"name" => name, "type" => type} <- types do
-          {name, deserialize_type(type)}
-        end
+      if Enum.all?(types, &valid_field?/1) do
+        %__MODULE__{fields: for(%{"name" => name, "type" => type} <- types, do: {name, deserialize_type(type)})}
+      else
+        {:error, :invalid_identifier}
+      end
+    end
 
-      %__MODULE__{
-        fields: fields
-      }
+    defp valid_field?(%{"name" => name, "type" => type}) when is_binary(type) do
+      identifier?(name) and byte_size(type) <= 4096 and
+        Regex.match?(~r/\A[a-zA-Z_$][a-zA-Z0-9_$]*(?:\[\]){0,64}\z/, type)
+    end
+
+    defp valid_field?(_), do: false
+
+    @doc false
+    @spec identifier?(term()) :: boolean()
+    def identifier?(name) do
+      is_binary(name) and byte_size(name) <= 4096 and Regex.match?(~r/\A[a-zA-Z_$][a-zA-Z0-9_$]*\z/, name)
     end
 
     @doc ~S"""
@@ -313,7 +325,7 @@ defmodule Onchain.Typed do
         iex> Onchain.Typed.Type.encode_data_value(<<0xCC, 0xDD, 0xEE>>, {:bytes, 2})
         ** (FunctionClauseError) no function clause matching in Onchain.Hex.pad_right/2
     """
-    @spec encode_data_value(term(), field_type(), Onchain.Typed.type_map()) :: binary()
+    @spec encode_data_value(term(), field_type(), Onchain.Typed.type_map()) :: binary() | Onchain.Typed.encoding_error()
     def encode_data_value(value, type, types \\ %{})
 
     def encode_data_value(value, type, types), do: Native.encode_value(value, type, types)
@@ -675,7 +687,7 @@ defmodule Onchain.Typed do
         }
       }
   """
-  @spec deserialize(%{}) :: t()
+  @spec deserialize(%{}) :: t() | Onchain.Typed.identifier_error()
   def deserialize(%{domain: domain, types: types_map, value: value}),
     do: deserialize(%{"domain" => domain, "types" => types_map, "value" => value})
 
@@ -685,13 +697,17 @@ defmodule Onchain.Typed do
         {k, Type.deserialize(fields)}
       end
 
-    {_, type} = find_type(Map.keys(value), types)
+    if Enum.all?(types, fn {name, type} -> Type.identifier?(name) and is_struct(type, Type) end) do
+      {_, type} = find_type(Map.keys(value), types)
 
-    %__MODULE__{
-      domain: Domain.deserialize(domain),
-      types: types,
-      value: transform_value_map(value, type.fields, types, &Type.deserialize_value!/2)
-    }
+      %__MODULE__{
+        domain: Domain.deserialize(domain),
+        types: types,
+        value: transform_value_map(value, type.fields, types, &Type.deserialize_value!/2)
+      }
+    else
+      {:error, :invalid_identifier}
+    end
   end
 
   @doc ~S"""
@@ -793,8 +809,39 @@ defmodule Onchain.Typed do
       ...> })
       "Mail(Person from,Person to,string contents)Person(string name,address wallet)"
   """
-  @spec encode_type(String.t(), type_map()) :: String.t()
+  @spec encode_type(String.t(), type_map()) :: String.t() | identifier_error()
   def encode_type(name, types) do
+    with :ok <- validate_types(types, name), do: encode_definitions(name, types)
+  end
+
+  @doc false
+  @spec validate_types(type_map(), String.t()) :: :ok | identifier_error()
+  def validate_types(types, name) do
+    if Type.identifier?(name), do: validate_types(types), else: {:error, :invalid_identifier}
+  end
+
+  @doc false
+  @spec validate_types(type_map()) :: :ok | identifier_error()
+  def validate_types(types) do
+    if Enum.all?(types, &valid_definition?/1), do: :ok, else: {:error, :invalid_identifier}
+  end
+
+  defp valid_definition?({name, %Type{fields: fields}}) do
+    Type.identifier?(name) and
+      Enum.all?(fields, fn {field, type} ->
+        Type.identifier?(field) and valid_reference?(type, 0)
+      end)
+  end
+
+  defp valid_reference?({:array, type}, depth), do: depth < 64 and valid_reference?(type, depth + 1)
+
+  defp valid_reference?(type, depth) when is_binary(type),
+    do: Type.identifier?(type) and byte_size(type) + 2 * depth <= 4096
+
+  defp valid_reference?({kind, width}, _) when kind in [:bytes, :int, :uint], do: is_integer(width) and width > 0
+  defp valid_reference?(type, _), do: type in [:address, :bool, :bytes, :string]
+
+  defp encode_definitions(name, types) do
     dependencies = types |> collect_types([name], %{}) |> Map.delete(name) |> Map.keys() |> Enum.sort()
 
     Enum.map_join([name | dependencies], fn type_name ->
@@ -844,7 +891,7 @@ defmodule Onchain.Typed do
       iex> to_hex(Onchain.Typed.hash_struct("Mail", value, types))
       "0xc52c0ee5d84264471806290a3f2c4cecfc5490626bf912d01f240d7a274b371e"
   """
-  @spec hash_struct(String.t(), value_map(), type_map()) :: binary()
+  @spec hash_struct(String.t(), value_map(), type_map()) :: binary() | encoding_error()
   def hash_struct(name, value, types), do: Native.hash_struct(name, value, types)
 
   @doc """
@@ -975,6 +1022,6 @@ defmodule Onchain.Typed do
       ...> |> to_hex()
       "0x1901f4806c1a9dae718712eca4906bfca239a3a4a6dea2e9b9a1284fee5ff4df4b1c8c56315a01fe3937526fe8c2b472b7e9e1c21728f6c14d5ffb0e0c156f74aca0"
   """
-  @spec encode(t()) :: binary()
+  @spec encode(t()) :: binary() | encoding_error()
   def encode(%__MODULE__{} = typed), do: Native.encode(typed)
 end

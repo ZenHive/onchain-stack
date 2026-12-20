@@ -5,24 +5,30 @@ defmodule Onchain.Typed.Native do
   alias Onchain.Typed.Type
 
   @doc false
-  @spec signing_hash(Typed.t()) :: binary()
-  def signing_hash(typed), do: run!("hash", document(typed))
+  @spec signing_hash(Typed.t()) :: binary() | Typed.encoding_error()
+  def signing_hash(typed), do: run_typed("hash", typed)
 
   @doc false
-  @spec encode(Typed.t()) :: binary()
-  def encode(typed), do: run!("encode", document(typed))
+  @spec encode(Typed.t()) :: binary() | Typed.encoding_error()
+  def encode(typed), do: run_typed("encode", typed)
+
+  defp run_typed(operation, typed) do
+    with :ok <- Typed.validate_types(typed.types), do: run!(operation, document(typed))
+  end
 
   @doc false
-  @spec hash_struct(String.t(), map(), Typed.type_map()) :: binary()
-  def hash_struct(name, value, types), do: run!("hash_struct", document(name, value, types))
+  @spec hash_struct(String.t(), map(), Typed.type_map()) :: binary() | Typed.encoding_error()
+  def hash_struct(name, value, types) do
+    with :ok <- Typed.validate_types(types, name), do: run!("hash_struct", document(name, value, types))
+  end
 
   @doc false
-  @spec encode_value(term(), Type.field_type(), Typed.type_map()) :: binary()
+  @spec encode_value(term(), Type.field_type(), Typed.type_map()) :: binary() | Typed.encoding_error()
   def encode_value(value, type, types) do
     # A single field's encodeData is exactly its EIP-712 data word.
     name = fresh_name(types, "CartoucheValue")
     types = Map.put(types, name, %Type{fields: [{"value", type}]})
-    run!("encode_data", document(name, %{"value" => value}, types))
+    with :ok <- Typed.validate_types(types, name), do: run!("encode_data", document(name, %{"value" => value}, types))
   end
 
   @spec fresh_name(map(), String.t()) :: String.t()
@@ -88,11 +94,18 @@ defmodule Onchain.Typed.Native do
   defp serialize_value(value, :bool, _), do: !!value
   defp serialize_value(value, type, _), do: Type.serialize_value(value, type)
 
-  @spec run!(String.t(), map()) :: binary()
+  @spec run!(String.t(), map()) :: binary() | Typed.encoding_error()
   defp run!(operation, document) do
     case Onchain.ABI.Native.consensus("typed", operation, document) do
-      {:ok, value} -> value
-      {:error, reason} -> raise ArgumentError, reason
+      {:ok, value} ->
+        value
+
+      {:error, reason}
+      when reason in ["metadata_limit", "EIP-712 struct metadata limit exceeded", "EIP-712 type metadata limit exceeded"] ->
+        {:error, :metadata_limit}
+
+      {:error, reason} ->
+        raise ArgumentError, reason
     end
   end
 end
