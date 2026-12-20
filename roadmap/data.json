@@ -16846,7 +16846,7 @@
       "phase": 0,
       "bundle": "monorepo_root_gates",
       "target_repo": "onchain_tempo",
-      "status": "pending",
+      "status": "done",
       "title": "onchain_tempo: add cargo test, cargo clippy and unwrap_used = deny to match onchain and onchain_evm Rust gates",
       "scores": {
         "d": 3,
@@ -16882,9 +16882,15 @@
         "AGENTS.md",
         "test/alias_separation_test.exs"
       ],
+      "shipped_in": "fc05619091946ae19f3669ab5e7ff35e1389be42",
       "body": "`packages/onchain` and `packages/onchain_evm` run `cargo audit`, `cargo test`, and `cargo clippy --all-targets -- -D warnings` in `precommit.full` (via `shared/cargo.exs`) and deny `clippy::unwrap_used` in production via `[lints.clippy]` in `Cargo.toml` (tests exempted with `#![cfg_attr(test, allow(clippy::unwrap_used))]`).\n\n`packages/onchain_tempo` currently runs only `&cargo_audit/1` in `packages/onchain_tempo/mix.exs` (`precommit.full`) and lacks `[lints.clippy] unwrap_used = \"deny\"` in `packages/onchain_tempo/native/onchain_tempo/Cargo.toml` (verified 2026-12-20). Production code in `packages/onchain_tempo/native/onchain_tempo/src/lib.rs` is on the 0x76 transaction decode/serialize/hash path (money/protocol blast radius), so a panic via `unwrap()` in the NIF would crash the BEAM.\n\nBring `onchain_tempo` to parity with `onchain` and `onchain_evm`: add `[lints.clippy] unwrap_used = \"deny\"` (with test exemption matching the sibling crates), wire `cargo_test` and `cargo_clippy` into `packages/onchain_tempo/mix.exs`'s `precommit.full` via `OnchainMonorepo.Cargo`, update `test/alias_separation_test.exs`'s baseline fixture for the expanded full-QA graph, and update root and package `CLAUDE.md` + regenerated `AGENTS.md`.",
       "created_at": "2026-12-20",
+      "done_at": "2026-12-20",
       "scored_at": "2026-12-20",
+      "implemented": "Added [lints.clippy] unwrap_used = deny with test exemption in onchain_tempo, wired cargo_test and cargo_clippy into precommit.full via shared/cargo.exs, updated test/alias_separation_test.exs, and synced root + package CLAUDE.md/AGENTS.md.",
+      "delivered_by": "codex",
+      "verified": true,
+      "verified_by": "claude",
       "cross_repo": []
     },
     {
@@ -16892,7 +16898,7 @@
       "phase": 0,
       "bundle": "monorepo_root_gates",
       "target_repo": "onchain-stack",
-      "status": "pending",
+      "status": "done",
       "title": "Add root SECURITY.md and refresh stale/missing package SECURITY.md files across all eight packages",
       "scores": {
         "d": 2,
@@ -16927,9 +16933,15 @@
         "packages/onchain_tempo/SECURITY.md",
         "packages/faucet_ex/SECURITY.md"
       ],
+      "shipped_in": "e0b34405cc5b635e593bb8b7e29bc380bc45897b",
       "body": "Audit on 2026-12-20 found three gaps in the repo's public security policies:\n1. No root `SECURITY.md` exists in `/src/ZenHive/onchain-stack` (GitHub falls back to the org default instead of naming the monorepo packages and private GHSA reporting link `https://github.com/ZenHive/onchain-stack/security/advisories/new`).\n2. `packages/faucet_ex` and `packages/onchain_solana` lack `SECURITY.md` (the other six packages ship one).\n3. `packages/onchain/SECURITY.md` still lists supported version `0.8.x` (current `@version` is `0.17.0`) and lists `cartouche` and `hieroglyph` under external out-of-scope upstream dependencies even though both were folded into `onchain` in `0.16.0`.\n\nAdd a root `SECURITY.md` covering the monorepo's eight packages and coordinated disclosure policy, add `SECURITY.md` to `packages/faucet_ex` and `packages/onchain_solana`, and audit/update all six existing package `SECURITY.md` files so supported version lines, in-scope surfaces, and upstream references match each package's current `mix.exs` `@version` and monorepo reality.",
       "created_at": "2026-12-20",
+      "done_at": "2026-12-20",
       "scored_at": "2026-12-20",
+      "implemented": "Added root SECURITY.md and packages/{faucet_ex,onchain_solana}/SECURITY.md, refreshed all six existing package SECURITY.md files to current @version lines and monorepo GHSA URL, and fixed three reviewer accuracy notes (Solana KMS modules, EVM Alloy dep, core optional/crypto deps); verified all package[:files] unchanged.",
+      "delivered_by": "codex",
+      "verified": true,
+      "verified_by": "claude",
       "cross_repo": []
     }
   ]
