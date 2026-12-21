@@ -1,10 +1,16 @@
 # Changelog
 
-## Unreleased
+## v0.14.0 (2026-12-21)
+
+### Breaking
+
+- **High-`s` secp256k1 signatures are now rejected on sender recovery.** Reversing the `v0.10.1` low-`s` pre-normalization behavior, `Onchain.Tempo.Transaction.sender/1` (and therefore `cosign_fee_payer/3` before signing) now rejects high-`s` secp256k1 envelopes in alignment with `tempo-primitives 1.17.0` and Moderato broadcast rules.
+- **1 MiB transaction input bound:** `Onchain.Tempo.Transaction.deserialize/1` and the native 0x76 codec reject hex/binary envelopes exceeding 1 MiB (including the `0x76` type byte).
 
 ### Changed
 
 - Requires `rustler_precompiled ~> 0.10` (was `~> 0.9`). 0.9.x overwrote an already-loaded NIF file in place instead of removing it first, and on Linux a second extraction of the same artifact made the first VM segfault (exit 139) when it halted. Fixed upstream in rustler_precompiled 0.10.0. The committed lock already resolves 0.10.1.
+- Native: upgraded `tempo-primitives` to `=1.17.0`, `alloy-consensus` to `=2.9.0`, and `alloy-primitives` to `=1.8.1`; updated 0x76 verification oracle vectors to `ox 1.10.7` (including `priv/verification/0x76/limits.json`).
 - Native: `native/onchain_tempo/Cargo.lock` refreshed for RUSTSEC-2026-0387 on the 0.7 line (crypto-bigint 0.7.5 → 0.7.11), RUSTSEC-2026-0385 (ctutils 0.4.8) and RUSTSEC-2026-0386 (tokio 1.54.1). No Cargo.toml change; published precompiled NIFs pick this up at the next release. RUSTSEC-2026-0387 still matches crypto-bigint 0.5.5 (alloy-consensus/alloy-primitives → k256 0.13 → elliptic-curve 0.13), which has no fixed 0.5.x release.
 - Native: `native/onchain_tempo/Cargo.lock` refreshed for RUSTSEC-2026-0649/0650/0659 (`serde_json` 1.0.151 → 1.0.157) and RUSTSEC-2026-0620 (`curve25519-dalek` 5.0.0 → 5.1.0). Added a commented per-advisory ignore for RUSTSEC-2026-0387 (`crypto-bigint` 0.5.5, public-input recovery only; `crypto-bigint` 0.7 stays `>= 0.7.9` at `0.7.11`) in `native/onchain_tempo/.cargo/audit.toml`, tracked for removal in roadmap task 9056.
 

@@ -14,7 +14,7 @@ end
 defmodule OnchainTempo.MixProject do
   use Mix.Project
 
-  @version "0.13.1"
+  @version "0.14.0"
   @source_url "https://github.com/ZenHive/onchain-stack"
 
   def project do

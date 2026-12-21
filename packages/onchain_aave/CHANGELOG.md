@@ -4,6 +4,12 @@ Completed roadmap tasks. For upcoming work, see [ROADMAP.md](ROADMAP.md).
 
 ---
 
+## v0.8.0 — Aave V4 registry re-sync (2026-12-21)
+
+### Changed
+
+- Re-synced `AaveV4Ethereum` (345 entries) and `AaveV4Avalanche` (96 entries) in `Onchain.Aave.Contracts` and `test/fixtures/v4_safe.csv` against `aave-dao/aave-address-book` commit `c4a14fad`, with refreshed `V4_SCOPING.md` / `V4_DEPLOYMENTS.md` and pinned-block Ethereum + Avalanche integration verification.
+
 ## v0.7.0 — onchain 0.16 namespace (2026-10-01)
 
 ### Changed

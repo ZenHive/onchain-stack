@@ -4,11 +4,17 @@ Completed roadmap tasks. For upcoming work, see [ROADMAP.md](ROADMAP.md).
 
 ---
 
-## [Unreleased]
+## [0.9.0] — 2026-12-21
+
+### Added
+
+- `Onchain.Solidity.compile/2` (and `compile!/2`) compiles Solidity source natively to ABI JSON and bytecode via `solar-compiler 0.3.1` inside `onchain_solidity`, supporting `:root_contract` selection and bounded source/AST depth checks on `DirtyCpu`.
 
 ### Changed
 
 - Requires `rustler_precompiled ~> 0.10` (was `~> 0.9`). 0.9.x overwrote an already-loaded NIF file in place instead of removing it first. In a consumer that compiles this package in two environments (dev, then a test child sharing the path dependency's `priv/`), the first VM segfaulted at halt on Linux (exit 139). This was the onchain_aave and onchain_aerodrome `mix ci` crash. Fixed upstream in rustler_precompiled 0.10.0. The committed lock already resolves 0.10.1.
+- Native (`onchain_evm`): upgraded `revm` to `43.0.3`, `revm-database` to `43.0.1`, `alloy` to `2.9.0`, and `alloy-primitives` to `1.8.1`; switched the fork Tokio runtime to a single-worker multi-thread runtime required by `revm-database 43`, added URL redaction, timeout classification, fork panic guards, and Cancun/EIP-6780 `SELFDESTRUCT` regression coverage.
+- Native (`onchain_solidity`): upgraded `solar-parse` to `0.3.1` and added `solar-compiler 0.3.1`, with 1 MiB source bounds, lexer delimiter depth caps, bounded AST depth validation before lowering, `DirtyCpu` scheduling, and `catch_unwind` guards.
 - Native: `native/onchain_evm/Cargo.lock` refreshed for RUSTSEC-2026-0338/0340/0343/0523/0524 (quinn-proto 0.11.19), 0538 (quinn-udp 0.5.16), 0346/0347/0348/0349 (rustls 0.23.46), 0382 (rustls-webpki 0.103.17), 0383 (webpki-root-certs 1.0.12), 0592 (url 2.5.9) and 0386 (tokio 1.54.1). No Cargo.toml change; published precompiled NIFs pick this up at the next release. RUSTSEC-2026-0387 (crypto-bigint 0.5.5 via alloy/revm → k256 0.13 → elliptic-curve 0.13) remains: no fixed 0.5.x release exists and no alloy/revm release has moved to k256 0.14.
 - Native: `native/onchain_evm/Cargo.lock` and `native/onchain_solidity/Cargo.lock` refreshed for RUSTSEC-2026-0649/0650/0659 (`serde_json` 1.0.151 → 1.0.157). Added commented per-advisory ignores for RUSTSEC-2026-0387 (`crypto-bigint` 0.5.5: public-input precompiles only in `onchain_evm`, lockfile-only in `onchain_solidity`) in each crate's `.cargo/audit.toml`, tracked for removal in roadmap task 9056.
 
