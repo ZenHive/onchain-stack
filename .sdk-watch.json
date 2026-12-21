@@ -1,6 +1,6 @@
 {
   "_doc": "Watermark for the sdk-delta-watch skill (.agents/skills/sdk-delta-watch/SKILL.md; see CLAUDE.md § Security disclosure & sdk-delta-watch). API-, release- and ABI-based: no local clones. Track 1 compares crates.io (version authority) against each crate's Cargo.lock; Track 2 diffs on-chain sources from last_seen to the current tip. checked_at stays null until the first triage run; the SessionStart hook reminds while it is null or older than 7 days.",
-  "checked_at": "2026-12-20",
+  "checked_at": "2026-12-21",
   "crates": {
     "packages/onchain/native/onchain_abi": {
       "manifest": "packages/onchain/native/onchain_abi/Cargo.toml",
@@ -23,6 +23,8 @@
         "revm-database": "bluealloy/revm",
         "alloy-eips": "alloy-rs/alloy",
         "alloy-provider": "alloy-rs/alloy",
+        "alloy-rpc-client": "alloy-rs/alloy",
+        "alloy-transport-http": "alloy-rs/alloy",
         "alloy-primitives": "alloy-rs/core"
       },
       "note": "bluealloy/revm GitHub release tags (e.g. v120) are monorepo release numbers, not crate semver (revm 4x.y); map via the release notes or crates.io."
@@ -31,7 +33,8 @@
       "manifest": "packages/onchain_evm/native/onchain_solidity/Cargo.toml",
       "lock": "packages/onchain_evm/native/onchain_solidity/Cargo.lock",
       "watch": {
-        "solar-parse": "paradigmxyz/solar"
+        "solar-parse": "paradigmxyz/solar",
+        "solar-compiler": "paradigmxyz/solar"
       }
     },
     "packages/onchain_tempo/native/onchain_tempo": {
@@ -58,7 +61,7 @@
     "aave-dao/aave-address-book": {
       "branch": "main",
       "path": "safe.csv",
-      "last_seen": "c4a14fad810547498d5a51f6149ba835beccc9ae",
+      "last_seen": "02e5677ffe1876abc3088530f6f10bc41b81d827",
       "contracts": "packages/onchain_aave/lib/onchain/aave/contracts.ex"
     },
     "aave/aave-v4": {
