@@ -185,10 +185,10 @@ defmodule Onchain.EVM.IntegrationTest do
       assert {:ok, [coinbase, timestamp, number, prevrandao, gas_limit, base_fee]} =
                Onchain.ABI.decode_response("(address,uint256,uint256,bytes32,uint256,uint256)", output)
 
-      assert coinbase == Onchain.Hex.decode!(expected_block.miner)
+      assert coinbase == expected_block.miner
       assert timestamp == expected_block.timestamp
       assert number == expected_block.number
-      assert prevrandao == Onchain.Hex.decode!(expected_block.mix_hash)
+      assert prevrandao == expected_block.mix_hash
       assert gas_limit == expected_block.gas_limit
       assert base_fee == expected_block.base_fee_per_gas
     end
