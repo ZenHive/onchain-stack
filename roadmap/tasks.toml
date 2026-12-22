@@ -1,7 +1,8 @@
 schema_version = 2
 project = "onchain_stack"
 default_branch = "main"
-vision = "Monorepo of the onchain Hex packages — onchain (core, with the folded-in hieroglyph ABI.* and cartouche Cartouche.* code since task 9030) and its consumers onchain_aave, onchain_aerodrome, onchain_evm, onchain_js, onchain_solana and onchain_tempo. One repository, verified at HEAD through path deps; each package published outward as its own Hex package. Task ids carry their original package's thousand-range (hieroglyph 1xxx and cartouche 2xxx are historical and now land in onchain; onchain 3xxx … onchain_tempo 8xxx; 9001 founds onchain_morpho; 9002+ are cross-package tasks filed after the merge, and the next new package gets the 10xxx range) and target_repo names the package a task lands in, or onchain_stack for root and multi-package work. Scoring rule since 2026-09-23: B >= 8 only with a named consumer in the body (bourse, aave_sim, mpp, or an onchain-stack task) — viem parity without a consumer is B <= 7."
+changelog_path = false
+vision = "Monorepo of the eight onchain Hex packages — onchain (core, with the folded-in hieroglyph and cartouche code renamed to Onchain.* in 0.16.0) and its consumers onchain_aave, onchain_aerodrome, onchain_evm, onchain_js (frozen maintenance-only since 2026-12-20), onchain_solana, onchain_tempo and faucet_ex (absorbed 2026-10-02). One repository, verified at HEAD through path deps; each package published outward as its own Hex package. Task ids carry their original package's thousand-range (hieroglyph 1xxx and cartouche 2xxx are historical and now land in onchain; onchain 3xxx … onchain_tempo 8xxx; 9001 founds onchain_morpho; 9002+ are cross-package tasks filed after the merge, and the next new package gets the 10xxx range) and target_repo names the package a task lands in, or onchain_stack for root and multi-package work. Scoring rule since 2026-09-23: B >= 8 only with a named consumer in the body (bourse, aave_sim, mpp, or an onchain-stack task) — viem parity without a consumer is B <= 7."
 
 # ---------------------------------------------------------------------------
 # Capability specs — rule lines PREFIX-N in docs/specs/*.md; tests tag them
@@ -55,7 +56,7 @@ status = "done"
 [phases.1005]
 name = "[hieroglyph] Peer-Library Parity"
 order = 1005
-status = "pending"
+status = "done"
 
 [phases.2000]
 name = "[cartouche] Core library hardening"
@@ -130,7 +131,7 @@ status = "pending"
 [phases.3009]
 name = "[onchain] Account Abstraction (ERC-4337)"
 order = 3009
-status = "pending"
+status = "done"
 
 [phases.3010]
 name = "[onchain] RPC Composition Layer"
@@ -190,7 +191,7 @@ status = "pending"
 [phases.4009]
 name = "[onchain_aave] Flash-Loan Execution"
 order = 4009
-status = "pending"
+status = "done"
 
 [phases.5001]
 name = "[onchain_aerodrome] Foundations & Layer Gate"
@@ -255,17 +256,17 @@ status = "pending"
 [phases.7001]
 name = "[onchain_js] Foundation"
 order = 7001
-status = "pending"
+status = "done"
 
 [phases.7002]
 name = "[onchain_js] Ethereum JS Tools"
 order = 7002
-status = "pending"
+status = "done"
 
 [phases.7003]
 name = "[onchain_js] Cross-Validation & Utilities"
 order = 7003
-status = "pending"
+status = "done"
 
 [phases.8001]
 name = "[onchain_tempo] Extraction from MPP"
@@ -786,13 +787,13 @@ description = "Proves consumers building transactions need the encode-side count
 [milestones.stack_read_surface_boundary]
 name = "[onchain] RPC unification inside the merged core"
 order = 250
-status = "active"
+status = "done"
 description = "Tests whether, with cartouche folded into onchain (9030), every spec'd read method can end up with exactly one transport, one decoder and one struct — Cartouche.RPC and Onchain.RPC reconciled before 9036 renames them into a single Onchain.RPC."
 
 [milestones.onchain_core_consolidation]
 name = "[onchain] One core package, encoding from alloy"
 order = 260
-status = "pending"
+status = "done"
 description = "Tests whether one core package whose deterministic encoding (ABI, typed transactions, EIP-712, Tempo 0x76) comes from alloy/tempo crates through a NIF can replace hieroglyph + cartouche + onchain byte-identically — so a new EIP or transaction type arrives by a crate bump, and the Elixir surface shrinks to network I/O and glue."
 
 [milestones.onchain_aave_v0_5]
@@ -819,16 +820,16 @@ description = "Shipped the task 5026 golden-calldata harness — an independent 
 [milestones.onchain_js_v0_3]
 name = "[onchain_js] First real npm library end-to-end"
 order = 701
-status = "pending"
+status = "done"
 target_version = "0.3.0"
-description = "Proves an npm Ethereum library can be installed, loaded and driven from Elixir through QuickBEAM with no Node.js on the host — solc-js is the first consumer that has to work for real."
+description = "Closed (onchain_js frozen maintenance-only 2026-12-20; 7001 done, 7002 superseded by native solar-compiler task 6066 in onchain_evm). Originally tested whether an npm Ethereum library (solc-js) could be driven through QuickBEAM with no Node.js on the host."
 
 [milestones.onchain_js_v0_4]
 name = "[onchain_js] The JS library shelf"
 order = 702
-status = "pending"
+status = "done"
 target_version = "0.4.0"
-description = "Superseded 2026-09-29: every pinned task (7003 Uniswap SDK, 7004 DeFiSaver, 7005, 7006 aave math-utils) was dropped for lack of a consumer or duplication of a stronger on-chain oracle; merkle trees are built natively in onchain (7007). Re-open with a named consumer."
+description = "Closed (superseded 2026-09-29; onchain_js frozen maintenance-only 2026-12-20): every pinned task (7003 Uniswap SDK, 7004 DeFiSaver, 7005, 7006 aave math-utils) was dropped for lack of a consumer or duplication of a stronger on-chain oracle; merkle trees moved natively into onchain (7007)."
 
 # ---------------------------------------------------------------------------
 # hieroglyph — ids 1000xx
@@ -837,29 +838,29 @@ description = "Superseded 2026-09-29: every pinned task (7003 Uniswap SDK, 7004 
 [milestones.onchain_aave_v0_7]
 name = "[onchain_aave] V3.7/V4 position management and decoding"
 order = 402
-status = "pending"
-target_version = "0.7.0"
-description = "Tests whether onchain_aave can cover the remaining V3.7 position-management flows, typed reserve reads and V4 Tokenization Spoke writes with live evidence against deployed contracts, and build every write as calldata for consumers such as aave_sim."
+status = "active"
+target_version = "0.9.0"
+description = "Tests whether onchain_aave can cover the remaining V3.7 position-management flows, typed reserve reads and V4 Tokenization Spoke writes with live evidence against deployed contracts, and build every write as calldata for consumers such as aave_sim. (Retargeted to 0.9.0 after 0.7.0 shipped the Onchain.* rename and 0.8.0 shipped the V4 address-book resync.)"
 
 [milestones.onchain_aerodrome_v0_3]
 name = "[onchain_aerodrome] Bindings, Sugar read API and math"
 order = 503
 status = "pending"
-target_version = "0.3.0"
-description = "Tests whether the remaining Sugar/Voter/factory bindings, the ergonomic read API and the Slipstream/Solidly math can ship graded by deployed contracts — the read layer the analytics build on."
+target_version = "0.4.0"
+description = "Tests whether the remaining Sugar/Voter/factory bindings, the ergonomic read API and the Slipstream/Solidly math can ship graded by deployed contracts — the read layer the analytics build on. (Retargeted to 0.4.0 after 0.3.0 shipped the Onchain.* rename.)"
 
 [milestones.onchain_aerodrome_v0_4]
 name = "[onchain_aerodrome] Prices and analytics"
 order = 504
 status = "pending"
-target_version = "0.4.0"
+target_version = "0.5.0"
 description = "Tests whether prices, pool/position valuation and fee/emission APRs can ship with every denominator carried as data and grounded in what Sugar actually returns (tick-slice staked amounts, voter-side epoch fees), not what the field names suggest."
 
 [milestones.onchain_aerodrome_v0_5]
 name = "[onchain_aerodrome] Write surface"
 order = 505
 status = "pending"
-target_version = "0.5.0"
+target_version = "0.6.0"
 description = "Tests whether the Router/Gauge/NFPM/Voter write surface can ship with calldata graded against an independent encoder (Foundry cast) and real on-chain reverts from the deployed contracts, re-proven by a live sweep at release time."
 [bundles.onchain_eip7702]
 phase = 3013
@@ -3300,10 +3301,12 @@ status = "pending"
 title = "Mutation-adequacy campaign over the merged signing, recovery and address surface"
 scores = { d = 5, b = 7, u = 3 }
 markers = ["security"]
+depends_on = [9032, 9035, 9036]
 acceptance_criteria = ["Before the campaign, the installed muex passes a per-defect known-answer gate recorded with its version: the Oeditus/muex#20 reproduction reports survived=2 and 0%; a sandbox's _build/<env>/lib/onchain is a real directory, not a symlink into the project build (#23); a StatementDeletion and a bare-boolean mutant reach the sandbox as modified source (#24)", "The ledger lists the campaign surface explicitly: every packages/onchain lib module that, after 9036, implements secp256k1 signing glue, signature parsing and normalization, recovery, address derivation or hex encoding. ABI and transaction/EIP-712 encoding (NIF-backed after 9031/9032) are excluded, with that stated as the reason", "A single-invocation campaign over that surface with every mutator the installed muex ships (the list recorded in the ledger), no filtering and no sampling, runs from a committed script under packages/onchain/.mutation/", "Every survivor and every no_coverage result is dispositioned in writing as one of: killed by a new test added here, provably equivalent (with the argument), or unreachable from the public surface / an accepted gap (with the reason). None is left unclassified", "packages/onchain/docs/verification-ledger.md replaces the 'measurement blocked' record with the campaign record: muex version, mutator set, concurrency, per-module counts and every disposition", "Touched signer and recovery modules stay at >=95% coverage", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Patching muex under deps/. A measurement from a hand-patched tool is not a durable record", "Adopting mutation testing as a CI gate", "ABI and transaction/EIP-712 encoding. After 9031/9032 they are alloy NIF calls", "RPC construction and DEX arithmetic, owned by 3084 and 3099", "Solana signing (onchain_solana)"]
-# Operator decision 2026-09-15: muex campaigns must not be dispatched; keep human routing.
-assignee = "human"
+touches = ["packages/onchain/.mutation/", "packages/onchain/docs/verification-ledger.md", "packages/onchain/test/"]
+assignee = "codex"
+model = "gpt-6-astra"
 body = """A signing fault is silent. A wrong recovery bit, a mis-derived address, or a hex encoder that drops a leading zero each produces well-formed output that a round-trip test accepts and only a counterparty rejects. Task 114's campaign on cartouche's signing modules showed the payoff: its no_coverage class found V3.sign/1 with no test reaching it at all (packages/onchain/docs/verification-ledger.md, 'Mutation adequacy'). The survivor axis was never measured, and this task merges the former onchain-side campaign (3087) into it, so the family's signing surface is measured once.
 
 The tool is no longer the blocker. muex 0.8.3 fixed Oeditus/muex#20 (survivor reporting on Elixir 1.20), and 0.9.0 (2026-08-26) closed #23 (sandboxes sharing the project _build) and #24 (line-keyed matching that disabled StatementDeletion and boolean flips) via PRs #26/#27. packages/onchain/mix.lock pins 0.11.2. The discarded 0.8.3 attempt stays in the ledger as history.
@@ -3316,9 +3319,7 @@ The surface changed, and that is why this is sequenced:
 Because the code under test changed, the task 114 numbers are not a comparable baseline. This is a fresh measurement. Reuse the mechanics in packages/onchain/.mutation/cartouche/run.sh: one invocation over the whole surface, every mutator the installed muex ships (list them in the ledger; run.sh:10 hardcodes 18, which was the count for an earlier muex), `--no-filter --no-optimize --coverage-guided`. Per-module invocations each pay a full serial coverage pass. Record the concurrency used, and re-run the known-answer gate at that concurrency.
 """
 created_at = "2026-08-23"
-scored_at = "2026-09-29"
-depends_on = [9032, 9035, 9036]
-touches = ["packages/onchain/.mutation/", "packages/onchain/docs/verification-ledger.md", "packages/onchain/test/"]
+scored_at = "2026-12-23"
 
 [[task]]
 id = 2120
@@ -4646,7 +4647,7 @@ RPC wire construction was split out to 3099. It waits on the RPC unification (90
 muex is already a dev/test dependency of packages/onchain (0.11.2 locked). Reuse the campaign mechanics in packages/onchain/.mutation/cartouche/run.sh: one invocation, all 18 mutators, `--no-filter --no-optimize --coverage-guided`.
 """
 created_at = "2026-08-17"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 out_of_scope = ["RPC construction and decoding, owned by 3099", "Swap execution calldata, owned by 3094"]
 depends_on = [3094]
 
@@ -4698,24 +4699,24 @@ scores = { d = 3, b = 6, u = 5 }
 markers = ["parallel"]
 acceptance_criteria = ["A multi-slot, multi-account read returns every requested slot in one round trip through task 2137's batch primitive and works against a hosted endpoint (Alchemy); a live test at a pinned block asserts each value equals task 2130's single-slot eth_getStorageAt for the same account and slot", "eth_getStorageValues is sent with the spec shape [{address => [slots]}, block] and used only when a capability probe succeeds; the hosted refusal is pinned by a live test, and reth's answer to the spec shape is pinned (a success, or the observed error recorded verbatim)", "When the fast path is used, its per-account result map is returned in the caller's request order, and a live test asserts equality with the batched eth_getStorageAt path at the same block", "The representation of a never-written slot and of an account with no code is established against the live node and pinned by a test", "Tests that need an endpoint flunk with the exact env vars to export, never skip", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["EIP-1967 proxy-slot helpers or storage-layout decoding built on this read", "eth_getProof", "The single-slot eth_getStorageAt wrapper (task 2130)"]
-files_to_modify = ["packages/onchain/lib/cartouche/rpc.ex"]
+files_to_modify = ["packages/onchain/lib/onchain/rpc.ex"]
 assignee = "grok"
 model = "grok-4.7"
 body = """Task 2130 (a dependency) adds the single-slot eth_getStorageAt wrapper. Still missing is the multi-slot read. Reading five slots from three contracts costs fifteen requests today, and proxy-implementation detection (EIP-1967 slots) and packed-struct or mapping reads need many slots at once.
 
 The portable construction comes first. Many eth_getStorageAt calls across many accounts go out in one round trip through the JSON-RPC array batch primitive that task 2137 puts on the shared transport.
 
-eth_getStorageValues is a fast path only. It is in the tagged execution-apis spec since v1.0.0-beta.5 (src/eth/state.yaml). Its params are `[{<address>: [<slot>, …], …}, <block>]`, a map from address to slot list followed by a block, and its result is a map of the same shape (see the example in state.yaml). Spec presence is not availability. Alchemy mainnet refused it with `-32600 "Unsupported method"` (observed 2026-08-25). reth is unsettled: the `-32602 Invalid params` recorded in packages/onchain/lib/onchain/rpc.ex:95 is reth's answer to empty params, not to the spec shape, so re-probe it with the spec shape. Gate the fast path on a capability probe that uses task 2137's refusal classification.
+eth_getStorageValues is a fast path only. It is in the tagged execution-apis spec since v1.0.0-beta.5 (src/eth/state.yaml). Its params are `[{<address>: [<slot>, …], …}, <block>]`, a map from address to slot list followed by a block, and its result is a map of the same shape (see the example in state.yaml). Spec presence is not availability. Alchemy mainnet refused it with `-32600 "Unsupported method"` (observed 2026-08-25). reth is unsettled: the `-32602 Invalid params` recorded in packages/onchain/lib/onchain/rpc.ex:71-72 is reth's answer to empty params, not to the spec shape, so re-probe it with the spec shape. Gate the fast path on a capability probe that uses task 2137's refusal classification.
 
-Sequenced after 9035, which leaves one merged RPC module (Cartouche.RPC until the 9036 rename). Add the read there and follow its defrpc convention.
+Add the read on `Onchain.RPC` (`packages/onchain/lib/onchain/rpc.ex`) following its `defrpc` convention.
 
 Authority: execution-apis v1.0.0-beta.7 src/eth/state.yaml plus the live node.
 
 (2026-12-20 sdk-delta-watch) Untagged execution-apis main (#1056) clarified that eth_getStorageValues rejects empty storage-key arrays; pin that error/edge case if exercising the fast path."""
 created_at = "2026-08-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9035, 2130]
-touches = ["packages/onchain/lib/cartouche/rpc.ex", "packages/onchain/lib/onchain/rpc.ex", "packages/onchain/test/", "packages/onchain/CHANGELOG.md"]
+touches = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/test/", "packages/onchain/CHANGELOG.md"]
 
 [[task]]
 id = 3087
@@ -4902,12 +4903,12 @@ target_repo = "onchain"
 scores = {d = 3, b = 7, u = 6}
 depends_on = [3091, 9036]
 acceptance_criteria = ["Live tests against the archive node assert domain meaning: a known chain id and fork identifier from eth_config, and a concrete retention boundary from eth_capabilities, not merely that a struct came back", "Both methods are exercised against a second, non-archive endpoint and the real response is pinned, whether a capabilities report or the actual refusal; an unimplemented method is recorded as such, not skipped", "A documented, tested pre-flight reads the retention window for the resource the query needs (state, blocks, transactions/receipts or logs, per resource, never one global oldestBlock) and decides whether a historical query is servable before issuing it; a test asserts the decision for a servable and an unservable block", "README and the RPC moduledoc cover both methods and the pre-flight check", "Tests requiring an endpoint flunk with the exact env vars and setup instructions when unset", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "go-ethereum#35781 is pinned: either a live test shows a receipt lookup failing inside the reported receipts window, or the pre-flight documents that receipt-by-hash servability cannot be decided from eth_capabilities alone, with a test for the documented behaviour"]
-out_of_scope = ["base_fee/1 and blob_base_fee/1 — delivered inline 2026-08-25, before this task. base_fee/1 deliberately does not wrap Erigon's eth_baseFee (Alchemy rejects it -32600); it reads baseFeePerGas from the pending block header instead. That decision is evidence FOR this task, not a substitute: it was made by hand-probing two endpoints, which is exactly the pre-flight check eth_capabilities/eth_config should make programmatic", "Automatically routing, retrying or degrading based on what the node reports — this task exposes the facts, it does not act on them", "Caching the capability report across calls", "Cartouche.Filter and the filter-lifecycle methods — task 90 owns those", "Re-implementing or re-decoding eth_config/eth_capabilities; the merged core already owns them"]
-touches = ["packages/onchain/lib/cartouche/rpc.ex", "packages/onchain/lib/onchain/rpc.ex", "packages/onchain/test/", "packages/onchain/README.md"]
-files_to_modify = ["packages/onchain/lib/cartouche/rpc.ex", "packages/onchain/lib/onchain/rpc.ex", "packages/onchain/README.md"]
+out_of_scope = ["base_fee/1 and blob_base_fee/1 — delivered inline 2026-08-25, before this task. base_fee/1 deliberately does not wrap Erigon's eth_baseFee (Alchemy rejects it -32600); it reads baseFeePerGas from the pending block header instead. That decision is evidence FOR this task, not a substitute: it was made by hand-probing two endpoints, which is exactly the pre-flight check eth_capabilities/eth_config should make programmatic", "Automatically routing, retrying or degrading based on what the node reports — this task exposes the facts, it does not act on them", "Caching the capability report across calls", "Onchain.Filter and the filter-lifecycle methods — shipped in task 3090", "Re-implementing or re-decoding eth_config/eth_capabilities; the merged core already owns them"]
+touches = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/test/", "packages/onchain/README.md"]
+files_to_modify = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/README.md"]
 assignee = "codex"
 model = "gpt-6-astra"
-body = """`eth_config` (EIP-7910, status Final, https://eips.ethereum.org/EIPS/eip-7910: current/next/last fork configuration, each with chainId, forkId, precompiles, systemContracts, blobSchedule and activationTime) and `eth_capabilities` (effective historical-data retention: head, oldestBlock, deleteStrategy per resource) are already implemented in the merged core: `Cartouche.RPC.eth_config/1` and `eth_capabilities/1` (packages/onchain/lib/cartouche/rpc.ex:918, :942), decoding into `Configuration` and `Capabilities` structs that ignore unknown fields. After 9035/9036 merge and rename the RPC modules they are on Onchain.RPC by construction. This task does not wrap them again.
+body = """`eth_config` (EIP-7910, status Final, https://eips.ethereum.org/EIPS/eip-7910: current/next/last fork configuration, each with chainId, forkId, precompiles, systemContracts, blobSchedule and activationTime) and `eth_capabilities` (effective historical-data retention: head, oldestBlock, deleteStrategy per resource) are already implemented in `Onchain.RPC.eth_config/1` and `eth_capabilities/1` (`packages/onchain/lib/onchain/rpc.ex:1413, :1437`), decoding into `Configuration` and `Capabilities` structs that ignore unknown fields. Live archive-node domain assertions already exist in `packages/onchain/test/rpc_integration_test.exs:161-189`. This task does not wrap them again.
 
 What is missing is what makes them useful to a consumer. A hosted endpoint answers `-32001 Unable to complete request` for a historical `eth_feeHistory` at block 20,000,000, and the caller cannot tell 'this node cannot serve that block' from 'this call is wrong'. Deliver the evidence that these methods answer that question on real nodes, plus a documented, tested way to decide before spending the round trip.
 
@@ -4916,7 +4917,7 @@ Both methods are recent and support is uneven. Verify against more than one endp
 (2026-09-29 review) `eth_capabilities` is not an EIP. It is a geth-originated method (https://github.com/ethereum/go-ethereum/issues/33828), so expect other clients and hosted providers to refuse it, and treat that refusal as a result to pin. Its report is per resource (state, blocks, transactions/receipts, logs), and the pre-flight must read the resource the query needs, never one global oldestBlock. It has a known divergence: https://github.com/ethereum/go-ethereum/issues/35781 reports that receipts.oldestBlock ignores the transaction-index tail, while eth_getTransactionReceipt depends on it. A receipt-by-hash pre-flight built naively on that field says 'servable' for receipts the node cannot find. Pin it.
 """
 created_at = "2026-08-25"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 3093
@@ -4928,18 +4929,18 @@ target_repo = "onchain"
 scores = {d = 3, b = 6, u = 5}
 acceptance_criteria = ["A live call against the archive node returns an access list for a call touching known storage, and a test asserts the specific addresses and storage keys", "The returned list is passed unmodified into Onchain.Signer.build_transaction/3 as :access_list in a test, producing a valid signed transaction", "A test compares eth_estimateGas for the same call with and without the access list and records both numbers; no saving is asserted, because an access list can raise gas (EIP-2930 charges 2400 per address and 1900 per storage key, while EIP-2929 already pre-warms tx.origin, tx.to and the precompiles)", "The access-list-plus-execution-error case is pinned against a live reverting call and its documented return shape asserted", "What a second, non-archive endpoint does with the method is recorded, as a real result or its real refusal, never a skip", "The moduledoc documents the method, the partial-failure shape and the build_transaction handoff", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["eth_getBlockAccessList — the EIP-7928 block-level read, owned by task 85; do not conflate the two methods", "Automatically computing an access list inside build_transaction or send_transaction — the caller decides whether the extra round trip is worth it", "Adding EIP-2930 type-1 transaction support; the access list here rides on the existing EIP-1559 V2 transaction"]
-touches = ["packages/onchain/lib/cartouche/rpc.ex", "packages/onchain/lib/onchain/rpc.ex", "packages/onchain/lib/onchain/signer.ex", "packages/onchain/test/"]
-files_to_modify = ["packages/onchain/lib/cartouche/rpc.ex", "packages/onchain/lib/onchain/rpc.ex", "packages/onchain/lib/onchain/signer.ex"]
+touches = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/lib/onchain/signer.ex", "packages/onchain/test/"]
+files_to_modify = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/lib/onchain/signer.ex"]
 assignee = "grok"
 model = "grok-4.7"
-body = """`Cartouche.RPC.create_access_list/2` already exists in the merged core (packages/onchain/lib/cartouche/rpc.ex:808). It wraps `eth_createAccessList` and returns `%{access_list: V_2930.access_list(), gas_used: ..., error: optional}` (the `access_list_result` type, rpc.ex:284). `Onchain.Signer.build_transaction/3` already accepts an `:access_list` option (lib/onchain/signer.ex, passed into V2.new). After 9035/9036 the RPC method is on Onchain.RPC by construction. The gap is that nobody has proved the round trip works.
+body = """`Onchain.RPC.create_access_list/2` (`packages/onchain/lib/onchain/rpc.ex:1303`) wraps `eth_createAccessList` and returns `%{access_list: V_2930.access_list(), gas_used: ..., error: optional}`. `Onchain.Signer.build_transaction/3` (`packages/onchain/lib/onchain/signer.ex`) already accepts an `:access_list` option (passed into `V2.new`). Live archive-node calls for WETH9 storage and a reverting `withdraw` are already pinned in `packages/onchain/test/rpc_integration_test.exs:430-452`; what remains is proving the end-to-end round trip into `Signer.build_transaction/3`, the gas comparison with vs. without access list, and second-endpoint behaviour.
 
 Make the connection real. The returned list must be usable directly as `build_transaction`'s `:access_list`. If it is not, that mismatch is the finding, and the task reconciles the shapes rather than adding a conversion helper. `eth_createAccessList` can return an access list and an execution error at once. Decide and document what a caller gets, and pin it against a live reverting call.
 
 Support varies by provider. Verify against the archive node and record what a second endpoint does. An unsupported method surfaces through the typed refusal classification, not a second convention.
 """
 created_at = "2026-08-25"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 # ---------------------------------------------------------------------------
 # onchain_aave — ids 4000xx
@@ -4974,7 +4975,7 @@ Fork evidence cannot live in packages/onchain. onchain_evm depends on onchain (p
 Dispatch trigger: money-path calldata construction requiring live fork evidence.
 """
 created_at = "2026-08-28"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 3095
@@ -5005,7 +5006,7 @@ AUTHORITY: EIP-7702 and live network behaviour; cartouche's vector fixtures are 
 Dispatch trigger: money-path transaction surface requiring live testnet evidence.
 """
 created_at = "2026-08-28"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 3096
@@ -5032,7 +5033,7 @@ AUTHORITY: the pinned delegate's own repository, audits and deployed bytecode; E
 Dispatch trigger: authority-granting surface requiring live testnet evidence and bytecode verification.
 """
 created_at = "2026-08-28"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 3097
@@ -5747,7 +5748,7 @@ DECODE HAZARD: the `Emode[]` wrapper carries `uint8 id` plus the nested struct; 
 AUTHORITY: the deployed mainnet Pool and UiPoolDataProvider at pinned blocks, aave-address-book safe.csv for addresses, aave-v3-origin for struct and function definitions.
 """
 created_at = "2026-08-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [4071]
 
 [[task]]
@@ -5813,7 +5814,7 @@ AUTHORITY: signatures from the deployed mainnet Pool (0x87870Bca3F3fD6335C3F4ce8
 (2026-09-29 review) v3.7 deprecated legacy isolation mode (DataTypes.sol bits 61 and 212-251) in favour of per-eMode-category `isolated` and `ltvzeroBitmap` (DataTypes.sol:141-151), so collateral toggling must be tested against ltv0 rules, not debt ceilings. Build both writes through the calldata builders task 4071 introduces.
 """
 created_at = "2026-08-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [4071]
 
 [[task]]
@@ -5843,7 +5844,7 @@ Add the direct aToken and normalized income/debt index reads needed by consumers
 AUTHORITY: the deployed Ethereum Pool at 0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2 and Aave-owned IPool/DataTypes source. Live pinned-block results establish deployed layout and balance semantics; existing UiPoolDataProvider decoding is reference material only.
 """
 created_at = "2026-08-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 4062
@@ -5886,14 +5887,14 @@ title = "Decode deployed Aave V3 Pool events from logs with topic-filter fetch"
 status = "pending"
 target_repo = "onchain_aave"
 module = "Onchain.Aave.Events"
-acceptance_criteria = ["An events module decodes the deployed v3.7 Pool's protocol events — at minimum Supply, Withdraw, Borrow, Repay, LiquidationCall, FlashLoan, ReserveDataUpdated and UserEModeSet — from raw log maps into named-field maps, with signatures and indexed layouts taken from aave-v3-origin IPool, not a third-party client", "A pinned-block integration test fetches real mainnet Pool logs via Onchain.RPC.eth_get_logs against the archive node and decodes them, asserting known field values of at least one historical Supply and one LiquidationCall log; missing RPC env vars flunk with exact export instructions", "Topic-filter construction produces eth_getLogs topics for an event with optional indexed-argument filters, and the integration test round-trips one filter: build it, fetch live, and every returned log decodes as that event", "Indexed reference-type parameters surface as their topic hash and the behaviour is documented", "Unit tests pin decoding against log fixtures recorded from the live observations", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "`Onchain.Log.encode_event_topics/2` exists in packages/onchain as a one-line delegation to the core ABI `encode_event_topics/2`, Descripex-annotated and unit-tested, and nothing under packages/onchain_aave/lib references a bare `ABI.` module"]
+acceptance_criteria = ["An events module decodes the deployed v3.7 Pool's protocol events — at minimum Supply, Withdraw, Borrow, Repay, LiquidationCall, FlashLoan, ReserveDataUpdated and UserEModeSet — from raw log maps into named-field maps, with signatures and indexed layouts taken from aave-v3-origin IPool, not a third-party client", "A pinned-block integration test fetches real mainnet Pool logs via Onchain.RPC.eth_get_logs against the archive node and decodes them, asserting known field values of at least one historical Supply and one LiquidationCall log; missing RPC env vars flunk with exact export instructions", "Topic-filter construction produces eth_getLogs topics for an event with optional indexed-argument filters using Onchain.ABI.encode_event_topics/2, and the integration test round-trips one filter: build it, fetch live, and every returned log decodes as that event", "Indexed reference-type parameters surface as their topic hash and the behaviour is documented", "Unit tests pin decoding against log fixtures recorded from the live observations", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "Event decoding and topic-filter construction call `Onchain.ABI.decode_event/4` and `Onchain.ABI.encode_event_topics/2` directly (matching `Onchain.Transfer`), and nothing under packages/onchain_aave/lib references a bare `ABI.` or deleted `Onchain.Log` module"]
 out_of_scope = ["Aave V4 Hub/Spoke event decoding", "Streaming/subscription (eth_subscribe) support and any indexer or backfill machinery", "aToken/debt-token ERC-20 Transfer logs — Onchain.Transfer already owns token transfer decoding"]
-touches = ["packages/onchain_aave/lib/onchain/aave/events.ex", "packages/onchain_aave/test/onchain/aave/events_test.exs", "packages/onchain_aave/test/onchain/aave/events_integration_test.exs", "packages/onchain_aave/CLAUDE.md", "packages/onchain_aave/CHANGELOG.md", "packages/onchain/lib/onchain/log.ex", "packages/onchain/test/onchain/log_test.exs", "packages/onchain/CHANGELOG.md"]
+touches = ["packages/onchain_aave/lib/onchain/aave/events.ex", "packages/onchain_aave/test/onchain/aave/events_test.exs", "packages/onchain_aave/test/onchain/aave/events_integration_test.exs", "packages/onchain_aave/CLAUDE.md", "packages/onchain_aave/CHANGELOG.md"]
 assignee = "codex"
 model = "gpt-6-astra"
 body = """onchain_aave has no event surface: nothing reads or decodes the logs the protocol emits, so a consumer can execute a supply or borrow through this library but cannot observe its effect — or anyone else's activity — from the chain. Add log decoding for the deployed V3 Pool's event set plus topic-filter construction for eth_getLogs. No consumer has asked for this yet.
 
-The in-family precedent is Onchain.Transfer: it fetches with Onchain.RPC.eth_get_logs and decodes per-event with Onchain.Log.decode_event/2 against signature strings with indexed markers. Topic filters with indexed-argument values come from the core ABI layer's `encode_event_topics/2` (packages/onchain/lib/abi.ex:966). (2026-09-29 review) This task no longer waits for 9036: onchain_aave already calls only the stable facades `Onchain.Log.decode_event/3` and `Onchain.Log.event_topic/1` (packages/onchain/lib/onchain/log.ex:77,132). Add the one missing facade — a one-line `Onchain.Log.encode_event_topics/2` delegating to the core ABI function, with a Descripex api() block and a unit test — and call only Onchain.* names from onchain_aave; 9036 then renames the delegate target mechanically.
+The in-family precedent is `Onchain.Transfer` (`packages/onchain/lib/onchain/transfer.ex`): it fetches with `Onchain.RPC.eth_get_logs` and decodes per-event with `Onchain.ABI.decode_event/4` against signature strings with indexed markers. Topic filters with indexed-argument values come directly from `Onchain.ABI.encode_event_topics/2` (`packages/onchain/lib/onchain/abi.ex`). (`Onchain.Log` was removed in task 9039; call `Onchain.ABI.*` directly.)
 
 The deployed Ethereum Core Pool runs Aave v3.7 (live since 2026-05-29, https://aave.com/docs/resources/changelog). Current aave-v3-origin IPool declares: Supply, Withdraw, Borrow, Repay, UserEModeSet, ReserveUsedAsCollateralEnabled/Disabled, FlashLoan, LiquidationCall, ReserveDataUpdated, DeficitCovered, MintedToTreasury, DeficitCreated, PositionManagerApproved/Revoked. Isolation-mode debt events from earlier versions are gone. Take the event set from that source, not from a pre-3.7 ABI.
 
@@ -5902,7 +5903,7 @@ AUTHORITY: the deployed Ethereum Pool at 0x87870Bca3F3fD6335C3F4ce8392D69350B4fA
 Dispatch trigger: public API addition with live external-system evidence against the archive node.
 """
 created_at = "2026-08-25"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [task.scores]
 d = 5
@@ -5932,7 +5933,7 @@ AUTHORITY: the deployed contracts — pinned-fork failing writes provide the liv
 Dispatch trigger: money-path error surface with live external-system evidence.
 """
 created_at = "2026-08-25"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 4065
@@ -5945,17 +5946,17 @@ scores = { d = 3, b = 6, u = 5 }
 depends_on = [9031]
 acceptance_criteria = ["The uniform-strict vs opt-in decision is made and recorded in the affected moduledocs, and the chosen behaviour is implemented across the library's response decode paths", "A hand-built non-canonical response (trailing bytes, dirty padding) surfaces as a tagged decode error from a representative read function, asserted by unit test", "Live pinned-block integration reads across the V3 and V4 surfaces stay green under strict decoding, confirming deployed responses are canonical — or the finding that they are not is recorded and the approach revised", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Changing onchain core's decode surface — onchain task 88 owns that", "Event and revert decoding — their own tasks"]
-touches = ["packages/onchain_aave/lib/onchain/aave/pool.ex", "packages/onchain_aave/lib/onchain/aave/oracle.ex", "packages/onchain_aave/lib/onchain/aave/ui_pool_data_provider.ex", "packages/onchain_aave/lib/onchain/aave/debt_token.ex", "packages/onchain_aave/CHANGELOG.md"]
+touches = ["packages/onchain_aave/lib/onchain/aave/pool.ex", "packages/onchain_aave/lib/onchain/aave/oracle.ex", "packages/onchain_aave/lib/onchain/aave/ui_pool_data_provider.ex", "packages/onchain_aave/lib/onchain/aave/debt_token.ex", "packages/onchain_aave/lib/onchain/aave/v4/", "packages/onchain_aave/CHANGELOG.md"]
 assignee = "codex"
 model = "gpt-6-astra"
 body = """Every byte this package decodes comes from an RPC endpoint the consumer configured but does not control, and responses from deployed Aave contracts are canonical ABI — a payload that fails strict decoding is corrupt or hostile, yet today it decodes permissively and silently.
 
-Onchain core exposes strict decoding: `Onchain.ABI.decode_response/3` and `Onchain.Contract.call` accept `strict: true`, returning `{:error, {:decode_error, {:strict_violation, detail}}}` (task 3088). Its current implementation lives in the hand-written ABI decoder that task 9031 replaces with alloy-dyn-abi. Adopt strict decoding here after 9031, so this library turns it on once, against the implementation that will ship. (2026-09-29 review) 9036 is not a prerequisite: the `strict:` option is already public on the `Onchain.ABI` facade (packages/onchain/lib/onchain/abi.ex:24-35,141), whose name 9036 keeps.
+Onchain core exposes strict decoding on the alloy-backed `Onchain.ABI` facade (`packages/onchain/lib/onchain/abi.ex`): `Onchain.ABI.decode_response/3` and `Onchain.Contract.call` accept `strict: true`, returning `{:error, {:decode_error, {:strict_violation, detail}}}`. Adopt strict decoding across the V3 and V4 response decode paths.
 
 Verify the canonicality premise against live pinned-block reads across the V3 and V4 surfaces before committing to uniform strict; record the outcome either way.
 """
 created_at = "2026-08-25"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 4066
@@ -5966,7 +5967,7 @@ milestone = "onchain_aave_v0_7"
 status = "pending"
 title = "Execute the V4 Tokenization Spoke: ERC-4626 writes and the share token's ERC-20 surface"
 scores = {d = 5, b = 7, u = 8}
-acceptance_criteria = ["The deployed Tokenization Spoke is confirmed against aave-v4 source (ERC20Upgradeable base, no transfer restriction, EIP-2612 permit) and the moduledoc records the confirmation with the pinned block, or records the observed deviation", "deposit, mint, withdraw and redeem execute against a pinned-block mainnet fork and move both share balance and underlying balance in the direction and magnitude the matching preview_* read predicted, within the documented rounding direction", "A share transfer between two accounts is exercised on the fork and both balances reflect it", "Each new write is pinned by an encoded-calldata unit test asserting the 4-byte selector and argument encoding, matching the existing V4 position-manager test pattern", "Share-token reads and approve/transfer route through Onchain.ERC20 rather than module-local reimplementations", "Missing RPC or fork prerequisites flunk with the exact export commands, never skip", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "The deposit and mint fork scenarios first approve the underlying asset to the Tokenization Spoke through Onchain.ERC20 and show the write fails without that approval; the withdraw and redeem scenarios include one call where caller ≠ owner, spending and asserting the share allowance, and one where the allowance is insufficient, pinning the deployed revert"]
+acceptance_criteria = ["The deployed Tokenization Spoke is confirmed against aave-v4 source (ERC20Upgradeable base, no transfer restriction, EIP-2612 permit) and the moduledoc records the confirmation with the pinned block, or records the observed deviation", "deposit, mint, withdraw and redeem expose calldata builders alongside send wrappers following task 4071's convention, execute against a pinned-block mainnet fork, and move both share balance and underlying balance in the direction and magnitude the matching preview_* read predicted, within the documented rounding direction", "A share transfer between two accounts is exercised on the fork and both balances reflect it", "Each new write is pinned by an encoded-calldata unit test asserting the 4-byte selector and argument encoding, matching the existing V4 position-manager test pattern", "Share-token reads and approve/transfer route through Onchain.ERC20 rather than module-local reimplementations", "Missing RPC or fork prerequisites flunk with the exact export commands, never skip", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "The deposit and mint fork scenarios first approve the underlying asset to the Tokenization Spoke through Onchain.ERC20 and show the write fails without that approval; the withdraw and redeem scenarios include one call where caller ≠ owner, spending and asserting the share allowance, and one where the allowance is insufficient, pinning the deployed revert"]
 out_of_scope = ["Hub-level writes and the Hub/Spoke configurators", "The signed-intent *WithSig writes and depositWithPermit — record their requirements only", "Off-chain APY or share-price timeseries derivation"]
 touches = ["packages/onchain_aave/lib/onchain/aave/v4/tokenization_spoke.ex", "packages/onchain_aave/test/onchain/aave/v4/tokenization_spoke_test.exs", "packages/onchain_aave/test/onchain/aave/v4/tokenization_spoke_write_integration_test.exs", "packages/onchain_aave/CHANGELOG.md"]
 assignee = "codex"
@@ -5983,7 +5984,8 @@ AUTHORITY: the deployed Ethereum Tokenization Spokes registered in Onchain.Aave.
 Dispatch trigger: money-path write surface requiring live external-system evidence.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
+depends_on = [4071]
 
 [[task]]
 id = 4067
@@ -6033,11 +6035,11 @@ out_of_scope = ["V3 Pool events — task 63 owns them", "Streaming via eth_subsc
 touches = ["packages/onchain_aave/lib/onchain/aave/events.ex", "packages/onchain_aave/lib/onchain/aave/v4/events.ex", "packages/onchain_aave/test/onchain/aave/v4/events_test.exs", "packages/onchain_aave/test/onchain/aave/v4/events_integration_test.exs", "packages/onchain_aave/CHANGELOG.md"]
 assignee = "grok"
 model = "grok-4.7"
-body = """Nothing in this library can observe what V4 did. The wrappers can read current Hub and Spoke state and execute writes, but there is no way to see a supply, a borrow, a liquidation, a credit-line draw or a share mint after the fact — and V4 makes that gap worse than it was in V3, because state that used to be one Pool's is now spread across three Hubs and their Spokes, with credit lines moving liquidity between them. Point-in-time reads cannot reconstruct that movement; only the logs can.
+body = """Nothing in this library can observe what V4 did. The wrappers can read current Hub and Spoke state and execute writes, but there is no way to see a supply, a borrow, a liquidation, a credit-line draw or a share mint after the fact — and V4 makes that gap worse than it was in V3, because state that used to be one Pool's is now spread across multiple Hubs (four on Ethereum plus Avalanche Core) and their Spokes, with credit lines moving liquidity between them. Point-in-time reads cannot reconstruct that movement; only the logs can.
 
-Task 63 builds the event surface for the deployed V3 Pool and explicitly excludes V4. This task extends that work to V4 and should reuse its module, its signature-string conventions and its topic-filter construction rather than starting a second implementation. It depends on 63 landing first.
+Task 4063 builds the event surface for the deployed V3 Pool and explicitly excludes V4. This task extends that work to V4 and should reuse its module, its signature-string conventions and its `Onchain.ABI`-backed topic-filter construction rather than starting a second implementation. It depends on 4063 landing first.
 
-Two things are V4-specific and worth attention. Hub liquidity events have no V3 analog — Add/Remove/Draw/Restore (aave-v4 src/hub/interfaces/IHubBase.sol:23-85) are the only externally visible record of a Spoke supplying to, drawing on or restoring Hub liquidity, which is the flow that makes the Hub-and-Spoke design observable at all. (2026-09-29 review) The 9036 dependency is dropped with 4063's; this task inherits the Onchain.Log facade 4063 adds. And Spoke events carry Spoke-local reserveId rather than an asset address, so a decoded event is not self-describing: resolving an id back to its underlying is part of making the output usable.
+Two things are V4-specific and worth attention. Hub liquidity events have no V3 analog — Add/Remove/Draw/Restore (aave-v4 src/hub/interfaces/IHubBase.sol:23-85) are the only externally visible record of a Spoke supplying to, drawing on or restoring Hub liquidity, which is the flow that makes the Hub-and-Spoke design observable at all. And Spoke events carry Spoke-local reserveId rather than an asset address, so a decoded event is not self-describing: resolving an id back to its underlying is part of making the output usable.
 
 AUTHORITY: the deployed Ethereum V4 contracts registered in Onchain.Aave.Contracts and Aave-owned aave-v4 IHub / ISpoke / ITokenizationSpoke event definitions. Establish each signature and indexed layout from that source and prove decoding against real mainnet logs at pinned blocks before deriving any fixture; explorers and third-party ABIs are reference material only.
 
@@ -6046,7 +6048,7 @@ AUTHORITY: the deployed Ethereum V4 contracts registered in Onchain.Aave.Contrac
 Dispatch trigger: public API addition with live external-system evidence against the archive node.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [task.scores]
 d = 5
@@ -6103,33 +6105,27 @@ status = "pending"
 title = "Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book"
 depends_on = [4069]
 acceptance_criteria = ["Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied", "For each new instance — AaveV4EtherFiOptimismWhitelabel (Optimism), AaveV4Base, AaveV4Arc, and AaveV4EthereumSentoraCurated (Ethereum) — the Hubs, Spokes, Spoke oracles, Position Managers and Tokenization Spokes that actually exist resolve through this library's public API under its network/instance key", "Each new instance's Hub atoms are distinct from the Ethereum/Avalanche Hub atoms and from each other, and looking each up after registration does not return an unknown_hub error", "A pinned-block integration read against one Hub per new instance (Optimism Cash Hub, Base, Arc, Ethereum Sentora) returns {:ok, _} for at least one Hub view (member Spokes or asset count); missing RPC env vars flunk with the exact export commands, never skip", "V4_DEPLOYMENTS.md records all four deployments with the safe.csv commit (and AIP/explorer cross-check where relevant); it no longer lists any of them as unregistered", "The Ethereum Core Hub EtherFi Spoke (weETH e-Mode) and canonical AaveV4Ethereum addresses remain distinct lookups — registering Cash or Sentora does not alias or overwrite them", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "Every AaveV4EtherFiOptimismWhitelabel, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated safe.csv row the registry's V4 key vocabulary covers resolves through the public API to the safe.csv address, and those rows join the committed offline snapshot the registry test asserts (test/fixtures/v4_safe.csv or its successor) with the pinned commit recorded"]
-out_of_scope = ["Writes through the Cash borrow-whitelist (Cash-user only)", "GHO GSM on Optimism and the EtherFi card product", "Aerodrome, and any V4 deployment beyond Optimism (Cash), Base, Arc and Ethereum Sentora", "Re-syncing existing AaveV4Ethereum / AaveV4Avalanche entries — separate resync task"]
-files_to_modify = ["packages/onchain_aave/lib/onchain/aave/contracts.ex", "packages/onchain_aave/lib/onchain/aave/v4/hub.ex", "packages/onchain_aave/test/onchain/aave/contracts_test.exs", "packages/onchain_aave/test/onchain/aave/v4/hub_test.exs", "packages/onchain_aave/V4_DEPLOYMENTS.md", "packages/onchain_aave/CHANGELOG.md"]
+out_of_scope = ["Writes through the Cash borrow-whitelist (Cash-user only)", "GHO GSM on Optimism and the EtherFi card product", "Aerodrome, and any V4 deployment beyond Optimism (Cash), Base, Arc and Ethereum Sentora"]
+files_to_modify = ["packages/onchain_aave/lib/onchain/aave/contracts.ex", "packages/onchain_aave/lib/onchain/aave/v4/hub.ex", "packages/onchain_aave/test/onchain/aave/contracts_test.exs", "packages/onchain_aave/test/onchain/aave/v4/hub_test.exs", "packages/onchain_aave/test/fixtures/v4_safe.csv", "packages/onchain_aave/test/onchain/aave/v4/registry_test.exs", "packages/onchain_aave/V4_DEPLOYMENTS.md", "packages/onchain_aave/CHANGELOG.md"]
 touches = ["packages/onchain_aave/lib/onchain/aave/contracts.ex", "packages/onchain_aave/lib/onchain/aave/v4/hub.ex", "packages/onchain_aave/test/onchain/aave/contracts_test.exs", "packages/onchain_aave/test/onchain/aave/v4/hub_test.exs", "packages/onchain_aave/V4_DEPLOYMENTS.md", "packages/onchain_aave/CHANGELOG.md", "packages/onchain_aave/test/fixtures/v4_safe.csv", "packages/onchain_aave/test/onchain/aave/v4/registry_test.exs"]
 assignee = "codex"
 module = "Onchain.Aave.Contracts"
 model = "gpt-6-astra"
-body = """(2026-12-20 sdk-delta-watch) Verified against aave-dao/aave-address-book safe.csv@c4a14fad (v5.3.2):
-- `AaveV4EtherFiOptimismWhitelabel` (chainId 10) is NOW present in `safe.csv` with 105 rows (`CASH_HUB`, `CASH_SPOKE`, `LEND_GATEWAY`, etc.), so `safe.csv` is now the primary authority for Optimism Cash alongside live `eth_call` proof.
-- `AaveV4Base` grew to 77 rows and `AaveV4Arc` to 58 rows at `c4a14fad`.
-- A fourth unserved namespace appeared: `AaveV4EthereumSentoraCurated` (chainId 1, 67 rows: `SENTORA_HUB`, `RLUSD_YIELD_SPOKE`, `OUSD_YIELD_SPOKE`, `BLUECHIP_SPOKE`, separate `ACCESS_MANAGER` & Position Managers). Because Ethereum already has canonical `AaveV4Ethereum` under `:ethereum`, key this curated instance distinctly (e.g. `:ethereum_sentora`) so it never aliases or overwrites canonical `:ethereum` lookups.
+body = """Register the four Aave V4 namespaces present in `aave-dao/aave-address-book` `safe.csv` that `Onchain.Aave.Contracts` does not yet serve (`AaveV4Ethereum` and `AaveV4Avalanche` were re-synced in task 9059 / commit `500345a`):
 
-(2026-09-29 review) Widened to every V4 deployment the registry cannot name, because all three are the same registry shape (Hub, Spokes, Spoke oracles, Position Managers, Tokenization Spokes keyed by network in the @v4_addresses map, lib/onchain/aave/contracts.ex): aave-address-book safe.csv now carries AaveV4Base (48 rows, chainId 8453) and AaveV4Arc (50 rows, chainId 5042; e.g. HUBS CORE_HUB, SPOKES MAIN_SPOKE / FOREX_SPOKE, TOKENIZATION_SPOKES CORE_USDC / CORE_EURC), and safe.csv is the authority for those two. ether.fi Cash on Optimism stays observation-sourced as below, because safe.csv has no AaveV4Optimism namespace (0 rows, re-checked 2026-09-29).
+- `AaveV4EtherFiOptimismWhitelabel` (chainId 10, 105 rows: `CASH_HUB`, `CASH_SPOKE`, `LEND_GATEWAY`, etc. — DAO-licensed, EtherFi-operated whitelabel on OP Mainnet, distinct from Ethereum Core Hub's `v4_etherfi_spoke`)
+- `AaveV4Base` (chainId 8453, 77 rows)
+- `AaveV4Arc` (chainId 5042, 58 rows)
+- `AaveV4EthereumSentoraCurated` (chainId 1, 67 rows: `SENTORA_HUB`, `RLUSD_YIELD_SPOKE`, `OUSD_YIELD_SPOKE`, `BLUECHIP_SPOKE`, separate `ACCESS_MANAGER` & Position Managers)
 
-Open decision for Optimism (default unless observation contradicts it): key this instance as network: :optimism. V3 already uses :optimism for the V3 pool; V4 lives in a separate map so that does not collide. Switch to a named instance key (e.g. :etherfi_cash) only if a second V4 deployment on Optimism is already listed in the address book or an AIP — one V4 per chain is the default.
+All four share the same registry shape in `@v4_addresses` (`packages/onchain_aave/lib/onchain/aave/contracts.ex`); task 4069 already opened `@type hub :: atom()` in `v4/hub.ex`. Key `AaveV4EthereumSentoraCurated` distinctly (e.g. `:ethereum_sentora`) so it never aliases or overwrites canonical `:ethereum` lookups. Default Optimism key is `:optimism` unless a second Optimism V4 namespace exists in `safe.csv`.
 
-ether.fi Cash is a live Aave V4 market that this library cannot name. It is not a Spoke on Ethereum Core Hub (that is v4_etherfi_spoke, weETH→WETH e-Mode, already registered). It is a DAO-licensed, EtherFi-operated whitelabel on OP Mainnet: one Liquidity Hub (Cash Hub), one Spoke at launch (Cash Spoke), borrow-whitelisted to Cash cardholders, isolated from every other Aave market. It went live in August 2026 (https://optimism.io/blog/etherfi-upgrades-to-aave-v4-on-op-mainnet). No consumer has asked for it yet; it tests whether the open Hub model carries a non-DAO deployment.
+AUTHORITY: `aave-dao/aave-address-book` `safe.csv` (verified at `02e5677f`, `v5.3.2`) plus live pinned-block `eth_call` proof against one Hub per registered instance.
 
-There is no AaveV4Optimism namespace in aave-dao/aave-address-book safe.csv (verified 2026-08-26), so the address book is not the authority here. Task 4069 opened the Hub type (`@type hub :: atom()` in lib/onchain/aave/v4/hub.ex), so registering this instance is additive registry data plus live evidence.
-
-Do not invent addresses. Observe them from the executed AIP, the Optimism explorer, EtherFi's own aave-v4 fork (github.com/etherfi-protocol/aave-v4), and a live eth_call that proves each contract is what it claims, then register what was seen.
-
-AUTHORITY: the deployed Optimism instance itself (eth_call at a pinned block) plus the Aave governance ARFC that authorized it (https://governance.aave.com/t/arfc-deploy-a-dedicated-aave-v4-whitelabel-instance-fully-managed-by-etherfi-on-op-mainnet-to-power-ether-fi-cash/25314).
-
-Dispatch trigger: the library's stated V4 coverage disagrees with a live deployed market, and the fix needs live evidence from a source that is not the DAO address book.
+Dispatch trigger: public registry coverage expansion requiring live external-system evidence across four networks/instances.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 # ---------------------------------------------------------------------------
 # onchain_aerodrome — ids 5000xx
@@ -6166,7 +6162,7 @@ Dispatch trigger: money-path write-surface reshape requiring fork evidence.
 Update 2026-09-23: aave_sim did not wait — lib/aave_sim/execution.ex carries hand-rolled calldata-only approve/borrow/supply builders, and its Safe and DeleGator batches compose exactly those (aave_sim tasks 118, 146, 147 done). The consumer therefore exists as concrete code to replace, not as a milestone to unblock: the builders here must expose supply/borrow/repay/withdraw with asset, amount, on-behalf-of and referral semantics aave_sim can adopt one-for-one. This is also the only rail prerequisite that survived the rail decision — 3097/3098 and 4072/4073 are superseded, 3095/3096 are adapter work.
 """
 created_at = "2026-08-28"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 4072
@@ -6580,7 +6576,7 @@ AUTHORITY: priv/abis/rewards_sugar.json and priv/abis/ve_sugar.json. The deploye
 Established from the Sugar source (velodrome-finance/sugar contracts/RewardsSugar.vy, _epochLatestByAddress): epochsLatest computes epoch_start_ts = block.timestamp // WEEK * WEEK, so it returns the CURRENT, in-progress epoch. Its emissions, bribes and fees are partial-week figures; a completed epoch is only reachable through epochsByAddress. The analytics lane depends on that distinction, so it belongs in the @doc.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5010
@@ -6606,7 +6602,7 @@ The one piece of real work beyond mechanical wiring is the cross-binding consist
 AUTHORITY: priv/abis/relay_sugar.json and priv/abis/token_sugar.json, and the task-5004 fixtures captured from both.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5011
@@ -6637,7 +6633,7 @@ AUTHORITY: priv/abis/pool_factory.json, priv/abis/cl_factory.json and priv/abis/
 Fee units are established facts, not open questions (aerodrome-finance/contracts): v2 fees are basis points over 10_000 — Pool.sol applies getFee(pool, stable) / 10000, PoolFactory ships stableFee = 5 (0.05%), volatileFee = 30 (0.3%), MAX_FEE = 300 — and customFee(pool) returns the raw stored value, where ZERO_FEE_INDICATOR = 420 means a zero fee, not 4.2% (PoolFactory.getFee maps it to 0). Slipstream fees (getSwapFee, getUnstakedFee, tickSpacingToFee, defaultUnstakedFee) are pips over 1_000_000.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5012
@@ -6667,7 +6663,7 @@ Units matter more than usual here. epochVoteEnd and epochVoteStart are timestamp
 AUTHORITY: priv/abis/voter.json, captured from the deployed Voter at 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5. Verified live on 2026-08-26: length() returned 1877, and both ve_sugar.voter() and relay_sugar.voter() return this same address.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5013
@@ -6701,7 +6697,7 @@ AUTHORITY: the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D4
 Dependency note 2026-09-23: the former dependency on 5011 (Bindings.Factories) was removed. The golden generator calls getSqrtRatioAtTick and getTickAtSqrtRatio directly through Onchain.Contract.call with priv/abis/slipstream_helper.json; the typed SlipstreamHelper bindings from 5011 are a convenience, not a prerequisite, and the math lane (5013 → 5014 → 5016) must not queue behind the bindings lane.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5014
@@ -6731,7 +6727,7 @@ OPEN DECISIONS to settle and document: (a) whether liquidity_for_amounts returns
 AUTHORITY: the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a. getAmountsForLiquidity, getLiquidityForAmounts and both getAmount0Delta and getAmount1Delta overloads are pure and reachable by plain eth_call. Its answers are the specification.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5015
@@ -6763,7 +6759,7 @@ ESTABLISHED FACTS, from source — record them in Contracts.constants() with a p
 AUTHORITY: a deployed Aerodrome v2 pool created by PoolFactory 0x420DD381b31aEf6683db6B902084cB0FFECe40Da. Pick one stable and one volatile pool, pin a block, and grade amount_out/6 against the pool's own getAmountOut(uint256,address). The deployed pool's answer is the specification; a Solidly reference implementation on GitHub is not.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5016
@@ -6794,7 +6790,7 @@ OPEN DECISION to settle and name in the moduledoc: whether prices are canonicall
 AUTHORITY: transitively, the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a and a deployed Aerodrome v2 pool. This module has no on-chain counterpart of its own, so its correctness is anchored to Math.Tick, graded against that helper, plus Math.Stable, graded against a real pool. Do not introduce an independent price constant; derive everything from those two.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5017
@@ -6825,7 +6821,7 @@ OPEN DECISIONS to settle and record: (a) the default liquidity floor — sanity-
 AUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1 defines the Lp struct this module consumes; the named fields in priv/abis/lp_sugar.json are the contract, and Lp.type is the discriminator. Fixtures must be real captured pages from that contract at a pinned block, not hand-written structs.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5018
@@ -6855,7 +6851,7 @@ OPEN DECISION to settle and record: which feeds ship — an ETH and a USDC feed 
 AUTHORITY: the deployed AggregatorV3 feeds and the sequencer uptime feed on Base. Each feed grades its own address through description(), decimals() and a live latestRoundData(). Cross-check against Chainlink's published Base feed list; an explorer label alone is never sufficient, per this repo's address-verification rule.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5019
@@ -6889,7 +6885,7 @@ This task edits contracts.ex only if a constant 5015 recorded is missing; coordi
 AUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1 for Lp field semantics (its Vyper source is the definition), the deployed CLFactory at 0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A and PoolFactory at 0x420DD381b31aEf6683db6B902084cB0FFECe40Da for fee values at a pinned block.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5020
@@ -6921,7 +6917,7 @@ The committed nonempty positions fixture holds about one position, so capturing 
 AUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1, whose positions() amounts grade our principal, and the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a. Where our math disagrees with either, our math is wrong.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5021
@@ -6960,7 +6956,7 @@ Dead gauges return an unavailable tuple, not zero. Zero averages, charts and ran
 AUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1 and RewardsSugar at 0x1b121EfDaF4ABb8785a315C51D29BCE0552A7678 (their Vyper sources define the fields), RewardsSugar.WEEK() = 604800, and the deployed Voter at 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5 for gauge liveness. The aerodrome.finance displayed APR is NOT an authority — it uses a different denominator.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5022
@@ -7019,7 +7015,7 @@ Tokens ride along with pools rather than getting their own dispatch: they share 
 AUTHORITY: Bindings.LpSugar and Bindings.TokenSugar from tasks 5008 and 5010 are the sole data sources. This task adds no new RPC knowledge, only ergonomics — if you find yourself constructing an eth_call here, it belongs in the binding.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5024
@@ -7045,7 +7041,7 @@ The one substantive obligation is naming discipline in Sugar.Rewards. RewardsSug
 AUTHORITY: the bindings from tasks 5008, 5009 and 5010, and through them the deployed LpSugar, VeSugar, RewardsSugar and RelaySugar contracts. This layer adds ergonomics, never RPC knowledge.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5025
@@ -7076,7 +7072,7 @@ Every downstream write task inherits these addresses. A wrong one does not fail 
 AUTHORITY: the deployed Router, NFPM and Gauge contracts on Base, confirmed by non-null Sourcify match fields and by at least one live eth_call per contract that only the real contract could answer correctly. Not a BaseScan label.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5026
@@ -7149,7 +7145,7 @@ Writes return calldata. Signing is opt-in and requires an explicit signer; no mo
 AUTHORITY: the deployed Voter at 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5, verified 2026-08-26. Its ownership-check revert on vote grades this task (reset's is already proven by the task 5026 harness), and Foundry's cast grades the calldata shape.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5028
@@ -7179,7 +7175,7 @@ This module does not compute expected amounts or a fair slippage minimum. It tak
 AUTHORITY: the deployed Router at the address task 5025 verifies — specifically its revert behaviour on a crafted expired-deadline eth_call and on a slippage-minimum breach — grades this task. Not our own encoder, and not the Solidly or Velodrome reference implementation source, which is reference material only.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5029
@@ -7205,7 +7201,7 @@ Writes return calldata; signing is opt-in with an explicit signer.
 AUTHORITY: real deployed gauges of each shape, addresses from live Lp.gauge reads per task 5025. Their reverts grade the negative controls; Foundry's cast grades the calldata shape.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5030
@@ -7233,7 +7229,7 @@ Writes return calldata; signing is opt-in with an explicit signer.
 AUTHORITY: the deployed NFPM at the address task 5025 verifies, specifically its revert on an out-of-spacing tick range via a crafted eth_call. Not this module's own local pre-check, and not any remembered Uniswap v3 NFPM interface — Slipstream's differs.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5031
@@ -7278,11 +7274,11 @@ scores = { d = 4, b = 7, u = 7 }
 markers = ["parallel"]
 depends_on = [5004]
 acceptance_criteria = ["An integration-tagged test iterates every row of priv/abis/README.md's captured-files table, parses the Sourcify URL out of its EXACT RECORDED curl (no shell execution of README text), asserts that URL's chain id and address equal the row's own, and fetches it live — not a URL reconstructed from the address — and asserts the 4-byte function-selector set of the fresh fetch equals the selector set of the committed JSON file", "On a mismatch the failure message lists exactly which selectors were added, removed or changed, so the report is actionable rather than a bare drift-detected", "The test also asserts that match, creationMatch and runtimeMatch are still non-null on the fresh fetch, catching a regression to a partial or unverified match and not only a selector change", "It never skips on unreachable Sourcify; it flunks naming the exact endpoint URL", "Selector-level comparison is used deliberately rather than whole-ABI equality, and the moduledoc says why: harmless metadata and ordering differences must not false-positive, while a selector-set change is what actually breaks a caller", "A one-paragraph note states that decode-level drift — a field silently becoming nil because components were reordered — is the types layer's concern, covered by the field-order tests in tasks 5006 and 5007, and names that handoff rather than silently omitting it", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
-out_of_scope = ["Struct-decode-level drift detection, which tasks 5006 and 5007 own", "Auto-remediation: this detector reports, a human re-captures", "Contracts outside priv/abis"]
+out_of_scope = ["Struct-decode-level drift detection, which tasks 5006 and 5007 own", "Address-redeploy detection in velodrome-finance/sugar deployments/base.env — owned by .agents/skills/sdk-delta-watch", "Auto-remediation: this detector reports, a human re-captures", "Contracts outside priv/abis"]
 touches = ["packages/onchain_aerodrome/test/onchain/aerodrome/integration/abi_drift_test.exs", "packages/onchain_aerodrome/priv/abis/README.md"]
 assignee = "codex"
 model = "gpt-6-astra"
-body = """Sugar drift is the standing hazard in this package, and the current defence is a paragraph of advice in CLAUDE.md. Build the runnable thing instead.
+body = """Sugar drift is the standing hazard in this package. Address-redeploy detection against `velodrome-finance/sugar` `deployments/base.env` is now covered by `.agents/skills/sdk-delta-watch`; this task builds the complementary runnable `@moduletag :integration` test (invocable by `sdk-delta-watch` in place of raw `jq -S | diff`) that verifies README curl fidelity, 4-byte function-selector sets, and Sourcify match-level regressions.
 
 Every entry in priv/abis/README.md already records the exact curl that produced it. Reuse the URL inside that recorded command rather than reconstructing it from the address; parse it out and fetch it with the package's HTTP client — never execute README text through a shell — the recorded command is the artifact under test, and a reconstruction that happens to work hides a README that has rotted.
 
@@ -7291,7 +7287,7 @@ Compare selector sets, not whole ABIs. Docstring and ordering differences are no
 AUTHORITY: live Sourcify v2, queried with the exact recorded curl, is the sole authority on whether the deployed ABI has drifted. Not the Sugar team's README — which is already proven stale on the all/2 versus all/3 signature — and not this repo's own committed JSON.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5033
@@ -7324,26 +7320,26 @@ For analytics, assert internal consistency only: that each Rate reproduces its o
 AUTHORITY: live Base RPC responses at one pinned recent block, from the addresses in lib/onchain/aerodrome/contracts.ex, across two independent endpoints. This is the complement to the pinned-fixture suite, not a replacement for it.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5034
 phase = 5008
 bundle = "onchain_aerodrome_evidence_release"
 milestone = "onchain_aerodrome_v0_3"
-title = "Cut 0.3.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run"
+title = "Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run"
 status = "pending"
 target_repo = "onchain_aerodrome"
 module = "OnchainAerodrome"
 scores = { d = 3, b = 6, u = 7 }
 markers = ["docs"]
-depends_on = [5009, 5010, 5011, 5012, 5013, 5014, 5015, 5016, 5023, 5024, 5032, 5037]
-acceptance_criteria = ["@version is 0.3.0 and CHANGELOG.md's Unreleased section becomes a dated 0.3.0 entry describing the shipped bindings, Sugar read API and math modules in prose, not a copy of task titles", "README.md's status block states accurately what is implemented and what remains for onchain_aerodrome_v0_4 and v0_5", "lib/onchain_aerodrome.ex's Descripex.Discoverable roster includes every public module this milestone landed, VERIFIED by running OnchainAerodrome.describe/0", "mix hex.build produces a valid tarball with no missing-file warnings and the priv/abis entries are confirmed present in it", "mix docs builds clean with no stray references to retired sibling repositories", "The write-up states the onchain requirement shipped (unchanged ~> 0.13 or raised to ~> 0.16) and the exact mix hex.publish command for the human", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "CHANGELOG.md's 0.3.0 entry also records the task 5026 golden-calldata evidence harness (independent cast oracle plus eth_call impersonation, proven on Voter), which landed after 0.2.0 without a CHANGELOG entry"]
-out_of_scope = ["Running mix hex.publish, which is a human decision gated on this task passing", "Prices, analytics and their SECURITY scope, which ship in 0.4.0 (task 5038)", "The write surface, which ships in 0.5.0"]
+depends_on = [5009, 5010, 5011, 5012, 5013, 5014, 5015, 5016, 5023, 5024, 5037]
+acceptance_criteria = ["@version is 0.4.0 and CHANGELOG.md's Unreleased section becomes a dated 0.4.0 entry describing the shipped bindings, Sugar read API and math modules in prose, not a copy of task titles", "README.md's status block states accurately what is implemented and what remains for onchain_aerodrome_v0_4 (0.5.0) and v0_5 (0.6.0)", "lib/onchain_aerodrome.ex's Descripex.Discoverable roster includes every public module this milestone landed, VERIFIED by running OnchainAerodrome.describe/0", "mix hex.build produces a valid tarball with no missing-file warnings and the priv/abis entries are confirmed present in it", "mix docs builds clean with no stray references to retired sibling repositories", "The write-up states the exact mix hex.publish command for the human", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "CHANGELOG.md's 0.4.0 entry also records the task 5026 golden-calldata evidence harness (independent cast oracle plus eth_call impersonation, proven on Voter), which landed after 0.2.0 without a CHANGELOG entry"]
+out_of_scope = ["Running mix hex.publish, which is a human decision gated on this task passing", "Prices, analytics and their SECURITY scope, which ship in 0.5.0 (task 5038)", "The write surface, which ships in 0.6.0"]
 touches = ["packages/onchain_aerodrome/CHANGELOG.md", "packages/onchain_aerodrome/README.md", "packages/onchain_aerodrome/SECURITY.md", "packages/onchain_aerodrome/lib/onchain_aerodrome.ex", "packages/onchain_aerodrome/mix.exs"]
-body = """The capstone for onchain_aerodrome_v0_3. 0.1.0 (2026-08-27) and 0.2.0 (2026-09-16) are already on Hex; this cut ships the remaining Sugar bindings, the ergonomic Sugar.* read API and the pure math modules as 0.3.0. Its job is to close the gap between check-green and a real consumable hex package.
+body = """The capstone for onchain_aerodrome_v0_3 (retargeted to 0.4.0 after 0.3.0 shipped the Onchain.* rename on 2026-10-01). This cut ships the remaining Sugar bindings, the ergonomic Sugar.* read API and the pure math modules as 0.4.0. Its job is to close the gap between check-green and a real consumable hex package.
 
-The descripex roster is how an agent discovers what exists; it lists 15 modules today (lib/onchain_aerodrome.ex), and every module this milestone lands must appear — verify with describe/0, not by checking that the list compiles. Confirm new priv/abis entries ship in the tarball rather than trusting the files glob. If onchain 0.16.0 (task 9036) has been published by the time this runs, raise the sibling(:onchain, ...) requirement to ~> 0.16 in this cut; otherwise leave it and say so.
+The descripex roster is how an agent discovers what exists; it lists 15 modules today (lib/onchain_aerodrome.ex), and every module this milestone lands must appear — verify with describe/0, not by checking that the list compiles. Confirm new priv/abis entries ship in the tarball rather than trusting the files glob.
 
 (2026-09-29 review) Release cut done inline by the orchestrating session once gates land; hex.publish is a 2FA human step.
 
@@ -7352,7 +7348,7 @@ Do not publish. That is a human call gated on this task's pass.
 AUTHORITY: the built artifacts — mix hex.build's file list, mix docs output and a live OnchainAerodrome.describe/0 call.
 """
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = 5035
@@ -7367,19 +7363,17 @@ scores = { d = 4, b = 7, u = 7 }
 markers = ["security"]
 depends_on = [5027, 5028, 5029, 5030]
 acceptance_criteria = ["An integration-tagged live evidence suite exercises every Write.* module end to end against live Base in one sweep — for each module at least one builder's calldata is re-graded against the task-5026 cast oracle at run time and at least one negative-control eth_call reproduces a real on-chain revert — paralleling what task 5033 proves for the read surface; missing credentials flunk with exact setup instructions, never skip", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
-out_of_scope = ["VotingEscrow lock lifecycle writes (create_lock, increase_amount, increase_unlock_time, merge, split, withdraw), rebase claiming via the RewardsDistributor, zap in/out, and incentive deposits — deliberately absent from onchain_aerodrome_v0_5 and unfiled; file via rmap new when a consumer needs them. Until then, task 5027's vote/reset/poke presuppose a veNFT created outside this package, and the moduledoc must say so", "Release mechanics (version bump, CHANGELOG, SECURITY.md, Descripex roster, hex build) — task 5038"]
+out_of_scope = ["VotingEscrow lock lifecycle writes (create_lock, increase_amount, increase_unlock_time, merge, split, withdraw), rebase claiming via the RewardsDistributor, zap in/out, and incentive deposits — deliberately absent from onchain_aerodrome_v0_5 and unfiled; file via rmap new when a consumer needs them. Until then, task 5027's vote/reset/poke presuppose a veNFT created outside this package, and the moduledoc must say so", "Running mix hex.publish (human 2FA step)"]
 touches = ["packages/onchain_aerodrome/test/onchain/aerodrome/integration/write_surface_test.exs"]
 assignee = "grok"
 model = "grok-4.7"
-body = """The milestone-level evidence for onchain_aerodrome_v0_5. The per-task cast-oracle tests in tasks 5027-5030 prove each builder when it lands; this sweep proves, in one run at release time, that the calldata a consumer gets today still grades against an independent encoder and still draws the expected real revert from the deployed contract. It is what catches an upstream redeploy between the write tasks landing and the release being cut.
+body = """The milestone-level evidence for onchain_aerodrome_v0_5 (target 0.6.0). The per-task cast-oracle tests in tasks 5027-5030 prove each builder when it lands; this sweep proves, in one run at release time, that the calldata a consumer gets today still grades against an independent encoder and still draws the expected real revert from the deployed contract. It is what catches an upstream redeploy between the write tasks landing and the release being cut.
 
-It is the write-side sibling of task 5033: not a re-test of every builder, but one proof per module.
-
-(2026-09-29 review) Narrowed to the evidence suite. The 0.5.0 release mechanics (version, CHANGELOG, SECURITY.md, Descripex roster, hex build) moved to task 5038 and are done inline by the orchestrating session. The deliberately-absent write surfaces stay named in out_of_scope so their absence is a recorded decision.
+It is the write-side sibling of task 5033: not a re-test of every builder, but one proof per module. Once this sweep is green, the orchestrating session performs the 0.6.0 release cut inline (@version 0.6.0, dated CHANGELOG entry, SECURITY.md write-surface / Signer-boundary scope, Descripex roster verified via OnchainAerodrome.describe/0, clean mix hex.build and mix docs) and hands the mix hex.publish command to the human.
 
 AUTHORITY: live Base reverts and Foundry's cast through the task 5026 harness, at a pinned recent block. Self-reported greenness of the write modules is not evidence; this task re-derives it."""
 created_at = "2026-08-26"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 # ---------------------------------------------------------------------------
 # onchain_evm — ids 6000xx
@@ -8424,7 +8418,7 @@ out_of_scope = ["Non-mainnet forks — task 6064 owns the chain question", "Cont
 touches = ["packages/onchain_evm/native/onchain_evm/src/lib.rs", "packages/onchain_evm/lib/onchain/evm.ex", "packages/onchain_evm/lib/onchain/evm/params.ex", "packages/onchain_evm/test/onchain/evm_integration_test.exs", "packages/onchain_evm/CHANGELOG.md"]
 assignee = "grok"
 model = "grok-4.7"
-body = """simulate_batch is the stack's only dependent-sequence simulator — one fork, state committed between calls — and two hardcodings bound what it can express. In packages/onchain_evm/native/onchain_evm/src/lib.rs (around lines 834-855, verified 2026-09-29) the batch derives every nonce from a single `base_nonce = current_nonce(&db, from)` plus the call index, and builds each call with `value: U256::ZERO`. An approve-then-supply pair works and is pinned in the integration tests; a sequence containing an ETH-bearing call (a WETH deposit, a payable entry point) or two actors (an owner grants, a manager acts — exactly the Aave V4 position-manager flows the stack now wraps) cannot be expressed at all.
+body = """simulate_batch is the stack's only dependent-sequence simulator — one fork, state committed between calls — and two hardcodings bound what it can express. In packages/onchain_evm/native/onchain_evm/src/lib.rs (around lines 849-888, re-verified 2026-12-21) the batch derives every nonce from a single `base_nonce = current_nonce(&db, from)` plus the call index, and builds each call with `value: U256::ZERO`. An approve-then-supply pair works and is pinned in the integration tests; a sequence containing an ETH-bearing call (a WETH deposit, a payable entry point) or two actors (an owner grants, a manager acts — exactly the Aave V4 position-manager flows the stack now wraps) cannot be expressed at all.
 
 Extend the batch element to optionally carry value and from, with per-sender nonce tracking, keeping the existing 2-tuple accepted. An ETH-bearing call also needs a sender that holds ETH on the fork: use the existing state-override path (or a real funded address) and say which in the test. The consumer demand is aave_sim's execution milestone: proving a composed multi-call action against forked mainnet state before anything signs it.
 
@@ -8435,7 +8429,7 @@ AUTHORITY: revm's own transaction environment semantics and the deployed contrac
 Dispatch trigger: Rust NIF surface change requiring fork evidence.
 """
 created_at = "2026-08-28"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9031]
 
 [[task]]
@@ -8622,14 +8616,14 @@ scored_at = "2026-08-18"
 
 [[task]]
 id = 7007
-phase = 7003
-bundle = "onchain_js_cross_validation"
+phase = 3012
+bundle = "onchain_erc_standards"
 title = "Native OpenZeppelin-compatible Merkle tree and proofs (airdrops, allowlists) in onchain"
 status = "pending"
 target_repo = "onchain"
-module = "OnchainJs.Merkle"
+module = "Onchain.Merkle"
 scores = {d = 3, b = 5, u = 4}
-domains = ["crypto", "javascript"]
+domains = ["crypto"]
 depends_on = []
 acceptance_criteria = ["`Onchain.Merkle.build_tree/1` returns a root and `prove/2` returns a proof; `verify/3` accepts it under the sorted-pair keccak256 rule of OpenZeppelin's `MerkleProof`.", "Roots and proofs match committed vectors generated by `@openzeppelin/merkle-tree` StandardMerkleTree (version and generation command recorded next to the fixture) for an address/amount allowlist.", "Leaf encoding is explicit and documented and defaults to StandardMerkleTree's (ABI-encoded, double keccak); a test shows a single-hashed leaf encoding yields a different root.", "Edge cases pinned: single-leaf tree, duplicate leaves, and empty input rejected with a tagged error.", "A proof request for a leaf not in the tree returns a tagged error rather than an empty proof.", "Public functions are Descripex-annotated with `api()` following the onchain package's existing convention and pass its Descripex contract tests.", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["On-chain verification contracts — this produces proofs, it does not deploy verifiers.", "Merkle Patricia trie / EIP-1186 storage proofs, which are a different structure than the airdrop-style tree here.", "Any QuickBEAM / npm runtime dependency — the OpenZeppelin library is used only offline to generate committed vectors."]
@@ -8645,7 +8639,7 @@ Leaf encoding is the classic silent failure: a tree over a different leaf encodi
 
 **Authority:** OpenZeppelin's `MerkleProof` and `@openzeppelin/merkle-tree` documentation.
 """
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 # ---------------------------------------------------------------------------
 # onchain_tempo — ids 8000xx
@@ -8912,7 +8906,7 @@ status = "pending"
 target_repo = "onchain_morpho"
 module = "Onchain.Morpho"
 scores = { d = 6, b = 6, u = 7 }
-acceptance_criteria = ["A new packages/onchain_morpho package exists, depending on onchain ~> 0.16 through sibling/3, and is founded like the existing seven: root mix ci walks it; mix onchain.bounds checks it; the PACKAGES/REPOS lists in bin/publish-prep.sh (:56, :62) and bin/fleet-health.sh (:100, :104) include it; .credo.exs and .mix_audit_ignore are symlinks to the root copies; it registers its own mix tidewave port with its .cursor/.codex/.grok mirror files; root CLAUDE.md's Layout table and dependency graph list it; AGENTS.md is re-rendered; the roadmap vision line counts it", "An address registry resolves the Morpho Blue singleton per chain (Ethereum mainnet and Base), every address citing Morpho's own deployments record and verified by a live call", "For a market id, idToMarketParams and market state are readable; for a user and market, supply shares, borrow shares and collateral are readable; borrow shares convert to current borrow assets including interest accrued since lastUpdate via the IRM's borrowRateView, wTaylorCompounded, the fee-share split and toAssetsUp over VIRTUAL_SHARES 1e6 / VIRTUAL_ASSETS 1, matching MorphoBalancesLib's expected* functions; a fork test that runs accrueInterest then reads market(id) at the same block agrees exactly", "The market oracle's price is readable with the 1e36 scale stated, and the inputs of Morpho's solvency rule (collateral value times LLTV versus borrow value) are exposed as the protocol defines them", "An integration test reads one real mainnet position and one real Base market and pins the observed values and units; a second pins one real error on an unknown market id; missing RPC credentials flunk with the exact variables to export", "For the same market, user and block, the package's raw reads (market, position, market params, oracle price) return the same values as aave_sim's `AaveSim.Protocols.MorphoBlue` reads; accrual has no aave_sim counterpart and is graded only against Morpho's contracts. Replacing aave_sim's copy is filed as a follow-up in aave_sim's roadmap", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
+acceptance_criteria = ["A new packages/onchain_morpho package exists, depending on onchain ~> 0.16 through sibling/3, and is founded like the existing eight: root mix ci walks it; mix onchain.bounds checks it; the PACKAGES/REPOS lists in bin/publish-prep.sh (:56, :62) and bin/fleet-health.sh (:100, :104) include it; .credo.exs and .mix_audit_ignore are symlinks to the root copies; it registers its own mix tidewave port with its .cursor/.codex/.grok mirror files; root CLAUDE.md's Layout table and dependency graph list it; AGENTS.md is re-rendered; the roadmap vision line counts it", "An address registry resolves the Morpho Blue singleton per chain (Ethereum mainnet and Base), every address citing Morpho's own deployments record and verified by a live call", "For a market id, idToMarketParams and market state are readable; for a user and market, supply shares, borrow shares and collateral are readable; borrow shares convert to current borrow assets including interest accrued since lastUpdate via the IRM's borrowRateView, wTaylorCompounded, the fee-share split and toAssetsUp over VIRTUAL_SHARES 1e6 / VIRTUAL_ASSETS 1, matching MorphoBalancesLib's expected* functions; a fork test that runs accrueInterest then reads market(id) at the same block agrees exactly", "The market oracle's price is readable with the 1e36 scale stated, and the inputs of Morpho's solvency rule (collateral value times LLTV versus borrow value) are exposed as the protocol defines them", "An integration test reads one real mainnet position and one real Base market and pins the observed values and units; a second pins one real error on an unknown market id; missing RPC credentials flunk with the exact variables to export", "For the same market, user and block, the package's raw reads (market, position, market params, oracle price) return the same values as aave_sim's `AaveSim.Protocols.MorphoBlue` reads; accrual has no aave_sim counterpart and is graded only against Morpho's contracts. Replacing aave_sim's copy is filed as a follow-up in aave_sim's roadmap", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["MetaMorpho / Morpho Vaults, rewards, the public allocator", "Writes of any kind", "Editing aave_sim — the adoption is its own follow-up there"]
 touches = ["packages/onchain_morpho/"]
 assignee = "cursor"
@@ -8925,14 +8919,14 @@ The protocol choice was verified against live data on 2026-08-28: DeFiLlama puts
 
 Morpho Blue surface, from the morpho-blue repository and docs.morpho.org: the singleton exposes `idToMarketParams(id)` → (loanToken, collateralToken, oracle, irm, lltv), `market(id)` → (totalSupplyAssets, totalSupplyShares, totalBorrowAssets, totalBorrowShares, lastUpdate, fee) and `position(id, user)` → (supplyShares, borrowShares, collateral). State accrues only on interaction, so current borrow assets require the IRM's `borrowRateView(marketParams, market)` and Morpho's Taylor-expansion compounding over the time since `lastUpdate`, then share-to-asset conversion with Morpho's rounding. Oracle `price()` is scaled by ORACLE_PRICE_SCALE = 1e36 adjusted for token decimals. Take formulas and rounding from Morpho's contracts, not from the Aave shape or from memory.
 
-This runs after 9036 so the new package is founded on the final onchain 0.16 Onchain.* API. Package count after 9029 is seven; this is the eighth, and its task ids keep the 9001 id already assigned.
+This builds on the final onchain Onchain.* API. Package count after absorbing faucet_ex is eight; this is the ninth, and its task ids keep the 9001 id already assigned.
 
 AUTHORITY: the deployed Morpho Blue singleton and Morpho's own documentation and deployments record (docs.morpho.org, the morpho-blue repository). Verify every address and unit against the chain.
 
 Dispatch trigger: new package founding with live mainnet evidence.
 """
 created_at = "2026-08-28"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9036]
 
 [[task]]
@@ -9306,24 +9300,20 @@ target_repo = "onchain_aave"
 status = "pending"
 title = "Detect Aave address-book drift against upstream (V4 registry and V3 periphery), not only against the committed snapshot"
 scores = { d = 4, b = 7, u = 6 }
-acceptance_criteria = ["An integration-tagged check fetches safe.csv from aave-dao/aave-address-book at HEAD and fails when an upstream AaveV4Ethereum or AaveV4Avalanche entry is missing from, or resolves differently in, Onchain.Aave.Contracts — naming each drifted label and both addresses, not just a count; every other upstream AaveV4* namespace (today AaveV4Base and AaveV4Arc) is reported as unserved, listing its row count, without failing unless the registry claims that network", "The same check covers every V3 mainnet network the registry serves (ethereum, arbitrum, optimism, base, polygon, avalanche), for each V3 key the registry holds (pool, pool_addresses_provider, oracle, ui_pool_data_provider, and any other periphery key), comparing against the matching AaveV3 + network-name (e.g. AaveV3Ethereum) safe.csv label; all six `ui_pool_data_provider` entries are in scope (none appeared in safe.csv on 2026-09-29)", "The check also fails when upstream has REMOVED or re-pointed a label the registry still serves", "The pinned commit and its row counts live in exactly one place that both the drift check and V4_SCOPING.md read from", "Missing network access flunks with an explicit message and does not silently pass; the default offline test run is unaffected in duration", "test/fixtures/v4_safe.csv keeps its role as the offline snapshot the fast registry test reads; this task adds the upstream comparison rather than replacing it", "The re-sync procedure (fetch, diff, regenerate, bump the pinned commit) is written down in V4_SCOPING.md", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "Testnets are exempt from the safe.csv comparison because safe.csv carries no testnet rows; sepolia and base_sepolia are instead compared against aave-address-book src/AaveV3Sepolia.sol and src/AaveV3BaseSepolia.sol at HEAD, and the check names that authority in its output"]
-out_of_scope = ["Auto-regenerating the address maps from a fetched CSV at compile time — the registry stays committed source a human reviews", "Fixing drifted entries found by the check — each becomes a data change of its own (the mainnet ui_pool_data_provider entry is fixed by task 4058)", "Chainlink price-feed address space, which is a separate namespace", "Adding the check to check.dispatch or the default offline run — it needs network access"]
+acceptance_criteria = ["An integration-tagged check (invocable by `.agents/skills/sdk-delta-watch`) fetches safe.csv from aave-dao/aave-address-book at HEAD and fails when an upstream AaveV4Ethereum or AaveV4Avalanche entry is missing from, or resolves differently in, Onchain.Aave.Contracts — naming each drifted label and both addresses, not just a count; every other upstream AaveV4* namespace (currently AaveV4EtherFiOptimismWhitelabel, AaveV4Base, AaveV4EthereumSentoraCurated, AaveV4Arc) is reported as unserved, listing its row count, without failing unless the registry claims that network", "The same check covers every V3 mainnet network the registry serves (ethereum, arbitrum, optimism, base, polygon, avalanche), for each V3 key the registry holds (pool, pool_addresses_provider, oracle, ui_pool_data_provider, and any other periphery key), comparing against the matching AaveV3 + network-name (e.g. AaveV3Ethereum) safe.csv label; all six `ui_pool_data_provider` entries are in scope", "The check also fails when upstream has REMOVED or re-pointed a label the registry still serves", "The pinned address-book commit is read from `.sdk-watch.json` (or a single shared source cited by both V4_SCOPING.md and the check) — no duplicate third watermark", "Missing network access flunks with an explicit message and does not silently pass; the default offline test run is unaffected in duration", "test/fixtures/v4_safe.csv keeps its role as the offline snapshot the fast registry test reads; this task adds the upstream comparison rather than replacing it", "The re-sync procedure (fetch, diff, regenerate, bump the pinned commit) is written down in V4_SCOPING.md", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "Testnets are exempt from the safe.csv comparison because safe.csv carries no testnet rows; sepolia and base_sepolia are instead compared against aave-address-book src/AaveV3Sepolia.sol and src/AaveV3BaseSepolia.sol at HEAD, and the check names that authority in its output"]
+out_of_scope = ["Auto-regenerating the address maps from a fetched CSV at compile time — the registry stays committed source a human reviews", "Fixing drifted entries found by the check — each becomes a data change of its own (the mainnet ui_pool_data_provider entries are fixed by task 4058)", "Chainlink price-feed address space, which is a separate namespace", "Adding the check to check.dispatch or the default offline run — it needs network access"]
 files_to_modify = ["packages/onchain_aave/test/onchain/aave/v4/registry_test.exs", "packages/onchain_aave/test/onchain/aave/address_book_drift_integration_test.exs", "packages/onchain_aave/V4_SCOPING.md"]
 touches = ["packages/onchain_aave/test/onchain/aave/v4/registry_test.exs", "packages/onchain_aave/test/onchain/aave/address_book_drift_integration_test.exs", "packages/onchain_aave/V4_SCOPING.md"]
 assignee = "codex"
 model = "gpt-6-astra"
-body = """Task 4069 re-derived the whole V4 registry from aave-dao/aave-address-book safe.csv at commit fdaecf26 and committed the 390 rows it consumed as test/fixtures/v4_safe.csv. registry_test.exs then asserts every fixture row resolves through the public API with the right address. That test compares the registry against the same snapshot the registry was generated from, so it cannot notice that upstream has moved on.
+body = """`packages/onchain_aave/test/onchain/aave/v4/registry_test.exs` compares `Onchain.Aave.Contracts` against the committed offline snapshot `test/fixtures/v4_safe.csv` (re-synced to `c4a14fad` / 441 served rows in task 9059 / `500345a`; `safe.csv` unchanged at `02e5677f`). While `.agents/skills/sdk-delta-watch` tracks `aave-dao/aave-address-book` commit diffs manually, there is no single runnable Elixir integration test that machine-checks every served V4 row (441+), every V3 mainnet periphery key (all 6 `ui_pool_data_provider` entries are still stale until task 4058), and both V3 testnets (`src/AaveV3Sepolia.sol`, `src/AaveV3BaseSepolia.sol`) against upstream HEAD in one command.
 
-The drift rate is measured. The AaveV4Ethereum namespace went 150 entries (2026-04-16) -> 304 (2026-08-26) -> 317 (fdaecf26, 2026-09-15), and 4069 found CONFIG_ENGINE re-pointed from 0xe8096f93... to 0xa1673fbD... in that window. V3 drifts too: the mainnet `ui_pool_data_provider` entry in Onchain.Aave.Contracts is 0x56b7A1012765C285afAC8b8F25C69Bf10ccfE978, while safe.csv lists AaveV3Ethereum UI_POOL_DATA_PROVIDER = 0x2dAd8162A989cd99D673dE4425Bb2298Db1E1aA2 — the v3.7 helper whose getEModes layout differs (verified live 2026-09-29; task 4058 fixes that entry). (2026-09-29 review) Wider than first measured: none of the six mainnet `ui_pool_data_provider` entries appears in safe.csv, and safe.csv now carries AaveV4Base (48 rows) and AaveV4Arc (50 rows) that the registry does not serve (task 4070 registers them). Testnets are absent from safe.csv; their authority is src/AaveV3Sepolia.sol / src/AaveV3BaseSepolia.sol in the same repo. Pool and PoolAddressesProvider are stable, but periphery helpers (UI data providers, oracle, protocol data provider) are redeployed on protocol upgrades.
+Build that `@moduletag :integration` test so `sdk-delta-watch` can invoke it directly instead of manual diffing, reading the pinned commit from `.sdk-watch.json` / `v4_safe.csv` without introducing another watermark.
 
-Serving a stale address is worse than serving none: address/2 returns {:ok, addr} and callers sign against it or decode with the wrong layout.
-
-The check has to be network-tagged — the default gate is offline — so it is an `@moduletag :integration` comparison or an operator-run mix task, run on demand. What matters is that "has upstream moved?" becomes one command with a diff.
-
-AUTHORITY: aave-dao/aave-address-book safe.csv at HEAD for the upstream set; this package's own V3 and V4 address maps for the served set. The committed fixture is the snapshot under test, never the authority for what is current.
+AUTHORITY: `aave-dao/aave-address-book` `safe.csv` (mainnets) and `src/AaveV3{Sepolia,BaseSepolia}.sol` (testnets) at HEAD for the upstream set; `Onchain.Aave.Contracts` for the served set.
 """
 created_at = "2026-09-15"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9010"
@@ -9433,7 +9423,7 @@ scores = { d = 5, b = 6, u = 8 }
 markers = ["parallel"]
 acceptance_criteria = ["`Onchain.Chain` exposes a struct per known chain with at least: id, name, native currency (name/symbol/decimals), public RPC URLs, block explorer URLs, a testnet flag, and a well-known-contracts map carrying Multicall3, the ENS registry and universal resolver, and EntryPoint v0.6/v0.7 where deployed; `parse_id/1` and every existing caller keep working unchanged", "The chain data is generated, not hand-typed: the upstream source is vendored in the repo at a named ethereum-lists/chains commit; a Mix task regenerates the definitions file from that vendored copy, and a test asserts the committed file is byte-identical to a fresh offline run, so drift fails the gate without network access; refreshing the vendored snapshot from upstream is an opt-in flag of the same task, not part of any test", "Every chain the current atom->id map names (all 24) resolves to a full struct with a non-empty RPC URL list, and the generated set covers at least the chains viem ships for the same ids — spot-checked by a test against five ids taken from viem's `chains/definitions` at a named commit", "The well-known-contracts overlay cites its source per address (mds1/multicall deployments.json for Multicall3, ENS docs for the registry and universal resolver, eth-infinitism for EntryPoint); ENS entries appear only on chains where ENS is deployed (mainnet and its testnets), never inferred for L2s", "Runtime extension works: a caller can register or override a chain (a private chain, a custom RPC URL) without regeneration, pinned by a test", "Upstream licence and attribution for the generation source are recorded in the generated file header and in the package README", "The generator drops templated RPC URLs (any URL containing `${…}`, e.g. `https://mainnet.infura.io/v3/${INFURA_API_KEY}`) and keeps `wss://` URLs in a field separate from HTTP ones, so the 'non-empty RPC URL list' criterion is satisfied by directly usable HTTP endpoints only — pinned by a test on a fixture chain carrying both kinds (added 2026-09-16, parity-task review)", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Chain-specific transaction formatters (OP Stack deposit type 0x7e, zkSync 0x71, Celo) — separate task if a consumer hits one; onchain_tempo shows the pattern", "A fallback or ranked transport over the RPC URL list — that is the transport-fallback task; this registry only supplies the URLs", "Protocol address tables (Aave, Aerodrome) — they stay in their packages; only chain-level, protocol-agnostic contracts belong here"]
-touches = ["packages/onchain/lib/cartouche/chain.ex", "packages/onchain/lib/cartouche/chain/", "packages/onchain/lib/onchain/chain.ex", "packages/onchain/lib/onchain/chain/", "packages/onchain/lib/mix/", "packages/onchain/priv/chains/", "packages/onchain/test/"]
+touches = ["packages/onchain/lib/onchain/chain.ex", "packages/onchain/lib/onchain/chain/", "packages/onchain/lib/mix/", "packages/onchain/priv/chains/", "packages/onchain/test/"]
 assignee = "grok"
 model = "grok-4.7"
 body = """Decide first (vetoable defaults written in so an unattended implementer is not guessing):
@@ -9442,7 +9432,7 @@ body = """Decide first (vetoable defaults written in so an unattended implemente
 
 2. Scope of chains. Default: every non-deprecated chain in the source, filtered to the ones that have at least one public RPC URL. That is a few hundred structs — fine for a compiled module map. Do not hand-pick; hand-picking is how the current 24-entry map fell behind.
 
-Why: `Cartouche.Chain` today is a 96-line atom->chain-id map (packages/onchain/lib/cartouche/chain.ex). It is sequenced after 9036, which renames it to `Onchain.Chain`, so build the registry under that name. Nothing in the family can answer what a chain's native currency is, which explorer to link, or which RPC to try, and the Multicall3 address is a module attribute in `Onchain.Multicall` (packages/onchain/lib/onchain/multicall.ex:32; the ENS registry is likewise a module attribute at lib/onchain/ens.ex:70) — correct only because Multicall3 happens to be deterministically deployed at one address nearly everywhere. This is the largest structural gap between the stack and viem by ratio, and the `Onchain.Client` task builds directly on it.
+Why: `Onchain.Chain` today is a 96-line atom->chain-id map (`packages/onchain/lib/onchain/chain.ex`). Nothing in the family can answer what a chain's native currency is, which explorer to link, or which RPC to try, and the Multicall3 address is a module attribute in `Onchain.Multicall` (`packages/onchain/lib/onchain/multicall.ex:34`; the ENS registry is likewise a module attribute at `lib/onchain/ens.ex:69`) — correct only because Multicall3 happens to be deterministically deployed at one address nearly everywhere. This is the largest structural gap between the stack and viem by ratio, and the `Onchain.Client` task builds directly on it.
 
 (2026-09-29 review, split) This task is the generator plus the registry only. Adopting the registry in Onchain.Multicall and Onchain.ENS, and the live aggregate3 reads that prove the addresses, moved to the follow-up task 'Route Onchain.Multicall and Onchain.ENS contract addresses through the Onchain.Chain registry'. Vendor the upstream data: commit the ethereum-lists/chains snapshot (or the filtered subset the generator reads) at a named commit. The gate regenerates from that vendored copy with no network access. Refreshing from upstream over the network is an opt-in Mix task flag, never a test.
 
@@ -9455,7 +9445,7 @@ Dispatch trigger: registry plus adoption in Multicall/ENS, with a generated-arti
 2026-09-16 (parity-task review): ethereum-lists/chains carries templated URLs (`${INFURA_API_KEY}`-style) and `wss://` entries inside the same `rpc` array; both would pass a naive non-empty check and neither is usable by the HTTP-only fallback transport. Also a sizing correction: the source lists well over 2000 chains, not a few hundred — the public-HTTP-URL filter is what bounds the compiled module; measure compile time once and record it in the CHANGELOG entry.
 """
 created_at = "2026-09-16"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9036]
 
 [[task]]
@@ -9487,7 +9477,7 @@ Dispatch trigger: transport-layer change on the money path with a live-evidence 
 (2026-09-29 review) Two refinements. First, a re-sent eth_sendRawTransaction usually reaches an endpoint that already saw it through gossip, and that endpoint answers 'already known' or 'nonce too low'. Both are application errors on their face, but the transaction was broadcast. Return success with the locally computed hash for 'already known'. For 'nonce too low', return success only after confirming by hash, because a different transaction may have taken the nonce. Second, -32001 (tagged :unavailable by 2137) is what a non-archive endpoint answers for historical state, so it is a failover class like method-not-found. Sequenced after 9036 so the new transport code lands under Onchain.* directly instead of in Cartouche.* modules that are about to be renamed.
 """
 created_at = "2026-09-16"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9015"
@@ -9513,7 +9503,7 @@ Authority: the BIP-39 and BIP-32 specifications and their published test vectors
 
 Dispatch trigger: signing and key-material surface. Security-marked; needs an independent reviewer on redaction and derivation correctness."""
 created_at = "2026-09-16"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9036]
 
 [[task]]
@@ -9525,21 +9515,21 @@ status = "pending"
 title = "Typed dev-node control wrappers — anvil_*/hardhat_*/evm_* (balance, storage, code, nonce, impersonation, mining, time, snapshots, fork reset) under the non-standard-namespace portability contract"
 scores = { d = 3, b = 5, u = 6 }
 markers = ["parallel"]
-acceptance_criteria = ["Wrappers exist for: set balance, set code, set storage slot, set nonce, impersonate / stop impersonating an account, mine N blocks, set next block timestamp, increase time, snapshot / revert, drop a pending transaction, and reset to a fork; each accepts and returns the RPC layer's usual typed values (integers, hex addresses, binaries), not raw hex strings", "hardhat-prefixed aliases are exposed for the methods hardhat names differently, dispatching to the same implementation", "Every wrapper classifies node refusals through the existing typed refusal classification (task 3091) and marks the non-standard namespace consistently with the rest of the RPC surface so a call against a hosted node fails with the tagged refusal, not a decode crash — pinned by one live test against a real hosted mainnet endpoint", "A live test suite against a real anvil exercises every wrapper at least once and asserts the state change through a standard read (e.g. set balance then `eth_getBalance`; snapshot, mutate, revert, then read back the original), so a wrapper that returns ok without effect fails", "packages/onchain/test/support/live.ex and packages/onchain/test/rpc_dev_node_test.exs, the only hand-rolled call sites, use the new wrappers", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
+acceptance_criteria = ["Wrappers exist for: set balance, set code, set storage slot, set nonce, impersonate / stop impersonating an account, mine N blocks, set next block timestamp, increase time, snapshot / revert, drop a pending transaction, and reset to a fork; each accepts and returns the RPC layer's usual typed values (integers, hex addresses, binaries), not raw hex strings", "hardhat-prefixed aliases are exposed for the methods hardhat names differently, dispatching to the same implementation", "Every wrapper classifies node refusals through the existing typed refusal classification (task 3091) and marks the non-standard namespace consistently with the rest of the RPC surface so a call against a hosted node fails with the tagged refusal, not a decode crash — pinned by one live test against a real hosted mainnet endpoint", "A live test suite against a real anvil exercises every wrapper at least once and asserts the state change through a standard read (e.g. set balance then `eth_getBalance`; snapshot, mutate, revert, then read back the original), so a wrapper that returns ok without effect fails", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Starting or supervising an anvil process from Elixir — callers own the node lifecycle", "Simulation — onchain_evm's revm NIF is the in-process path; these wrappers drive a real node", "Ganache or other dev-node dialects"]
-touches = ["packages/onchain/lib/onchain/rpc/", "packages/onchain/lib/onchain/", "packages/onchain/test/support/live.ex", "packages/onchain/test/rpc_dev_node_test.exs"]
+touches = ["packages/onchain/lib/onchain/rpc/", "packages/onchain/lib/onchain/", "packages/onchain/test/"]
 assignee = "cursor"
 model = "grok-4.7-high"
-body = """viem's test client (`setBalance`, `impersonateAccount`, `mine`, `snapshot`, `revert`, ...) is what makes integration tests against a fork cheap to write; nothing in the family wraps these methods (grep for `anvil_`, `evm_mine`, `evm_snapshot` across lib/ and test/ 2026-09-16: re-checked 2026-09-29, hits only in packages/onchain/test/support/live.ex and packages/onchain/test/rpc_dev_node_test.exs, as raw strings; onchain_evm's tests have none).
+body = """viem's test client (`setBalance`, `impersonateAccount`, `mine`, `snapshot`, `revert`, ...) is what makes integration tests against a fork cheap to write; nothing in the family wraps these methods yet.
 
-Wrap the surface, typed, and fold the existing hand-rolled call sites onto it. The interesting part is not the wrappers, it is the contract: these are node-privileged, non-standard methods, and task 2135 owns how cartouche marks and classifies such a surface. Build on that contract; do not invent a second marking scheme. (2026-09-29 review) The dependency on 2135 was dropped: 2135 is the trace_*/debug_traceCall portability task and is itself blocked on 2137. The refusal classification these wrappers need already exists (task 3091, done: typed node-capability refusals). Reuse it, and follow 2135's marking convention if it has landed by then. Sequenced after 9036 so the wrappers are written once, under Onchain.*. Note that anvil accepts the hardhat_* names itself, so client-side hardhat aliases only matter against a real hardhat node.
+Wrap the surface under `Onchain.*`, typed, building on the typed node-capability refusal classification from task 3091 (done) so calls against hosted nodes return a tagged refusal rather than a decode crash. Note that anvil accepts the `hardhat_*` names itself, so client-side hardhat aliases only matter against a real hardhat node.
 
 Authority: the foundry repository's anvil RPC implementation (`crates/anvil/src/eth/api.rs` at a named tag) and the hardhat network reference; the live anvil decides semantics. Note anvil and hardhat disagree in places (task 2131's body records one such divergence for a standard method) — where they do, pin anvil's behaviour and document the hardhat difference.
 
 Dispatch trigger: parallel-safe, self-contained, and gives the family's integration tests a shared surface — worth a reviewer confirming the state-change assertions are real rather than shape checks.
 """
 created_at = "2026-09-16"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9036]
 
 [[task]]
@@ -9569,7 +9559,7 @@ Dispatch trigger: cross-cutting change through the whole read/write surface plus
 (2026-09-29 review) Receipt waiting and replacement detection were split out into their own task ("wait_for_transaction_receipt: poll with confirmations and timeout, and detect a fee-bumped replacement by sender and nonce"). It needs only task 2129's read-back, not the client. This task keeps the client struct, the opts threading and the signer pipeline. It is sequenced after 9036 through 9013, which depends on 9036, because it threads `opts[:client]` through roughly 30 functions that 9035/9036 rewrite and rename. Cartouche-heritage functions read the URL from `:ethereum_node`, not `:rpc_url` (e.g. packages/onchain/lib/cartouche/rpc.ex:520). Resolve the client through whichever key set task 2137 settles on.
 """
 created_at = "2026-09-16"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9013, 3089, 2129]
 
 [task.scores]
@@ -9600,7 +9590,7 @@ Authority: EIP-4361 text and the spruceid/siwe repository's JSON test vectors at
 Dispatch trigger: authentication-adjacent signature verification — security-marked, and the reference-vector suite gives a reviewer something concrete to check the implementation against.
 """
 created_at = "2026-09-16"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9019"
@@ -9773,7 +9763,7 @@ Fork evidence cannot live in packages/onchain. onchain_evm depends on onchain (p
 Dispatch trigger: money-path calldata construction with an independent oracle available (aave_sim's committed fixtures plus a fork execution).
 """
 created_at = "2026-09-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "8015"
@@ -9781,25 +9771,23 @@ phase = 8003
 bundle = "onchain_tempo_faucet_ex"
 target_repo = "onchain_tempo"
 status = "pending"
-title = "Delete Onchain.Tempo.Faucet in the 0.16 breaking release and move onchain_tempo's own tests onto faucet_ex"
+title = "Delete Onchain.Tempo.Faucet in the 0.15.0 breaking release and move onchain_tempo's own tests onto faucet_ex"
 scores = { d = 3, b = 6, u = 7 }
-acceptance_criteria = ["A faucet_ex release compatible with the post-9036 onchain (no Cartouche.* references, admits onchain ~> 0.16) is on Hex; its version is recorded in the task outcome.", "`Onchain.Tempo.Faucet` and `test/onchain/tempo/faucet_test.exs` are deleted; nothing under packages/onchain_tempo/lib references faucet_ex.", "`packages/onchain_tempo/mix.exs` declares faucet_ex `only: [:dev, :test]`; `ONCHAIN_PUBLISH=1 bin/publish-prep.sh check onchain_tempo` passes with no dependency excluded.", "`test/onchain/tempo/integration/moderato_test.exs` and `signing_invariants_test.exs` fund wallets through faucet_ex; the Moderato integration test funds a fresh wallet (`TEMPO_RPC_URL` set), output cited in the task outcome, and a missing endpoint fails loudly with the setup needed.", "`packages/onchain_tempo/CHANGELOG.md` records the removal as a breaking change in the 0.16-cycle release with a migration line pointing at `Faucet.Source.Tempo` / `Faucet.EVM.fresh_funded_wallet/3`; README points users at faucet_ex.", "`Onchain.Tempo.RPC` sends its JSON-RPC requests through `Onchain.RPC.call/3` instead of its private Req client; the public functions keep their signatures and error shapes, pinned by the existing tests.", "Hand-rolled hex encode/decode in packages/onchain_tempo/lib (transaction.ex, tip20.ex, rpc.ex) is replaced by `Onchain.Hex` / `Onchain.Address`; no `Base.encode16`/`Base.decode16` call remains there unless a comment names why the shared helper does not fit.", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
-out_of_scope = ["Keeping a deprecated Onchain.Tempo.Faucet for a release cycle; mpp has already migrated (mpp/test/support/faucet_wallet.ex).", "Changing the faucet_ex library; its Onchain.* migration is done and released (faucet_ex 0.2.0)."]
+acceptance_criteria = ["`Onchain.Tempo.Faucet` and `test/onchain/tempo/faucet_test.exs` are deleted; nothing under packages/onchain_tempo/lib references faucet_ex.", "`packages/onchain_tempo/mix.exs` declares `sibling(:faucet_ex, \"~> 0.2\", only: [:dev, :test])`; `ONCHAIN_PUBLISH=1 bin/publish-prep.sh check onchain_tempo` passes with no dependency excluded.", "`test/onchain/tempo/integration/moderato_test.exs` and `signing_invariants_test.exs` fund wallets through faucet_ex; the Moderato integration test funds a fresh wallet (`TEMPO_RPC_URL` set), output cited in the task outcome, and a missing endpoint fails loudly with the setup needed.", "`packages/onchain_tempo/CHANGELOG.md` records the removal as a breaking change in onchain_tempo 0.15.0 with a migration line pointing at `Faucet.Source.Tempo` / `Faucet.EVM.fresh_funded_wallet/3`; README points users at faucet_ex.", "`Onchain.Tempo.RPC` sends its JSON-RPC requests through `Onchain.RPC.call/3` instead of its private Req client; the public functions keep their signatures and error shapes, pinned by the existing tests.", "Hand-rolled hex encode/decode in packages/onchain_tempo/lib (transaction.ex, tip20.ex, rpc.ex, codec.ex, transfer.ex) is replaced by `Onchain.Hex` / `Onchain.Address`; no `Base.encode16`/`Base.decode16` call remains there unless a comment names why the shared helper does not fit.", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
+out_of_scope = ["Keeping a deprecated Onchain.Tempo.Faucet for a release cycle; mpp has already migrated (mpp/test/support/faucet_wallet.ex).", "Changing the faucet_ex library; it lives in packages/faucet_ex (0.2.1) and uses Onchain.*."]
 files_to_modify = ["packages/onchain_tempo/lib/onchain/tempo/faucet.ex", "packages/onchain_tempo/mix.exs", "packages/onchain_tempo/test/onchain/tempo/integration/moderato_test.exs", "packages/onchain_tempo/test/onchain/tempo/integration/signing_invariants_test.exs", "packages/onchain_tempo/CHANGELOG.md"]
 assignee = "grok"
 model = "grok-4.7"
-body = """`Onchain.Tempo.Faucet` (rpc_url/0, fund_address/2, fresh_funded_wallet/1, a private Req JSON-RPC client) was extracted into the standalone `faucet_ex` library on 2026-09-23 as `Faucet.Source.Tempo`, plus the chain-agnostic `Faucet.ensure_min_balance/4` and `Faucet.EVM.fresh_funded_wallet/3` (`~/_DATA/code/faucet_ex`, Hex 0.1.0). faucet_ex is the one copy every consumer is meant to use. Option names already match (`:rpc_url`, `:req_options`, `:fee_token`, `:timeout` — faucet_ex lib/faucet/source/tempo.ex:14-17, verified 2026-09-29).
+body = """`Onchain.Tempo.Faucet` (`rpc_url/0`, `fund_address/2`, `fresh_funded_wallet/1`, a private Req JSON-RPC client) was extracted into `packages/faucet_ex` (Hex 0.2.1, using `Onchain.*`) as `Faucet.Source.Tempo`, plus the chain-agnostic `Faucet.ensure_min_balance/4` and `Faucet.EVM.fresh_funded_wallet/3`. Option names already match (`:rpc_url`, `:req_options`, `:fee_token`, `:timeout`).
 
-(2026-09-29 review, simplified) Delete `Onchain.Tempo.Faucet` outright in the 0.16 breaking release that 9036 prepares, instead of deprecating now and deleting later. The deprecate-first plan waited for mpp to migrate, and mpp already has: mpp/test/support/faucet_wallet.ex uses `Faucet.Source.Tempo` and `Faucet.EVM`, mpp/mix.exs declares faucet_ex `only: :test`, and no file in mpp references Onchain.Tempo.Faucet. Do not turn the module into a facade over faucet_ex; it is only a dev/test dependency here. Move this package's own tests onto faucet_ex, declared `only: [:dev, :test]`. Three files use the module today: test/onchain/tempo/faucet_test.exs (delete with the module), test/onchain/tempo/integration/moderato_test.exs and test/onchain/tempo/integration/signing_invariants_test.exs (move to faucet_ex).
+Delete `Onchain.Tempo.Faucet` outright as a breaking change in `onchain_tempo 0.15.0` (0.14.0 shipped with it still present in `63bede1`; `mpp` already uses `faucet_ex`). Do not turn the module into a facade over `faucet_ex`; declare `sibling(:faucet_ex, "~> 0.2", only: [:dev, :test])` and move `moderato_test.exs` and `signing_invariants_test.exs` onto it while deleting `faucet_test.exs`.
 
-Preconditions: this lands after task 9036 (the Cartouche.* / ABI.* → Onchain.* rename). faucet_ex's optional onchain integration currently probes `Cartouche.Hash` (lib/faucet/fork_override.ex:79-84) and lists `:cartouche` in its PLT, so it silently degrades once the rename lands; a faucet_ex release that uses the renamed Onchain.* modules and admits onchain ~> 0.16 must be on Hex first. That migration is faucet_ex's own work, in its own repo.
-
-(2026-10-02) Unblocked and widened. faucet_ex 0.2.0 is on Hex and uses the renamed Onchain.* modules; faucet_ex now lives in this monorepo (packages/faucet_ex), so declare it through `sibling(:faucet_ex, "~> 0.2", only: [:dev, :test])`. onchain_tempo 0.13.0 and 0.13.1 shipped with `Onchain.Tempo.Faucet` still present, so the deletion is a breaking change in onchain_tempo 0.14.0, not 0.13.x; record it there in the CHANGELOG. Two cleanups ride along because they touch the same package and the same release: (1) `Onchain.Tempo.RPC` (lib/onchain/tempo/rpc.ex) still carries its own Req JSON-RPC client; route it through `Onchain.RPC.call/3` (packages/onchain/lib/onchain/rpc.ex). (2) transaction.ex (`to_hex_data`, `to_hex_quantity`, `decode_hex`) and tip20.ex hand-roll hex with `Base.encode16`/`decode16`; use `Onchain.Hex` / `Onchain.Address`. Keep the TEMPO-* spec behaviour (docs/specs/onchain-tempo-native.md) byte-identical — encoding output must not change.
+Two cleanups ride along in the same release: (1) `Onchain.Tempo.RPC` (`lib/onchain/tempo/rpc.ex`) still carries its own Req JSON-RPC client; route it through `Onchain.RPC.call/3`. (2) `transaction.ex`, `tip20.ex`, `codec.ex`, and `transfer.ex` hand-roll hex with `Base.encode16`/`Base.decode16`; replace with `Onchain.Hex` / `Onchain.Address`. Keep `TEMPO-*` spec behaviour (`docs/specs/onchain-tempo-native.md`) byte-identical.
 """
 created_at = "2026-09-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9036]
-touches = ["packages/onchain_tempo/mix.exs", "packages/onchain_tempo/mix.lock", "packages/onchain_tempo/lib/onchain/tempo/faucet.ex", "packages/onchain_tempo/lib/onchain/tempo/rpc.ex", "packages/onchain_tempo/lib/onchain/tempo/transaction.ex", "packages/onchain_tempo/lib/onchain/tempo/tip20.ex", "packages/onchain_tempo/test/", "packages/onchain_tempo/CHANGELOG.md", "packages/onchain_tempo/README.md"]
+touches = ["packages/onchain_tempo/mix.exs", "packages/onchain_tempo/mix.lock", "packages/onchain_tempo/lib/onchain/tempo/faucet.ex", "packages/onchain_tempo/lib/onchain/tempo/rpc.ex", "packages/onchain_tempo/lib/onchain/tempo/transaction.ex", "packages/onchain_tempo/lib/onchain/tempo/tip20.ex", "packages/onchain_tempo/lib/onchain/tempo/codec.ex", "packages/onchain_tempo/lib/onchain/tempo/transfer.ex", "packages/onchain_tempo/test/", "packages/onchain_tempo/CHANGELOG.md", "packages/onchain_tempo/README.md"]
 
 [[task]]
 id = "4074"
@@ -9814,16 +9802,15 @@ out_of_scope = ["Deprecating, delegating or removing `Onchain.Aave.Faucet`", "Ad
 files_to_modify = ["packages/faucet_ex/lib/faucet/evm.ex", "packages/faucet_ex/mix.exs", "packages/faucet_ex/CHANGELOG.md", "packages/onchain_aave/test/support/signer_case.ex", "packages/onchain_aave/mix.exs", "packages/onchain_aave/test/onchain/aave/pool_write_integration_test.exs", "packages/onchain_aave/test/onchain/aave/debt_token_write_integration_test.exs", "packages/onchain_aave/test/onchain/aave/pool_interest_rate_mode_integration_test.exs", "packages/onchain_aave/test/onchain/aave/simulation_integration_test.exs", "packages/onchain_aave/test/onchain/aave/v4/deployed_integration_test.exs"]
 assignee = "codex"
 model = "gpt-6-astra"
-body = """Two faucet-shaped duplicates live in this package's tests (read 2026-09-23): a `faucet_mint_if_needed/6` balance-then-mint helper copied into `pool_write_integration_test.exs` and `debt_token_write_integration_test.exs`, and a WETH9 balance storage-slot override map (`keccak256(pad32(holder) ++ pad32(3))`) hand-copied into `pool_interest_rate_mode_integration_test.exs`, `simulation_integration_test.exs` and `v4/deployed_integration_test.exs`. Both exist once in the standalone faucet_ex library (Hex 0.1.0, published 2026-09-23; source `~/_DATA/code/faucet_ex`): `Faucet.ensure_min_balance!/4` with `Faucet.Source.ERC20Mint`, and `Faucet.ForkOverride` (`native/3`, `erc20/5`, `mapping_slot/2`).
+body = """Three faucet/test-helper duplicates live in `packages/onchain_aave/test/`:
+1. `faucet_mint_if_needed/6` copied into `pool_write_integration_test.exs` and `debt_token_write_integration_test.exs` → replace with `Faucet.ensure_min_balance!/4` + `Faucet.Source.ERC20Mint`.
+2. Hand-copied WETH9 balance storage-slot override maps (`keccak256(pad32(holder) ++ pad32(3))`) in `pool_interest_rate_mode_integration_test.exs`, `simulation_integration_test.exs` and `v4/deployed_integration_test.exs` → replace with `Faucet.ForkOverride.native/3` + `erc20/5`.
+3. `wait_for_receipt/2` in `test/support/signer_case.ex` → change `Faucet.EVM.wait_receipt/2` in `packages/faucet_ex` to return `{:ok, receipt}` (breaking `faucet_ex 0.3.0`; reverts stay `{:error, {:reverted, receipt}}`) and delete the copy.
 
-Make the tests consumers of faucet_ex as a test-only dependency. The public `Onchain.Aave.Faucet` module stays as it is: Hex consumers never receive a dev/test dependency, so delegating `lib/` code to faucet_ex would turn a working `mint/4` into an error for every one of them. It also resolves `:faucet` per network (Sepolia and, since 0.6.0, Base Sepolia), which a single default address would lose.
-
-Ordering: faucet_ex 0.1.0 references `Cartouche.Hash` (lib/faucet/fork_override.ex) and declares `onchain ~> 0.14` as optional; task 9036 renames Cartouche.* to Onchain.*. This task runs after 9036 and after faucet_ex has published a release built against onchain 0.16. (2026-09-29 review) External precondition, not expressible as a roadmap dependency: a faucet_ex release on Hex whose `onchain` requirement admits 0.16 and that references Onchain.* instead of Cartouche.Hash. Check `mix hex.info faucet_ex` before starting; if that release does not exist, stop and report rather than pinning a path or git dep. Remember the publish trap in the root CLAUDE.md: an `only: [:dev, :test]` dependency is still packaged as written, so it must be a Hex requirement, never a path.
-
-(2026-10-02) Unblocked and widened. Task 9036 is done, faucet_ex 0.2.0 (Onchain.* modules, onchain ~> 0.16) is on Hex, and faucet_ex now lives in this monorepo at packages/faucet_ex, so the precondition check above is satisfied and the dependency goes through `sibling/3` (path locally, Hex requirement under ONCHAIN_PUBLISH=1). One more duplicate rides along: packages/onchain_aave/test/support/signer_case.ex hand-rolls `wait_for_receipt/2` (poll eth_getTransactionReceipt, return the receipt). faucet_ex's `Faucet.EVM.wait_receipt/2` polls the same thing but returns bare `:ok`, which is why the copy survives — callers need the receipt (logs, gasUsed). Change faucet_ex to return `{:ok, receipt}` as a 0.3.0 breaking release, then delete the copy. A revert stays `{:error, {:reverted, receipt}}`. Ordering for publish: faucet_ex 0.3.0 must be on Hex before onchain_aave publishes with the `~> 0.3` requirement.
+`packages/faucet_ex` (currently `0.2.1`, already using `Onchain.*`) lives in this monorepo, so declare it through `sibling(:faucet_ex, "~> 0.3", only: [:dev, :test])`. Keep the public `Onchain.Aave.Faucet` module untouched (Hex consumers never receive a dev/test dependency). Publish order: `faucet_ex 0.3.0` must be on Hex before `onchain_aave` publishes with the `~> 0.3` requirement.
 """
 created_at = "2026-09-23"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 depends_on = [9036]
 touches = ["packages/faucet_ex/lib/faucet/evm.ex", "packages/faucet_ex/test/", "packages/faucet_ex/mix.exs", "packages/faucet_ex/CHANGELOG.md", "packages/onchain_aave/test/support/signer_case.ex", "packages/onchain_aave/mix.exs", "packages/onchain_aave/mix.lock", "packages/onchain_aave/test/onchain/aave/pool_write_integration_test.exs", "packages/onchain_aave/test/onchain/aave/debt_token_write_integration_test.exs", "packages/onchain_aave/test/onchain/aave/pool_interest_rate_mode_integration_test.exs", "packages/onchain_aave/test/onchain/aave/simulation_integration_test.exs", "packages/onchain_aave/test/onchain/aave/v4/deployed_integration_test.exs", "packages/onchain_aave/CHANGELOG.md"]
 
@@ -10242,7 +10229,7 @@ body = """Split from 3084. Extend the existing RPC differential evidence (packag
 Sequenced after 9036: the stack_read_surface_boundary tasks and 9035 merge Cartouche.RPC and Onchain.RPC, including transport hardening, refusal classification and batch, and 9036 renames the survivor to Onchain.RPC (packages/onchain/lib/onchain/rpc.ex). Mutate the renamed survivor only. Reuse packages/onchain/.mutation/cartouche/run.sh mechanics and task 2119's per-defect muex known-answer gate (#20/#23/#24 reproductions) rather than writing a second gate.
 """
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 [[task]]
 id = 5036
 phase = 5005
@@ -10268,7 +10255,7 @@ OPEN DECISIONS to settle and record: (a) whether price_map/1 fetches the full ro
 AUTHORITY: live Base state at a pinned block, and the Chainlink feeds as validated by task 5018.
 """
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 [[task]]
 id = 5037
 phase = 5008
@@ -10294,7 +10281,7 @@ DISPATCH NOTE: this makes every module's coverage a landing invariant, so dispat
 AUTHORITY: the coverage report mix test.json --cover writes, measured on the current tree.
 """
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 [[task]]
 id = 5038
 phase = 5008
@@ -10302,19 +10289,17 @@ bundle = "onchain_aerodrome_evidence_release"
 target_repo = "onchain_aerodrome"
 milestone = "onchain_aerodrome_v0_4"
 status = "pending"
-title = "Cut 0.4.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run"
+title = "Cut 0.5.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run"
 scores = {d = 3, b = 6, u = 7}
 depends_on = [5017, 5018, 5019, 5020, 5021, 5033, 5034, 5036]
-acceptance_criteria = ["@version is 0.4.0 and CHANGELOG.md's Unreleased section becomes a dated 0.4.0 entry describing the price layer and analytics in prose, including the denominator each APR basis uses", "SECURITY.md's in-scope section names the analytics denominator invariants and the anchor staleness and sequencer-uptime policy alongside the existing calldata and decoding scope", "lib/onchain_aerodrome.ex's Descripex.Discoverable roster includes every public module this milestone landed, VERIFIED by running OnchainAerodrome.describe/0", "README.md's status block is updated, mix hex.build produces a valid tarball with no missing-file warnings (new priv/abis entries confirmed present), and mix docs builds clean", "The write-up states the exact mix hex.publish command for the human", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
-out_of_scope = ["Running mix hex.publish", "The write surface, which ships in 0.5.0"]
+acceptance_criteria = ["@version is 0.5.0 and CHANGELOG.md's Unreleased section becomes a dated 0.5.0 entry describing the price layer and analytics in prose, including the denominator each APR basis uses", "SECURITY.md's in-scope section names the analytics denominator invariants and the anchor staleness and sequencer-uptime policy alongside the existing calldata and decoding scope", "lib/onchain_aerodrome.ex's Descripex.Discoverable roster includes every public module this milestone landed, VERIFIED by running OnchainAerodrome.describe/0", "README.md's status block is updated, mix hex.build produces a valid tarball with no missing-file warnings (new priv/abis entries confirmed present), and mix docs builds clean", "The write-up states the exact mix hex.publish command for the human", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
+out_of_scope = ["Running mix hex.publish", "The write surface and its 0.6.0 release cut, which belong to onchain_aerodrome_v0_5 (task 5035 close-out)"]
 touches = ["packages/onchain_aerodrome/CHANGELOG.md", "packages/onchain_aerodrome/README.md", "packages/onchain_aerodrome/SECURITY.md", "packages/onchain_aerodrome/lib/onchain_aerodrome.ex", "packages/onchain_aerodrome/mix.exs"]
-body = """The capstone for onchain_aerodrome_v0_4: the price layer (Math.Price consumers, Analytics.Price, Bindings.Chainlink, Sugar.Prices) and the analytics modules (Pool, Position, APR) ship as 0.4.0.
+body = """The capstone for onchain_aerodrome_v0_4 (retargeted to 0.5.0 after 0.3.0 shipped the Onchain.* rename): the price layer (Math.Price consumers, Analytics.Price, Bindings.Chainlink, Sugar.Prices) and the analytics modules (Pool, Position, APR) ship as 0.5.0.
 
 SECURITY.md must name the analytics denominator invariants and the price staleness and sequencer policy as security-relevant: a silently wrong APR or a stale anchor misinforms a money decision as surely as bad calldata. The roster must list every module that landed, verified by describe/0.
 
 (2026-09-29 review) Release cut done inline by the orchestrating session once gates land; hex.publish is a 2FA human step.
-
-The 0.5.0 cut moved here from task 5035 and follows the same inline procedure once tasks 5027-5030 and the 5035 live write-evidence sweep land: @version 0.5.0 and a dated CHANGELOG entry describing the write surface in prose; SECURITY.md's in-scope section extended to calldata construction for value-moving functions, the Signer opt-in boundary (Write.sign/2) and the no-key-material-from-env invariant; the Descripex roster extended to every Write.* module, verified by OnchainAerodrome.describe/0; mix hex.build and mix docs clean; the exact mix hex.publish command handed to the human.
 
 Do not publish. That is a human call gated on this task's pass.
 
@@ -10322,7 +10307,7 @@ AUTHORITY: the built artifacts — mix hex.build's file list, mix docs output an
 """
 markers = ["docs"]
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9038"
@@ -10349,7 +10334,7 @@ Authority: the live node (mainnet for the mined-receipt case, anvil for the pend
 
 Dispatch trigger: money-path pipeline (send then wait) with live evidence — earns an independent reviewer."""
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9039"
@@ -10448,7 +10433,7 @@ Today the Multicall3 address is a module attribute in Onchain.Multicall (package
 AUTHORITY: the live chain. The aggregate3 read proves the address, not the overlay file. ENS deployments per the ENS docs.
 """
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9042"
@@ -10475,7 +10460,7 @@ Authority: the Web3 Secret Storage definition (ethereum.org wiki) and its two te
 Dispatch trigger: key-material surface. Security-marked; needs an independent reviewer on KDF correctness, MAC-before-decrypt ordering and redaction.
 """
 created_at = "2026-09-29"
-scored_at = "2026-09-29"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9043"
@@ -10807,7 +10792,7 @@ id = "9053"
 phase = 9100
 bundle = "onchain_core_consolidation"
 target_repo = "onchain_tempo"
-status = "pending"
+status = "blocked"
 title = "onchain_tempo: drop the positional fee-payer 0x00 adapter once tempo-primitives decodes its own marker"
 scores = { d = 4, b = 6, u = 3 }
 markers = ["parallel", "security"]
@@ -10817,13 +10802,14 @@ out_of_scope = ["Publishing new precompiled NIF assets (release step, human-gate
 touches = ["packages/onchain_tempo/native/onchain_tempo"]
 assignee = "codex"
 model = "gpt-6-astra"
+blocked_reason = "upstream-gated: tempo-primitives@1.17.0 (and main) still reject raw 0x00 fee-payer placeholder; watched by sdk-delta-watch trigger (a)"
 body = """
-tempo-primitives 1.11.0 emits the fee-payer-service `0x00` marker (`encode_for_fee_payer_service`) but its consensus RLP decoder rejects it. The onchain_tempo NIF (`native/onchain_tempo/src/lib.rs`, the adapter commented near the top) therefore walks the RLP headers positionally to find and rewrite that single field before calling the upstream decoder. This hand-rolled scan is the last piece of encoding logic we own; it breaks silently if upstream reorders or adds 0x76 fields. Proposed by the task 9052 reviewer.
+tempo-primitives 1.17.0 (re-checked 2026-12-21 via sdk-delta-watch; originally filed on 1.11.0) emits the fee-payer-service `0x00` marker (`encode_for_fee_payer_service`) but its consensus RLP decoder (`TempoTransaction::rlp_decode_fields`) still rejects it. The onchain_tempo NIF (`native/onchain_tempo/src/lib.rs`, the adapter commented near the top) therefore walks the RLP headers positionally to find and rewrite that single field before calling the upstream decoder. This hand-rolled scan is the last piece of encoding logic we own; it breaks silently if upstream reorders or adds 0x76 fields. Proposed by the task 9052 reviewer.
 
-Check whether a newer tempo-primitives release accepts its own marker on decode (upstream changelog / source). If yes: bump the pin, delete the adapter, decode directly. If no release does yet: file/locate the upstream issue and record the link in the task, leaving the adapter in place — do not reimplement more parsing.
+Blocked on upstream (watched by sdk-delta-watch standing trigger (a)). Once a newer tempo-primitives release accepts its own `0x00` marker on decode: unblock this task, bump the pin, delete the adapter, and decode directly.
 """
 created_at = "2026-10-02"
-scored_at = "2026-10-02"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9054"
@@ -10847,7 +10833,7 @@ The eight package mix.exs files carry near-identical `aliases/0`, `docs/0` and `
 
 Move the shared parts into helper functions that return alias lists / keyword lists, composed in each mix.exs. A Hex consumer evaluates a package's mix.exs without the monorepo root, so the guarded fallback must leave a working project definition (published packages need only `project/0`, `deps/0`, `package/0`, `docs/0` to evaluate; dev-only aliases may degrade to a loud skip as agents_check does today). Keep `def cli` env pins per package. The root alias regression check (test/alias_separation_test.exs) is the contract for the expanded graph."""
 created_at = "2026-10-02"
-scored_at = "2026-10-02"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9055"
@@ -10887,7 +10873,7 @@ id = "9056"
 phase = 0
 bundle = "monorepo_root_gates"
 target_repo = "onchain-stack"
-status = "pending"
+status = "blocked"
 title = "Remove RUSTSEC-2026-0387 .cargo/audit.toml ignores once alloy, revm, and tempo-primitives move off k256/p256 0.13"
 scores = { d = 3, b = 5, u = 3 }
 markers = ["security"]
@@ -10896,6 +10882,7 @@ out_of_scope = ["Publishing new precompiled NIF assets or Hex releases (human-ga
 touches = ["packages/onchain/native/onchain_abi/Cargo.toml", "packages/onchain/native/onchain_abi/Cargo.lock", "packages/onchain/native/onchain_abi/.cargo/audit.toml", "packages/onchain_evm/native/onchain_evm/Cargo.toml", "packages/onchain_evm/native/onchain_evm/Cargo.lock", "packages/onchain_evm/native/onchain_evm/.cargo/audit.toml", "packages/onchain_evm/native/onchain_solidity/Cargo.toml", "packages/onchain_evm/native/onchain_solidity/Cargo.lock", "packages/onchain_evm/native/onchain_solidity/.cargo/audit.toml", "packages/onchain_tempo/native/onchain_tempo/Cargo.toml", "packages/onchain_tempo/native/onchain_tempo/Cargo.lock", "packages/onchain_tempo/native/onchain_tempo/.cargo/audit.toml", "packages/onchain/CHANGELOG.md", "packages/onchain_evm/CHANGELOG.md", "packages/onchain_tempo/CHANGELOG.md"]
 assignee = "codex"
 model = "gpt-6-astra"
+blocked_reason = "upstream-gated: alloy, revm-precompile, and tempo-primitives still depend on k256/p256 ^0.13 (crypto-bigint 0.5); watched by sdk-delta-watch trigger (b)"
 body = """
 All four native crates (`packages/onchain/native/onchain_abi`, `packages/onchain_evm/native/onchain_evm`, `packages/onchain_evm/native/onchain_solidity`, `packages/onchain_tempo/native/onchain_tempo`) carry a temporary commented `.cargo/audit.toml` ignore for `RUSTSEC-2026-0387` (`crypto-bigint 0.5.5`, timing variability on secret-integer operations).
 
@@ -10909,7 +10896,7 @@ Once upstream alloy, revm, and tempo-primitives move to `k256`/`p256` `0.14` (`e
 Note: check `.agents/skills/`, `.claude/skills/`, and global skills before starting, load and apply all matching skills, and report which skills were applied.
 """
 created_at = "2026-12-19"
-scored_at = "2026-12-19"
+scored_at = "2026-12-23"
 
 [[task]]
 id = "9057"
@@ -11069,7 +11056,7 @@ id = "9061"
 phase = 6003
 bundle = "onchain_evm_standalone"
 target_repo = "onchain_evm"
-status = "pending"
+status = "done"
 title = "Fix pre-existing double-hex decode of miner/mix_hash in evm_integration_test.exs"
 scores = { d = 2, b = 5, u = 3 }
 acceptance_criteria = ["Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied", "`packages/onchain_evm/test/onchain/evm_integration_test.exs` (around lines 188-191) compares decoded binary `miner` and `mix_hash` values directly instead of double-decoding them as hex", "`ONCHAIN_EVM_BUILD=1 mix test.json --include integration test/onchain/evm_integration_test.exs` passes the block-env test without `InvalidHex` or `ex_unit_json` UTF-8 formatter crash"]
@@ -11081,5 +11068,9 @@ Discovered independently by both implementer and reviewer during Task 9060 (`rev
 
 Fix the test assertion to handle the already-decoded binary fields cleanly and verify the live fork block-env integration test passes. Blast radius: test-only in `onchain_evm`.
 """
+implemented = "Compared already-decoded binary miner and mix_hash fields directly in packages/onchain_evm/test/onchain/evm_integration_test.exs (verified with live block-env integration test)."
+delivered_by = "antigravity"
 created_at = "2026-12-20"
 scored_at = "2026-12-20"
+done_at = "2026-12-22"
+shipped_in = "8e284a224424e2ef1232ac6d4e0c9bf976504b7d"
