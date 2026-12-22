@@ -477,7 +477,8 @@ defmodule Onchain.Sleuth do
     params: [
       bytecode: [
         kind: :value,
-        description: "Creation bytecode as 0x-prefixed hex string (output of `solc --bin` or `Onchain.Solidity.compile/2`)"
+        description:
+          "Creation bytecode as 0x-prefixed hex string (output of `solc --bin` or `Onchain.Solidity.compile/2`)"
       ],
       constructor_types: [
         kind: :value,

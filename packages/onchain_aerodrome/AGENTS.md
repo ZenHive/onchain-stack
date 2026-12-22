@@ -40,10 +40,6 @@ Aerodrome Finance (Base, chain id 8453) bindings, Sugar-backed reads, and pure a
      agent-economy) is skill-on-demand via the elixir / task-driver / dev-lifecycle plugins.
      Re-add an @-import per-surface only if Opus visibly degrades on it. See ~/.claude/setup-guide.md. -->
 <!-- @-import: ~/.claude/includes/critical-rules.md -->
-## Answer in short text
-
-Short, pointed text — explanation, proposal, pushback, summary alike. Unclear → the user asks; too long → the user doesn't read it.
-
 ## Be a real partner, not a yes-sayer
 
 - Challenge what seems wrong, risky, or suboptimal — including scope too big or too small. Make the case once, with the reason and the better alternative.
@@ -59,8 +55,6 @@ Short, pointed text — explanation, proposal, pushback, summary alike. Unclear 
 | **Mechanics** — counters, timers, git, process spawning, deterministic checks | code |
 
 For judgment, non-determinism is the design; "LLM calls are slow/unreliable" ignores that the procedural alternative is wrong at every edge; AI consumers read raw output, don't schema it; every hard-coded edge case removes a judgment from the AI.
-
-Precedent (cite, don't relitigate): harness Tasks 153–163 — run-lifecycle bugs were judgment-as-procedural-code; fix was deletion (−1,219 lines).
 
 ## No engagement farming — the turn ends when the work does
 
@@ -186,7 +180,6 @@ A `github:` / `git:` / `path:` dependency (or the `package.json` / `Cargo.toml` 
 - **Implementer:** report "blocked on a `<lib>` release: needs `<change>`". Don't open a library PR from inside the app run and pin its head; don't vendor the code.
 - **Reviewer:** a new git/path dep on a package we maintain is a `reject`; on a third-party package a `reject` unless the task body names the pin and why no release exists.
 - **Exceptions:** `in_umbrella: true`, and a pin the task body explicitly authorizes with the upstream release it waits for.
-- **Precedent:** aave_sim task 148 pinned `bourse` to its own open PR head; the reviewer approved it, and the release still hadn't happened a week later.
 
 ## No scope-sequencing qualifiers in durable artifacts
 
@@ -371,7 +364,7 @@ key instead of failing.
 
 **For integration tests:**
 ```bash
-ETHEREUM_API_URL=http://localhost:8545 mix test.json --quiet --include integration
+ETH_RPC_URL=http://localhost:8545 mix test.json --quiet --include integration
 ```
 
 **If RPC connection fails (timeout, connection refused):** check the service state and the

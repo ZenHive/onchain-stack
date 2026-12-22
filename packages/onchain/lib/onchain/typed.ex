@@ -66,6 +66,7 @@ defmodule Onchain.Typed do
       end
     end
 
+    @spec valid_field?(term()) :: boolean()
     defp valid_field?(%{"name" => name, "type" => type}) when is_binary(type) do
       identifier?(name) and byte_size(type) <= 4096 and
         Regex.match?(~r/\A[a-zA-Z_$][a-zA-Z0-9_$]*(?:\[\]){0,64}\z/, type)
@@ -826,6 +827,7 @@ defmodule Onchain.Typed do
     if Enum.all?(types, &valid_definition?/1), do: :ok, else: {:error, :invalid_identifier}
   end
 
+  @spec valid_definition?({term(), Type.t()}) :: boolean()
   defp valid_definition?({name, %Type{fields: fields}}) do
     Type.identifier?(name) and
       Enum.all?(fields, fn {field, type} ->
@@ -833,6 +835,7 @@ defmodule Onchain.Typed do
       end)
   end
 
+  @spec valid_reference?(term(), non_neg_integer()) :: boolean()
   defp valid_reference?({:array, type}, depth), do: depth < 64 and valid_reference?(type, depth + 1)
 
   defp valid_reference?(type, depth) when is_binary(type),
@@ -841,6 +844,7 @@ defmodule Onchain.Typed do
   defp valid_reference?({kind, width}, _) when kind in [:bytes, :int, :uint], do: is_integer(width) and width > 0
   defp valid_reference?(type, _), do: type in [:address, :bool, :bytes, :string]
 
+  @spec encode_definitions(String.t(), type_map()) :: String.t()
   defp encode_definitions(name, types) do
     dependencies = types |> collect_types([name], %{}) |> Map.delete(name) |> Map.keys() |> Enum.sort()
 

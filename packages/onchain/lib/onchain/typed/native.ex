@@ -12,6 +12,7 @@ defmodule Onchain.Typed.Native do
   @spec encode(Typed.t()) :: binary() | Typed.encoding_error()
   def encode(typed), do: run_typed("encode", typed)
 
+  @spec run_typed(String.t(), Typed.t()) :: binary() | Typed.encoding_error()
   defp run_typed(operation, typed) do
     with :ok <- Typed.validate_types(typed.types), do: run!(operation, document(typed))
   end
