@@ -5,7 +5,11 @@ defmodule Onchain.Aave.Pool do
   **Read operations** compose `Address`, `Contracts`, `ABI`, `RPC`, and `Math`
   into single-call functions that return converted `Decimal` values.
 
-  **Write operations** validate inputs, ABI-encode calldata, and delegate to
+  **Calldata builders** (`build_supply/4`, `build_withdraw/4`, `build_borrow/4`,
+  `build_repay/4`) return the Pool address, hex calldata and zero ETH value
+  without RPC or signing. Supply and borrow use referral code zero.
+
+  **Write operations** build the call and delegate to
   `Signer.send_transaction/3`. Gas limits are NOT defaulted per operation —
   Aave ops typically need more than Signer's default 100k (supply ~200k,
   borrow ~300k). Specify via `:gas_limit` in opts.
@@ -55,6 +59,8 @@ defmodule Onchain.Aave.Pool do
   # --- get_user_account_data ---
   alias Onchain.RPC
   alias Onchain.Signer
+
+  @typep call :: %{to: String.t(), data: String.t(), value: 0}
 
   @referral_code 0
   @variable_rate 2
@@ -262,6 +268,29 @@ defmodule Onchain.Aave.Pool do
     end
   end
 
+  api(:build_supply, "Build a V3 Pool supply call without signing or sending.",
+    params: [
+      asset: [kind: :value, description: "ERC-20 token contract address to supply"],
+      amount: [kind: :value, description: "Amount to supply (raw integer, not decimal-adjusted)"],
+      on_behalf_of: [kind: :value, description: "Address that receives the aTokens"],
+      opts: [kind: :value, default: [], description: ":network (default :ethereum)"]
+    ],
+    returns: %{type: "{:ok, map()} | {:error, term()}", description: "Pool address, hex calldata and zero ETH value"}
+  )
+
+  @spec build_supply(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
+          {:ok, call()} | {:error, term()}
+  def build_supply(asset, amount, on_behalf_of, opts \\ []) do
+    with {:ok, asset_bin} <- Address.validate(asset),
+         {:ok, obo_bin} <- Address.validate(on_behalf_of) do
+      build_pool_call(
+        opts,
+        "supply(address,uint256,address,uint16)",
+        [asset_bin, amount, obo_bin, @referral_code]
+      )
+    end
+  end
+
   api(:supply, "Supply an asset to the Aave V3 Pool.",
     params: [
       asset: [kind: :value, description: "ERC-20 token contract address to supply"],
@@ -284,17 +313,7 @@ defmodule Onchain.Aave.Pool do
   @spec supply(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
           {:ok, String.t()} | {:error, term()}
   def supply(asset, amount, on_behalf_of, opts) do
-    {network_opts, _rate_mode, signer_opts} = split_write_opts(opts)
-
-    with {:ok, asset_bin} <- Address.validate(asset),
-         {:ok, obo_bin} <- Address.validate(on_behalf_of) do
-      send_pool_tx(
-        network_opts,
-        "supply(address,uint256,address,uint16)",
-        [asset_bin, amount, obo_bin, @referral_code],
-        signer_opts
-      )
-    end
+    send_pool_tx(build_supply(asset, amount, on_behalf_of, opts), opts)
   end
 
   api(:supply!, "Supply an asset to the Aave V3 Pool. Raises on error.",
@@ -322,6 +341,29 @@ defmodule Onchain.Aave.Pool do
     end
   end
 
+  api(:build_withdraw, "Build a V3 Pool withdraw call without signing or sending.",
+    params: [
+      asset: [kind: :value, description: "ERC-20 token contract address to withdraw"],
+      amount: [kind: :value, description: "Amount to withdraw (raw integer, or max uint256 for full balance)"],
+      to: [kind: :value, description: "Address that receives the withdrawn tokens"],
+      opts: [kind: :value, default: [], description: ":network (default :ethereum)"]
+    ],
+    returns: %{type: "{:ok, map()} | {:error, term()}", description: "Pool address, hex calldata and zero ETH value"}
+  )
+
+  @spec build_withdraw(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
+          {:ok, call()} | {:error, term()}
+  def build_withdraw(asset, amount, to, opts \\ []) do
+    with {:ok, asset_bin} <- Address.validate(asset),
+         {:ok, to_bin} <- Address.validate(to) do
+      build_pool_call(
+        opts,
+        "withdraw(address,uint256,address)",
+        [asset_bin, amount, to_bin]
+      )
+    end
+  end
+
   api(:withdraw, "Withdraw an asset from the Aave V3 Pool.",
     params: [
       asset: [kind: :value, description: "ERC-20 token contract address to withdraw"],
@@ -343,17 +385,7 @@ defmodule Onchain.Aave.Pool do
   @spec withdraw(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
           {:ok, String.t()} | {:error, term()}
   def withdraw(asset, amount, to, opts) do
-    {network_opts, _rate_mode, signer_opts} = split_write_opts(opts)
-
-    with {:ok, asset_bin} <- Address.validate(asset),
-         {:ok, to_bin} <- Address.validate(to) do
-      send_pool_tx(
-        network_opts,
-        "withdraw(address,uint256,address)",
-        [asset_bin, amount, to_bin],
-        signer_opts
-      )
-    end
+    send_pool_tx(build_withdraw(asset, amount, to, opts), opts)
   end
 
   api(:withdraw!, "Withdraw an asset from the Aave V3 Pool. Raises on error.",
@@ -380,6 +412,30 @@ defmodule Onchain.Aave.Pool do
     end
   end
 
+  api(:build_borrow, "Build a V3 Pool borrow call without signing or sending.",
+    params: [
+      asset: [kind: :value, description: "ERC-20 token contract address to borrow"],
+      amount: [kind: :value, description: "Amount to borrow (raw integer, not decimal-adjusted)"],
+      on_behalf_of: [kind: :value, description: "Address that incurs the debt"],
+      opts: [kind: :value, default: [], description: ":network (default :ethereum), :interest_rate_mode (:variable only)"]
+    ],
+    returns: %{type: "{:ok, map()} | {:error, term()}", description: "Pool address, hex calldata and zero ETH value"}
+  )
+
+  @spec build_borrow(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
+          {:ok, call()} | {:error, term()}
+  def build_borrow(asset, amount, on_behalf_of, opts \\ []) do
+    with {:ok, rate} <- resolve_interest_rate_mode(Keyword.get(opts, :interest_rate_mode, :variable)),
+         {:ok, asset_bin} <- Address.validate(asset),
+         {:ok, obo_bin} <- Address.validate(on_behalf_of) do
+      build_pool_call(
+        opts,
+        "borrow(address,uint256,uint256,uint16,address)",
+        [asset_bin, amount, rate, @referral_code, obo_bin]
+      )
+    end
+  end
+
   api(:borrow, "Borrow an asset from the Aave V3 Pool.",
     params: [
       asset: [kind: :value, description: "ERC-20 token contract address to borrow"],
@@ -403,18 +459,7 @@ defmodule Onchain.Aave.Pool do
   @spec borrow(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
           {:ok, String.t()} | {:error, term()}
   def borrow(asset, amount, on_behalf_of, opts) do
-    {network_opts, rate_mode, signer_opts} = split_write_opts(opts)
-
-    with {:ok, rate} <- resolve_interest_rate_mode(rate_mode),
-         {:ok, asset_bin} <- Address.validate(asset),
-         {:ok, obo_bin} <- Address.validate(on_behalf_of) do
-      send_pool_tx(
-        network_opts,
-        "borrow(address,uint256,uint256,uint16,address)",
-        [asset_bin, amount, rate, @referral_code, obo_bin],
-        signer_opts
-      )
-    end
+    send_pool_tx(build_borrow(asset, amount, on_behalf_of, opts), opts)
   end
 
   api(:borrow!, "Borrow an asset from the Aave V3 Pool. Raises on error.",
@@ -442,6 +487,30 @@ defmodule Onchain.Aave.Pool do
     end
   end
 
+  api(:build_repay, "Build a V3 Pool repay call without signing or sending.",
+    params: [
+      asset: [kind: :value, description: "ERC-20 token contract address to repay"],
+      amount: [kind: :value, description: "Amount to repay (raw integer, or max uint256 for full debt)"],
+      on_behalf_of: [kind: :value, description: "Address whose debt is being repaid"],
+      opts: [kind: :value, default: [], description: ":network (default :ethereum), :interest_rate_mode (:variable only)"]
+    ],
+    returns: %{type: "{:ok, map()} | {:error, term()}", description: "Pool address, hex calldata and zero ETH value"}
+  )
+
+  @spec build_repay(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
+          {:ok, call()} | {:error, term()}
+  def build_repay(asset, amount, on_behalf_of, opts \\ []) do
+    with {:ok, rate} <- resolve_interest_rate_mode(Keyword.get(opts, :interest_rate_mode, :variable)),
+         {:ok, asset_bin} <- Address.validate(asset),
+         {:ok, obo_bin} <- Address.validate(on_behalf_of) do
+      build_pool_call(
+        opts,
+        "repay(address,uint256,uint256,address)",
+        [asset_bin, amount, rate, obo_bin]
+      )
+    end
+  end
+
   api(:repay, "Repay a borrowed asset to the Aave V3 Pool.",
     params: [
       asset: [kind: :value, description: "ERC-20 token contract address to repay"],
@@ -463,18 +532,7 @@ defmodule Onchain.Aave.Pool do
   @spec repay(String.t() | binary(), non_neg_integer(), String.t() | binary(), keyword()) ::
           {:ok, String.t()} | {:error, term()}
   def repay(asset, amount, on_behalf_of, opts) do
-    {network_opts, rate_mode, signer_opts} = split_write_opts(opts)
-
-    with {:ok, rate} <- resolve_interest_rate_mode(rate_mode),
-         {:ok, asset_bin} <- Address.validate(asset),
-         {:ok, obo_bin} <- Address.validate(on_behalf_of) do
-      send_pool_tx(
-        network_opts,
-        "repay(address,uint256,uint256,address)",
-        [asset_bin, amount, rate, obo_bin],
-        signer_opts
-      )
-    end
+    send_pool_tx(build_repay(asset, amount, on_behalf_of, opts), opts)
   end
 
   api(:repay!, "Repay a borrowed asset to the Aave V3 Pool. Raises on error.",
@@ -528,25 +586,21 @@ defmodule Onchain.Aave.Pool do
     end
   end
 
-  # Pool-specific tx dispatch: looks up the Pool address, ABI-encodes the call,
-  # and delegates to Signer. Shared by supply/withdraw/borrow/repay. Pool-only
-  # by design — Faucet uses a different contract key and has only one call site.
-  @spec send_pool_tx(keyword(), String.t(), [term()], keyword()) ::
-          {:ok, String.t()} | {:error, term()}
-  defp send_pool_tx(network_opts, abi_sig, args, signer_opts) do
-    with {:ok, pool_addr} <- Contracts.address(:pool, network_opts),
-         {:ok, calldata_hex} <- Onchain.ABI.encode_hex_call(abi_sig, args) do
-      Signer.send_transaction(pool_addr, Hex.decode!(calldata_hex), signer_opts)
+  @spec build_pool_call(keyword(), String.t(), [term()]) :: {:ok, call()} | {:error, term()}
+  defp build_pool_call(opts, signature, args) do
+    with {:ok, pool} <- Contracts.address(:pool, opts),
+         {:ok, data} <- Onchain.ABI.encode_hex_call(signature, args) do
+      {:ok, %{to: pool, data: data, value: 0}}
     end
   end
 
-  # Separates :network and :interest_rate_mode from opts; remainder passes to Signer.
-  @spec split_write_opts(keyword()) :: {keyword(), atom(), keyword()}
-  defp split_write_opts(opts) do
-    {network_opts, rest} = Opts.split_network(opts)
-    {rate_mode, signer_opts} = Keyword.pop(rest, :interest_rate_mode, :variable)
-    {network_opts, rate_mode, signer_opts}
+  @spec send_pool_tx({:ok, call()} | {:error, term()}, keyword()) :: {:ok, String.t()} | {:error, term()}
+  defp send_pool_tx({:ok, call}, opts) do
+    signer_opts = Keyword.drop(opts, [:network, :interest_rate_mode])
+    Signer.send_transaction(call.to, Hex.decode!(call.data), signer_opts)
   end
+
+  defp send_pool_tx({:error, _} = error, _opts), do: error
 
   @doc false
   # Maps :variable → 2. Deployed ValidationLogic accepts only VARIABLE; :stable

@@ -45,6 +45,16 @@ defmodule Onchain.Aave.DebtTokenTest do
     end
   end
 
+  test "build_approve_delegation/3 encodes the delegatee and raw allowance on the debt token" do
+    assert {:ok, %{to: @valid_address, data: "0x" <> hex, value: 0}} =
+             DebtToken.build_approve_delegation(Onchain.Hex.decode!(@valid_address), @valid_address_2, @test_amount)
+
+    {:ok, delegatee} = Onchain.Address.validate(@valid_address_2)
+
+    assert Base.decode16!(hex, case: :mixed) ==
+             <<@approve_delegation_selector::binary, 0::96, delegatee::binary, @test_amount::256>>
+  end
+
   describe "approve_delegation/4" do
     test "returns error for invalid debt_token address" do
       assert {:error, {:invalid_address, "bad_token"}} =

@@ -31,6 +31,7 @@ defmodule Onchain.Aave.DebtToken do
   | Function | Purpose |
   |----------|---------|
   | `debt_token_address/3` | Resolve the variable debt token address for an asset |
+  | `build_approve_delegation/3` | Build credit delegation calldata without signing |
   | `approve_delegation/4` | Grant or revoke delegated borrow allowance (returns tx hash) |
   | `borrow_allowance/3` | Read delegated borrow allowance between two addresses |
   """
@@ -97,13 +98,32 @@ defmodule Onchain.Aave.DebtToken do
 
   @spec approve_delegation(String.t() | binary(), String.t() | binary(), non_neg_integer(), keyword()) ::
           {:ok, String.t()} | {:error, term()}
-  # --- borrow_allowance ---
   def approve_delegation(debt_token, delegatee, amount, opts) do
-    with {:ok, _debt_token_bin} <- Address.validate(debt_token),
+    with {:ok, call} <- build_approve_delegation(debt_token, delegatee, amount) do
+      Signer.send_transaction(call.to, Hex.decode!(call.data), opts)
+    end
+  end
+
+  api(:build_approve_delegation, "Build a credit delegation call without signing or sending.",
+    params: [
+      debt_token: [kind: :value, description: "Variable debt token contract address"],
+      delegatee: [kind: :value, description: "Address receiving delegated borrowing power"],
+      amount: [kind: :value, description: "Raw borrow allowance, or 0 to revoke"]
+    ],
+    returns: %{
+      type: "{:ok, map()} | {:error, term()}",
+      description: "Checksummed debt token address, 0x-prefixed calldata and zero native value"
+    }
+  )
+
+  @spec build_approve_delegation(String.t() | binary(), String.t() | binary(), non_neg_integer()) ::
+          {:ok, %{to: String.t(), data: String.t(), value: 0}} | {:error, term()}
+  def build_approve_delegation(debt_token, delegatee, amount) do
+    with {:ok, target} <- Address.checksum(debt_token),
          {:ok, delegatee_bin} <- Address.validate(delegatee),
          {:ok, calldata_hex} <-
            Onchain.ABI.encode_hex_call("approveDelegation(address,uint256)", [delegatee_bin, amount]) do
-      Signer.send_transaction(debt_token, Hex.decode!(calldata_hex), opts)
+      {:ok, %{to: target, data: calldata_hex, value: 0}}
     end
   end
 

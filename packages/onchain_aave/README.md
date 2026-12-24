@@ -54,6 +54,11 @@ See [V4_SCOPING.md](V4_SCOPING.md) for the pinned address book and naming aliase
 | `Onchain.Aave.V4.Spoke` | V4 Spoke reads (reserve/user data, position-manager checks) |
 | `Onchain.Aave.V4.TokenizationSpoke` | V4 ERC-4626 Tokenization Spoke reads (`lookup(hub, asset)`, share accounting, Hub/asset metadata) |
 
+Every write in `Pool`, `V4.PositionManager`, `DebtToken` and `Faucet` has a
+calldata-only `build_*` counterpart. For example, `Pool.build_supply(asset, amount, owner)`
+returns `{:ok, %{to: address, data: hex_calldata, value: 0}}` without RPC or signing.
+Both the target address and calldata are `0x`-prefixed strings.
+
 ## Discovery
 
 All modules use [descripex](https://hex.pm/packages/descripex) for self-describing APIs:

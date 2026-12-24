@@ -4,6 +4,7 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
   alias Onchain.Aave.Contracts
   alias Onchain.Aave.V4.PositionManager
   alias Onchain.Address
+  alias Onchain.Hex
   alias Onchain.RPCStub
   alias Onchain.Signer
 
@@ -195,6 +196,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
                    PositionManager.supply(@spoke, @reserve_id, @amount, @owner, [])
         end)
 
+      assert PositionManager.build_supply(@spoke, @reserve_id, @amount, @owner) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
+
       assert to == Contracts.address!(@giver)
       assert_on_behalf_of_calldata(calldata, @supply_selector, @spoke, @reserve_id, @amount, @owner)
     end
@@ -205,6 +209,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.repay(@spoke, @reserve_id, @amount, @owner, [])
         end)
+
+      assert PositionManager.build_repay(@spoke, @reserve_id, @amount, @owner) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
 
       assert to == Contracts.address!(@giver)
       assert_on_behalf_of_calldata(calldata, @repay_selector, @spoke, @reserve_id, @amount, @owner)
@@ -217,6 +224,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
                    PositionManager.borrow(@spoke, @reserve_id, @amount, @owner, [])
         end)
 
+      assert PositionManager.build_borrow(@spoke, @reserve_id, @amount, @owner) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
+
       assert to == Contracts.address!(@taker)
       assert_on_behalf_of_calldata(calldata, @borrow_selector, @spoke, @reserve_id, @amount, @owner)
     end
@@ -227,6 +237,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.withdraw(@spoke, @reserve_id, @amount, @owner, [])
         end)
+
+      assert PositionManager.build_withdraw(@spoke, @reserve_id, @amount, @owner) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
 
       assert to == Contracts.address!(@taker)
       assert_on_behalf_of_calldata(calldata, @withdraw_selector, @spoke, @reserve_id, @amount, @owner)
@@ -239,11 +252,17 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
                    PositionManager.approve_borrow(@spoke, @reserve_id, @spender, @amount, [])
         end)
 
+      assert PositionManager.build_approve_borrow(@spoke, @reserve_id, @spender, @amount) ==
+               {:ok, %{to: borrow_to, data: Hex.encode(borrow_data), value: 0}}
+
       {withdraw_to, withdraw_data} =
         capture_signer_args(fn ->
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.approve_withdraw(@spoke, @reserve_id, @spender, 0, [])
         end)
+
+      assert PositionManager.build_approve_withdraw(@spoke, @reserve_id, @spender, 0) ==
+               {:ok, %{to: withdraw_to, data: Hex.encode(withdraw_data), value: 0}}
 
       assert borrow_to == Contracts.address!(@taker)
       assert withdraw_to == borrow_to
@@ -258,11 +277,17 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
                    PositionManager.renounce_borrow_allowance(@spoke, @reserve_id, @owner, [])
         end)
 
+      assert PositionManager.build_renounce_borrow_allowance(@spoke, @reserve_id, @owner) ==
+               {:ok, %{to: borrow_to, data: Hex.encode(borrow_data), value: 0}}
+
       {withdraw_to, withdraw_data} =
         capture_signer_args(fn ->
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.renounce_withdraw_allowance(@spoke, @reserve_id, @owner, [])
         end)
+
+      assert PositionManager.build_renounce_withdraw_allowance(@spoke, @reserve_id, @owner) ==
+               {:ok, %{to: withdraw_to, data: Hex.encode(withdraw_data), value: 0}}
 
       assert borrow_to == Contracts.address!(@taker)
       assert withdraw_to == borrow_to
@@ -290,6 +315,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
                    PositionManager.set_user_position_manager(@spoke, @manager, true, [])
         end)
 
+      assert PositionManager.build_set_user_position_manager(Hex.decode!(@spoke), @manager, true) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
+
       assert to == @spoke
 
       assert_set_user_position_manager_calldata(
@@ -299,11 +327,14 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
         true
       )
 
-      {_to, revoke_data} =
+      {revoke_to, revoke_data} =
         capture_signer_args(fn ->
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.set_user_position_manager(@spoke, @manager, false, [])
         end)
+
+      assert PositionManager.build_set_user_position_manager(@spoke, @manager, false) ==
+               {:ok, %{to: revoke_to, data: Hex.encode(revoke_data), value: 0}}
 
       assert_set_user_position_manager_calldata(
         revoke_data,
@@ -319,6 +350,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.set_using_as_collateral(@spoke, @reserve_id, true, @owner, [])
         end)
+
+      assert PositionManager.build_set_using_as_collateral(Hex.decode!(@spoke), @reserve_id, true, @owner) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
 
       assert to == @spoke
 
@@ -352,9 +386,11 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
 
     test "update permission grants and revocations match independent cast selectors and ABI words" do
       # cast sig against Aave's IConfigPositionManager signatures.
-      for {fun, expected_selector} <- [
-            {&PositionManager.set_can_update_user_risk_premium_permission/4, <<0x83, 0xAA, 0xB1, 0xA7>>},
-            {&PositionManager.set_can_update_user_dynamic_config_permission/4, <<0xB0, 0xEB, 0x2C, 0xC7>>}
+      for {fun, builder, expected_selector} <- [
+            {&PositionManager.set_can_update_user_risk_premium_permission/4,
+             &PositionManager.build_set_can_update_user_risk_premium_permission/3, <<0x83, 0xAA, 0xB1, 0xA7>>},
+            {&PositionManager.set_can_update_user_dynamic_config_permission/4,
+             &PositionManager.build_set_can_update_user_dynamic_config_permission/3, <<0xB0, 0xEB, 0x2C, 0xC7>>}
           ],
           status <- [true, false] do
         {to, calldata} =
@@ -362,6 +398,7 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
             assert {:error, {:missing_option, :private_key}} = fun.(@spoke, @spender, status, [])
           end)
 
+        assert builder.(@spoke, @spender, status) == {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
         assert to == Contracts.address!(@config)
         {:ok, spoke} = Address.validate(@spoke)
         {:ok, delegatee} = Address.validate(@spender)
@@ -376,6 +413,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.set_using_as_collateral_on_behalf_of(@spoke, @reserve_id, false, @owner, [])
         end)
+
+      assert PositionManager.build_set_using_as_collateral_on_behalf_of(@spoke, @reserve_id, false, @owner) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
 
       assert to == Contracts.address!(@config)
 
@@ -396,11 +436,17 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
                    PositionManager.update_user_risk_premium_on_behalf_of(@spoke, @owner, [])
         end)
 
+      assert PositionManager.build_update_user_risk_premium_on_behalf_of(@spoke, @owner) ==
+               {:ok, %{to: premium_to, data: Hex.encode(premium_data), value: 0}}
+
       {config_to, config_data} =
         capture_signer_args(fn ->
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.update_user_dynamic_config_on_behalf_of(@spoke, @owner, [])
         end)
+
+      assert PositionManager.build_update_user_dynamic_config_on_behalf_of(@spoke, @owner) ==
+               {:ok, %{to: config_to, data: Hex.encode(config_data), value: 0}}
 
       assert premium_to == Contracts.address!(@config)
       assert config_to == premium_to
@@ -417,6 +463,9 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
           assert {:error, {:missing_option, :private_key}} =
                    PositionManager.set_can_set_using_as_collateral_permission(@spoke, @spender, true, [])
         end)
+
+      assert PositionManager.build_set_can_set_using_as_collateral_permission(@spoke, @spender, true) ==
+               {:ok, %{to: to, data: Hex.encode(calldata), value: 0}}
 
       assert to == Contracts.address!(@config)
 
@@ -501,7 +550,7 @@ defmodule Onchain.Aave.V4.PositionManagerTest do
 
     test "decodes raw revert bytes the same as 0x hex" do
       {:ok, hex} = Onchain.ABI.encode_hex_call("InsufficientBorrowAllowance(uint256,uint256)", [1, 2])
-      {:ok, raw} = Onchain.Hex.decode(hex)
+      {:ok, raw} = Hex.decode(hex)
 
       assert PositionManager.decode_revert(raw) == PositionManager.decode_revert(hex)
     end

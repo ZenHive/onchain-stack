@@ -18,6 +18,19 @@ defmodule Onchain.Aave.FaucetTest do
   # First 4 bytes of keccak256("mint(address,address,uint256)")
   @mint_selector <<0xC6, 0xC3, 0xBB, 0xE6>>
 
+  test "build_mint/4 encodes the token, recipient and raw amount for the Sepolia faucet" do
+    {:ok, faucet} = Contracts.address(:faucet, network: :sepolia)
+
+    assert {:ok, %{to: ^faucet, data: "0x" <> hex, value: 0}} =
+             Faucet.build_mint(@valid_token, @valid_to, @mint_amount, network: :sepolia)
+
+    {:ok, token} = Address.validate(@valid_token)
+    {:ok, recipient} = Address.validate(@valid_to)
+
+    assert Base.decode16!(hex, case: :mixed) ==
+             <<@mint_selector::binary, 0::96, token::binary, 0::96, recipient::binary, @mint_amount::256>>
+  end
+
   describe "mint/4" do
     test "returns error for invalid token address" do
       assert {:error, {:invalid_address, "not_an_address"}} =

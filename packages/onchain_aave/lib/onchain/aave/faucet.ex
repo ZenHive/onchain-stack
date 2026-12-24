@@ -21,6 +21,7 @@ defmodule Onchain.Aave.Faucet do
 
   | Function | Purpose |
   |----------|---------|
+  | `build_mint/4` | Build testnet mint calldata without signing |
   | `mint/4` | Mint test tokens from the faucet (returns tx hash) |
   | `mint!/4` | Same, raises on error |
   """
@@ -57,13 +58,33 @@ defmodule Onchain.Aave.Faucet do
   def mint(token, to, amount, opts) do
     {network_opts, signer_opts} = split_opts(opts)
 
+    with {:ok, call} <- build_mint(token, to, amount, network_opts) do
+      Signer.send_transaction(call.to, Hex.decode!(call.data), signer_opts)
+    end
+  end
+
+  api(:build_mint, "Build a testnet faucet call without signing or sending.",
+    params: [
+      token: [kind: :value, description: "ERC-20 token contract address to mint"],
+      to: [kind: :value, description: "Recipient address"],
+      amount: [kind: :value, description: "Raw token amount to mint"],
+      opts: [kind: :value, description: "Required: :network (:sepolia or :base_sepolia)"]
+    ],
+    returns: %{
+      type: "{:ok, map()} | {:error, term()}",
+      description: "Faucet target, 0x-prefixed calldata and zero native value"
+    }
+  )
+
+  @spec build_mint(String.t() | binary(), String.t() | binary(), non_neg_integer(), keyword()) ::
+          {:ok, %{to: String.t(), data: String.t(), value: 0}} | {:error, term()}
+  def build_mint(token, to, amount, opts) do
     with {:ok, token_bin} <- Address.validate(token),
-         # --- mint! ---
          {:ok, to_bin} <- Address.validate(to),
-         {:ok, faucet_addr} <- Contracts.address(:faucet, network_opts),
+         {:ok, faucet_addr} <- Contracts.address(:faucet, opts),
          {:ok, calldata_hex} <-
            Onchain.ABI.encode_hex_call("mint(address,address,uint256)", [token_bin, to_bin, amount]) do
-      Signer.send_transaction(faucet_addr, Hex.decode!(calldata_hex), signer_opts)
+      {:ok, %{to: faucet_addr, data: calldata_hex, value: 0}}
     end
   end
 

@@ -4,6 +4,15 @@ Completed roadmap tasks. For upcoming work, see [ROADMAP.md](ROADMAP.md).
 
 ---
 
+## Unreleased
+
+### Added
+
+- Every write in `Onchain.Aave.Pool`, `Onchain.Aave.V4.PositionManager`,
+  `Onchain.Aave.DebtToken` and `Onchain.Aave.Faucet` now has a `build_*` counterpart.
+  It returns `{:ok, %{to: address, data: hex_calldata, value: 0}}` without RPC
+  or signing. The existing send functions use the same builders.
+
 ## v0.8.0 — Aave V4 registry re-sync (2026-12-21)
 
 ### Changed
