@@ -73,6 +73,41 @@ defmodule Onchain.RPC do
   indistinguishable from a genuine bad-params error), reach the caller as
   `{:error, {:rpc_error, map}}` exactly as before.
 
+  ### Pre-flight for historical queries
+
+  A refusal such as `-32001` does not say whether the block is out of the node's
+  reach or the call is wrong. Two methods answer that before the query is sent:
+
+  - `eth_config/1` (EIP-7910) reports the chain id and fork id of the current,
+    next and last fork, so you can confirm the node is on the expected chain and
+    fork.
+  - `eth_capabilities/1` reports a retention window for each resource.
+    `Onchain.RPC.Capabilities.servability/3` reads the window of the resource the
+    query needs and returns `:servable`, `{:unservable, reason}` or
+    `{:unknown, reason}`.
+
+        with {:ok, capabilities} <- Onchain.RPC.eth_capabilities(opts),
+             :servable <- Onchain.RPC.Capabilities.servability(capabilities, :state, block) do
+          Onchain.RPC.get_balance(address, Keyword.put(opts, :block, block))
+        end
+
+  There is no single oldest block for a node. The archive node behind this
+  repo's tests keeps state from genesis but serves proofs only at the head, and a
+  full Geth keeps every block but only 128 blocks of state.
+
+  A receipt lookup by transaction hash is never reported as `:servable`. It also
+  needs the node's transaction index, and Geth before v1.17.8 left that limit out
+  of `receipts.oldestBlock`
+  ([go-ethereum#35781](https://github.com/ethereum/go-ethereum/issues/35781)).
+  Such a node answers `{:ok, nil}` from `get_transaction_receipt/2` for a receipt
+  inside its reported window, the same answer as for an unknown hash. Pass
+  `:receipts_by_hash` for these lookups.
+
+  Support is uneven, because `eth_capabilities` is recent and not an EIP. A node
+  without it returns a refusal, usually `{:error, {:method_not_found, map}}`,
+  which says nothing about what the node retains. The library does not cache the
+  report or act on it.
+
 
   ## Input adapters and bang functions
 
@@ -277,6 +312,8 @@ defmodule Onchain.RPC do
     @moduledoc """
     Deserialized `eth_capabilities` report used to determine which historical
     resources a node can serve.
+
+    `servability/3` turns the report into a decision for one resource and block.
     """
 
     alias __MODULE__.DeleteStrategy
@@ -330,6 +367,24 @@ defmodule Onchain.RPC do
 
     defstruct [:head, :state, :tx, :logs, :receipts, :blocks, :stateproofs]
 
+    @typedoc "Resource a historical query depends on. See `servability/3` for the methods behind each one."
+    @type resource :: :state | :stateproofs | :blocks | :transactions | :receipts | :receipts_by_hash | :logs
+
+    @typedoc "Pre-flight decision returned by `servability/3`."
+    @type servability ::
+            :servable
+            | {:unservable, :disabled | {:before_oldest_block, non_neg_integer()} | {:after_head, non_neg_integer()}}
+            | {:unknown, :not_reported | :invalid_report | :transaction_index}
+
+    @resource_fields %{
+      state: :state,
+      stateproofs: :stateproofs,
+      blocks: :blocks,
+      transactions: :tx,
+      receipts: :receipts,
+      logs: :logs
+    }
+
     @doc """
     Decodes an `eth_capabilities` result while ignoring unknown fields.
     """
@@ -345,6 +400,96 @@ defmodule Onchain.RPC do
         stateproofs: deserialize_resource(params["stateproofs"])
       }
     end
+
+    @doc ~S"""
+    Decides from a capability report whether the node can serve `block` for one resource.
+
+    Pick the resource by the method you are about to call:
+
+    | Resource | Methods |
+    | --- | --- |
+    | `:state` | `eth_call`, `eth_getBalance`, `eth_getCode`, `eth_getStorageAt`, `eth_getTransactionCount` |
+    | `:stateproofs` | `eth_getProof` |
+    | `:blocks` | `eth_getBlockByNumber`, `eth_getBlockByHash` |
+    | `:transactions` | `eth_getTransactionByHash` |
+    | `:receipts` | `eth_getBlockReceipts` |
+    | `:receipts_by_hash` | `eth_getTransactionReceipt` |
+    | `:logs` | `eth_getLogs`; check the first block of the range |
+
+    Returns:
+
+    - `:servable` when `block` lies between the resource's `oldest_block` and the head.
+    - `{:unservable, reason}` when the resource is `:disabled`, or `block` is
+      `{:before_oldest_block, oldest}` or `{:after_head, head}`.
+    - `{:unknown, :not_reported}` when the report lacks the resource, its
+      `oldest_block` or the head.
+    - `{:unknown, :invalid_report}` when those fields contradict the spec: `disabled`
+      is not a boolean, a block number is not a non-negative integer, or
+      `oldest_block` is above the head.
+    - `{:unknown, :transaction_index}` for `:receipts_by_hash` inside the receipts
+      window.
+
+    The decision uses `oldest_block`, not `delete_strategy`. A window moves with the
+    head, so a block close to the boundary can be pruned between the report and the
+    query. A load-balanced endpoint may also answer the two from different nodes.
+
+    ## Receipts by transaction hash
+
+    `eth_getTransactionReceipt` finds the block through the transaction index, which
+    can be shorter than the receipts window. Geth before v1.17.8 reports
+    `receipts.oldestBlock` without that limit and answers `null` for receipts inside
+    the window ([go-ethereum#35781](https://github.com/ethereum/go-ethereum/issues/35781)).
+    Later versions raise `receipts.oldestBlock` to the index tail, so there `:receipts`
+    can report `:before_oldest_block` for a block whose receipts
+    `eth_getBlockReceipts` still returns. The report does not say which rule the node
+    follows.
+
+    ## Examples
+
+        iex> alias Onchain.RPC.Capabilities
+        iex> capabilities =
+        ...>   Capabilities.deserialize(%{
+        ...>     "head" => %{"number" => "0x3e8"},
+        ...>     "state" => %{"disabled" => false, "oldestBlock" => "0x384"},
+        ...>     "blocks" => %{"disabled" => false, "oldestBlock" => "0x0"},
+        ...>     "receipts" => %{"disabled" => false, "oldestBlock" => "0x0"}
+        ...>   })
+        iex> Capabilities.servability(capabilities, :blocks, 100)
+        :servable
+        iex> Capabilities.servability(capabilities, :state, 100)
+        {:unservable, {:before_oldest_block, 900}}
+        iex> Capabilities.servability(capabilities, :receipts_by_hash, 100)
+        {:unknown, :transaction_index}
+    """
+    @spec servability(t(), resource(), non_neg_integer()) :: servability()
+    def servability(%__MODULE__{} = capabilities, :receipts_by_hash, block) do
+      with :servable <- servability(capabilities, :receipts, block), do: {:unknown, :transaction_index}
+    end
+
+    def servability(%__MODULE__{} = capabilities, resource, block)
+        when is_map_key(@resource_fields, resource) and is_integer(block) and block >= 0 do
+      capabilities
+      |> Map.fetch!(Map.fetch!(@resource_fields, resource))
+      |> decide(capabilities.head, block)
+    end
+
+    @spec decide(Resource.t() | nil, Head.t() | nil, non_neg_integer()) :: servability()
+    defp decide(%Resource{disabled: true}, _head, _block), do: {:unservable, :disabled}
+
+    defp decide(%Resource{disabled: disabled, oldest_block: oldest}, %Head{number: head}, block)
+         when disabled in [false, nil] and is_integer(oldest) and is_integer(head) and oldest >= 0 and oldest <= head do
+      cond do
+        block < oldest -> {:unservable, {:before_oldest_block, oldest}}
+        block > head -> {:unservable, {:after_head, head}}
+        true -> :servable
+      end
+    end
+
+    defp decide(nil, _head, _block), do: {:unknown, :not_reported}
+    defp decide(_resource, nil, _block), do: {:unknown, :not_reported}
+    defp decide(%Resource{oldest_block: nil}, _head, _block), do: {:unknown, :not_reported}
+    defp decide(_resource, %Head{number: nil}, _block), do: {:unknown, :not_reported}
+    defp decide(_resource, _head, _block), do: {:unknown, :invalid_report}
 
     @spec deserialize_head(map() | nil) :: Head.t() | nil
     defp deserialize_head(nil), do: nil
@@ -1426,6 +1571,9 @@ defmodule Onchain.RPC do
 
   @doc ~S"""
   Returns the node's head and resource-retention capabilities.
+
+  Pass the result to `Onchain.RPC.Capabilities.servability/3` to decide whether the
+  node can serve a historical query.
 
   ## Examples
 

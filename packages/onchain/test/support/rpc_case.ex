@@ -20,8 +20,15 @@ defmodule Onchain.RPCCase do
     ExUnit.Assertions.flunk("""
     Missing Ethereum RPC URL!
 
-    Set one of these environment variables:
-      export ETHEREUM_API_URL="https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY"
+    Use a mainnet archive node. Several suites read historical state or pin
+    archive-only answers. Start the tunnel to the archive node and point the tests at it:
+
+      ssh -L 8545:127.0.0.1:8545 blockwatch-one
+      export ETHEREUM_API_URL=http://localhost:8545
+
+    ETH_RPC_URL is read when ETHEREUM_API_URL is unset. Suites that need no archive
+    node also run against a hosted endpoint:
+
       export ETH_RPC_URL="https://mainnet.infura.io/v3/YOUR_KEY"
     """)
   end

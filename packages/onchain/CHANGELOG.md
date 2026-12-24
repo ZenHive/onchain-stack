@@ -4,6 +4,12 @@ Completed roadmap tasks.
 
 ---
 
+## Unreleased
+
+### Added
+
+- `Onchain.RPC.Capabilities.servability/3` decides from an `eth_capabilities/1` report whether a node can serve a block for one resource (`:state`, `:stateproofs`, `:blocks`, `:transactions`, `:receipts`, `:receipts_by_hash` or `:logs`). It returns `:servable`, `{:unservable, reason}` or `{:unknown, reason}`. Receipt lookups by hash are never `:servable`, because Geth before v1.17.8 leaves the transaction-index limit out of `receipts.oldestBlock` (go-ethereum#35781). README § "Node compatibility" records what an archive node and two hosted endpoints answer to `eth_config` and `eth_capabilities`.
+
 ## v0.18.0 (2026-12-21)
 
 ### Changed

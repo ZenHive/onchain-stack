@@ -95,6 +95,48 @@ fee from `eth_feeHistory`, which Alchemy and Infura mainnet serve; it does not c
 `eth_blobBaseFee`. The probe, the hosted refusals, and why fee history won are in
 `docs/base-fee-portability.md`.
 
+### Checking a node before a historical query
+
+`Onchain.RPC.eth_config/1` (EIP-7910) reports the chain id and fork id a node is on.
+`Onchain.RPC.eth_capabilities/1` reports how much history it keeps, separately for each
+resource. `Onchain.RPC.Capabilities.servability/3` turns that report into a decision:
+
+```elixir
+alias Onchain.RPC.Capabilities
+
+{:ok, capabilities} = Onchain.RPC.eth_capabilities()
+
+case Capabilities.servability(capabilities, :state, 18_000_000) do
+  :servable -> Onchain.RPC.get_balance(address, block: 18_000_000)
+  {:unservable, reason} -> {:error, reason}    # e.g. {:before_oldest_block, 26_699_285}
+  {:unknown, reason} -> {:error, reason}       # the report cannot answer this
+end
+```
+
+Pass the resource the query depends on: `:state`, `:stateproofs`, `:blocks`,
+`:transactions`, `:receipts`, `:receipts_by_hash` or `:logs`. The windows differ on the
+same node, so there is no single oldest block to compare against.
+
+Observed on mainnet, 2026-12-24:
+
+| Endpoint | `eth_config` | `eth_capabilities` |
+| --- | --- | --- |
+| Archive reth v2.12.1 | chain 1, fork id `0x07c9462e` | state, blocks, transactions, receipts and logs from block 0; proofs only at the head |
+| `ethereum-rpc.publicnode.com` (Geth v1.17.11) | the same | blocks, transactions and receipts from block 0; state and proofs for 128 blocks; logs for 2,350,000 blocks |
+| `cloudflare-eth.com` | `{:error, {:method_not_found, map}}` (`-32601`) | `{:error, {:method_not_found, map}}` (`-32601`) |
+
+`eth_capabilities` is recent and not an EIP, so expect refusals. A refusal says nothing
+about what the node retains.
+
+**Receipts by transaction hash.** `eth_getTransactionReceipt` also needs the node's
+transaction index, which can be shorter than its receipts window. Geth before v1.17.8
+does not include that limit in `receipts.oldestBlock`
+([go-ethereum#35781](https://github.com/ethereum/go-ethereum/issues/35781)), so
+`get_transaction_receipt/2` can return `{:ok, nil}` for a receipt inside the window.
+`:receipts_by_hash` therefore returns `{:unknown, :transaction_index}` there, never
+`:servable`. If you know the block, `Onchain.RPC.eth_get_block_receipts/2` does not need
+the index.
+
 If you hit a method that works on your node but not on a common hosted provider, that's a
 portability bug worth reporting.
 

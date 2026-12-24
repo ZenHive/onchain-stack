@@ -162,7 +162,10 @@ defmodule Onchain.RPC.TransportIntegrationTest do
       config = live_result!("eth_config", Onchain.RPC.eth_config(live_opts()))
 
       assert config.current.chain_id == 1
-      assert byte_size(config.current.fork_id) == 4
+      # EIP-2124 fork id and activation time of the fork active since 2026-01-07.
+      # Update both when mainnet activates its next fork.
+      assert config.current.fork_id == <<0x07C9462E::32>>
+      assert config.current.activation_time == 1_767_747_671
       assert config.current.precompiles["KZG_POINT_EVALUATION"] == <<10::160>>
 
       assert config.current.system_contracts["BEACON_ROOTS_ADDRESS"] ==
