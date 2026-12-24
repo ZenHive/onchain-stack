@@ -6142,7 +6142,7 @@ phase = 4006
 bundle = "onchain_aave_v3_write_gaps"
 target_repo = "onchain_aave"
 milestone = "onchain_aave_v0_7"
-status = "pending"
+status = "done"
 title = "Calldata-only mode for every Aave write: build without sending"
 scores = { d = 4, b = 8, u = 7 }
 acceptance_criteria = ["Every existing write in Pool, V4.PositionManager, DebtToken and Faucet has a public calldata-building counterpart returning the target address and calldata (and value where applicable) with no RPC, nonce, key or signing dependency", "The existing send functions route through the same builders, so the encoding exists exactly once and the send path's contract is unchanged", "Each builder is pinned by a unit test asserting the 4-byte selector and argument encoding", "A fork integration test via onchain_evm executes at least one built calldata (a supply) by impersonating a real holder and asserts the domain effect on balances, not the shape", "A unit test in this package proves byte-equality between the package's supply and borrow builders and the calldata aave_sim's `lib/aave_sim/execution.ex` produces for the same asset, amount, on-behalf-of, rate mode and referral inputs, and pins the repay and withdraw builders against recorded reference vectors (aave_sim has no committed calldata fixtures; record the vectors as fixtures here); ERC-20 `approve` is not an onchain_aave write — aave_sim's approve maps to Onchain.ERC20, not to a builder here; the one-for-one replacement is filed as a follow-up in aave_sim's roadmap", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
@@ -6161,8 +6161,14 @@ Dispatch trigger: money-path write-surface reshape requiring fork evidence.
 (2026-09-29 review) 4058 and 4060 now depend on this task so their new writes are born builder-first instead of being reshaped afterwards.
 Update 2026-09-23: aave_sim did not wait — lib/aave_sim/execution.ex carries hand-rolled calldata-only approve/borrow/supply builders, and its Safe and DeleGator batches compose exactly those (aave_sim tasks 118, 146, 147 done). The consumer therefore exists as concrete code to replace, not as a milestone to unblock: the builders here must expose supply/borrow/repay/withdraw with asset, amount, on-behalf-of and referral semantics aave_sim can adopt one-for-one. This is also the only rail prerequisite that survived the rail decision — 3097/3098 and 4072/4073 are superseded, 3095/3096 are adapter work.
 """
+implemented = "Added 22 public calldata builders returning {:ok, %{to, data, value}} across Pool (4), V4.PositionManager (16), DebtToken (1), and Faucet (1) with uniform hex targets; routed all existing send wrappers through them; pinned selectors/arguments, aave_sim/cast reference fixtures, and a pinned-block (20_000_000) onchain_evm mainnet fork integration test via Onchain.RPCCase.rpc_url!/0."
+delivered_by = "codex"
+verified = true
+verified_by = "claude"
 created_at = "2026-08-28"
 scored_at = "2026-12-23"
+done_at = "2026-12-24"
+shipped_in = "f71255fac74d84be4c3a59f1592ed43d4fe698d6"
 
 [[task]]
 id = 4072
@@ -9770,12 +9776,14 @@ id = "8015"
 phase = 8003
 bundle = "onchain_tempo_faucet_ex"
 target_repo = "onchain_tempo"
-status = "pending"
+status = "done"
 title = "Delete Onchain.Tempo.Faucet in the 0.15.0 breaking release and move onchain_tempo's own tests onto faucet_ex"
 scores = { d = 3, b = 6, u = 7 }
+depends_on = [9036]
 acceptance_criteria = ["`Onchain.Tempo.Faucet` and `test/onchain/tempo/faucet_test.exs` are deleted; nothing under packages/onchain_tempo/lib references faucet_ex.", "`packages/onchain_tempo/mix.exs` declares `sibling(:faucet_ex, \"~> 0.2\", only: [:dev, :test])`; `ONCHAIN_PUBLISH=1 bin/publish-prep.sh check onchain_tempo` passes with no dependency excluded.", "`test/onchain/tempo/integration/moderato_test.exs` and `signing_invariants_test.exs` fund wallets through faucet_ex; the Moderato integration test funds a fresh wallet (`TEMPO_RPC_URL` set), output cited in the task outcome, and a missing endpoint fails loudly with the setup needed.", "`packages/onchain_tempo/CHANGELOG.md` records the removal as a breaking change in onchain_tempo 0.15.0 with a migration line pointing at `Faucet.Source.Tempo` / `Faucet.EVM.fresh_funded_wallet/3`; README points users at faucet_ex.", "`Onchain.Tempo.RPC` sends its JSON-RPC requests through `Onchain.RPC.call/3` instead of its private Req client; the public functions keep their signatures and error shapes, pinned by the existing tests.", "Hand-rolled hex encode/decode in packages/onchain_tempo/lib (transaction.ex, tip20.ex, rpc.ex, codec.ex, transfer.ex) is replaced by `Onchain.Hex` / `Onchain.Address`; no `Base.encode16`/`Base.decode16` call remains there unless a comment names why the shared helper does not fit.", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Keeping a deprecated Onchain.Tempo.Faucet for a release cycle; mpp has already migrated (mpp/test/support/faucet_wallet.ex).", "Changing the faucet_ex library; it lives in packages/faucet_ex (0.2.1) and uses Onchain.*."]
 files_to_modify = ["packages/onchain_tempo/lib/onchain/tempo/faucet.ex", "packages/onchain_tempo/mix.exs", "packages/onchain_tempo/test/onchain/tempo/integration/moderato_test.exs", "packages/onchain_tempo/test/onchain/tempo/integration/signing_invariants_test.exs", "packages/onchain_tempo/CHANGELOG.md"]
+touches = ["packages/onchain_tempo/mix.exs", "packages/onchain_tempo/mix.lock", "packages/onchain_tempo/lib/onchain/tempo/faucet.ex", "packages/onchain_tempo/lib/onchain/tempo/rpc.ex", "packages/onchain_tempo/lib/onchain/tempo/transaction.ex", "packages/onchain_tempo/lib/onchain/tempo/tip20.ex", "packages/onchain_tempo/lib/onchain/tempo/codec.ex", "packages/onchain_tempo/lib/onchain/tempo/transfer.ex", "packages/onchain_tempo/test/", "packages/onchain_tempo/CHANGELOG.md", "packages/onchain_tempo/README.md"]
 assignee = "grok"
 model = "grok-4.7"
 body = """`Onchain.Tempo.Faucet` (`rpc_url/0`, `fund_address/2`, `fresh_funded_wallet/1`, a private Req JSON-RPC client) was extracted into `packages/faucet_ex` (Hex 0.2.1, using `Onchain.*`) as `Faucet.Source.Tempo`, plus the chain-agnostic `Faucet.ensure_min_balance/4` and `Faucet.EVM.fresh_funded_wallet/3`. Option names already match (`:rpc_url`, `:req_options`, `:fee_token`, `:timeout`).
@@ -9784,10 +9792,14 @@ Delete `Onchain.Tempo.Faucet` outright as a breaking change in `onchain_tempo 0.
 
 Two cleanups ride along in the same release: (1) `Onchain.Tempo.RPC` (`lib/onchain/tempo/rpc.ex`) still carries its own Req JSON-RPC client; route it through `Onchain.RPC.call/3`. (2) `transaction.ex`, `tip20.ex`, `codec.ex`, and `transfer.ex` hand-roll hex with `Base.encode16`/`Base.decode16`; replace with `Onchain.Hex` / `Onchain.Address`. Keep `TEMPO-*` spec behaviour (`docs/specs/onchain-tempo-native.md`) byte-identical.
 """
+implemented = 'Deleted Onchain.Tempo.Faucet and faucet_test.exs (0.15.0 breaking change recorded in CHANGELOG.md/README.md; @version kept at 0.14.0 until release/NIF cut); declared sibling(:faucet_ex, "~> 0.2", only: [:dev, :test]) and migrated moderato/signing_invariants/native_encoding integration tests onto faucet_ex (Moderato live 6/6 passed); routed Onchain.Tempo.RPC through Onchain.RPC.call/3 preserving all error contracts; replaced hand-rolled hex in lib/ with Onchain.Hex/Onchain.Address.'
+delivered_by = "codex"
+verified = true
+verified_by = "claude"
 created_at = "2026-09-23"
 scored_at = "2026-12-23"
-depends_on = [9036]
-touches = ["packages/onchain_tempo/mix.exs", "packages/onchain_tempo/mix.lock", "packages/onchain_tempo/lib/onchain/tempo/faucet.ex", "packages/onchain_tempo/lib/onchain/tempo/rpc.ex", "packages/onchain_tempo/lib/onchain/tempo/transaction.ex", "packages/onchain_tempo/lib/onchain/tempo/tip20.ex", "packages/onchain_tempo/lib/onchain/tempo/codec.ex", "packages/onchain_tempo/lib/onchain/tempo/transfer.ex", "packages/onchain_tempo/test/", "packages/onchain_tempo/CHANGELOG.md", "packages/onchain_tempo/README.md"]
+done_at = "2026-12-24"
+shipped_in = "8ab152cc36dcad64eb842f620b76d841ed8c4343"
 
 [[task]]
 id = "4074"
@@ -10262,7 +10274,7 @@ phase = 5008
 bundle = "onchain_aerodrome_evidence_release"
 target_repo = "onchain_aerodrome"
 milestone = "onchain_aerodrome_v0_3"
-status = "pending"
+status = "done"
 title = "Tiered per-module coverage gate: 95 percent for Analytics.* and Math.*, 80 percent elsewhere"
 scores = {d = 3, b = 7, u = 7}
 markers = []
@@ -10280,8 +10292,14 @@ DISPATCH NOTE: this makes every module's coverage a landing invariant, so dispat
 
 AUTHORITY: the coverage report mix test.json --cover writes, measured on the current tree.
 """
+implemented = "Added Mix.Tasks.Coverage.Gate enforcing 95% for Analytics.*/Math.* and 80% elsewhere, failing loudly on missing/empty/malformed reports; brought existing modules above 80% with focused tests; chained coverage.gate after test.json --cover in precommit.full, raised --cover-threshold to the measured 88.17% baseline, synced AGENTS.md, and updated root test/alias_separation_test.exs."
+delivered_by = "claude"
+verified = true
+verified_by = "codex"
 created_at = "2026-09-29"
 scored_at = "2026-12-23"
+done_at = "2026-12-24"
+shipped_in = "9e50d4497d7f99b5ecfbd470eac5c4bec9194cb8"
 [[task]]
 id = 5038
 phase = 5008

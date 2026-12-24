@@ -18,14 +18,14 @@
 - **target_version:** 0.9.0
 - **status:** 🔄 active
 - **hypothesis:** Tests whether onchain_aave can cover the remaining V3.7 position-management flows, typed reserve reads and V4 Tokenization Spoke writes with live evidence against deployed contracts, and build every write as calldata for consumers such as aave_sim. (Retargeted to 0.9.0 after 0.7.0 shipped the Onchain.* rename and 0.8.0 shipped the V4 address-book resync.)
-- **pinned tasks:** 0/5 done
+- **pinned tasks:** 1/5 done
 
 ### onchain_aerodrome_v0_3 — [onchain_aerodrome] Bindings, Sugar read API and math
 
 - **target_version:** 0.4.0
 - **status:** ⬜ pending
 - **hypothesis:** Tests whether the remaining Sugar/Voter/factory bindings, the ergonomic read API and the Slipstream/Solidly math can ship graded by deployed contracts — the read layer the analytics build on. (Retargeted to 0.4.0 after 0.3.0 shipped the Onchain.* rename.)
-- **pinned tasks:** 0/13 done
+- **pinned tasks:** 1/13 done
 
 ### onchain_aerodrome_v0_4 — [onchain_aerodrome] Prices and analytics
 
@@ -473,7 +473,7 @@
 | Task 4060 | ⬜ | 🎁 **onchain_aave_v3_write_gaps** · 🚀 **onchain_aave_v0_7** · *Onchain.Aave.Pool* · Onchain.Aave.Pool — setUserUseReserveAsCollateral and repayWithATokens [D:4/B:7/U:7 → Eff:1.75] 🚀 |
 | Task 4061 | ⬜ | 🎁 **onchain_aave_v3_write_gaps** · 🚀 **onchain_aave_v0_7** · *Onchain.Aave.Pool* · Expose typed direct reserve data and normalized index reads [D:4/B:5/U:5 → Eff:1.25] 📋 |
 | Task 4062 | ✅ | 🎁 **onchain_aave_v3_write_gaps** · Make the integration gate settle: bound math_revm runtime so --include integration terminates [D:4/B:7/U:8 → Eff:1.88?] 🚀 |
-| Task 4071 | ⬜ | 🎁 **onchain_aave_v3_write_gaps** · 🚀 **onchain_aave_v0_7** · *Onchain.Aave* · Calldata-only mode for every Aave write: build without sending [D:4/B:8/U:7 → Eff:1.88] 🚀 |
+| Task 4071 | ✅ | 🎁 **onchain_aave_v3_write_gaps** · 🚀 **onchain_aave_v0_7** · *Onchain.Aave* · Calldata-only mode for every Aave write: build without sending [D:4/B:8/U:7 → Eff:1.88] 🚀 |
 | Task 4072 | ⛔ | 🎁 **onchain_aave_v3_write_gaps** · *Onchain.Aave.Pool* · Pool flash-loan surface: flashLoanSimple and flashLoan builders plus premium reads [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 4074 | ⬜ | 🎁 **onchain_aave_faucet_ex** · Fund onchain_aave's integration tests through faucet_ex and generate the fork-override literals [D:4/B:6/U:7 → Eff:1.62] 🚀 |
 <!-- TASKS:END -->
@@ -579,7 +579,7 @@
 | Task 5032 `[P]` | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.AbiDrift* · Runnable ABI-drift detector: re-fetch every priv/abis entry and diff selector sets [D:4/B:7/U:7 → Eff:1.75] 🚀 |
 | Task 5033 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome* · Live integration proof of the full read, analytics and price surface across two endpoints [D:4/B:8/U:9 → Eff:2.12] 🎯 |
 | Task 5034 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · *OnchainAerodrome* · 📝 Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run [D:3/B:6/U:7 → Eff:2.17] 🎯 |
-| Task 5037 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · Tiered per-module coverage gate: 95 percent for Analytics.* and Math.*, 80 percent elsewhere [D:3/B:7/U:7 → Eff:2.33] 🎯 |
+| Task 5037 | ✅ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · Tiered per-module coverage gate: 95 percent for Analytics.* and Math.*, 80 percent elsewhere [D:3/B:7/U:7 → Eff:2.33] 🎯 |
 | Task 5038 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_4** · 📝 Cut 0.5.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run [D:3/B:6/U:7 → Eff:2.17] 🎯 |
 <!-- TASKS:END -->
 
@@ -690,7 +690,7 @@
 | Task 8012 | ✅ | 🎁 **onchain_tempo_verification** · 🔒 Mutation-grade 0x76 transaction and signing invariants [D:5/B:9/U:8 → Eff:1.7?] 🚀 |
 | Task 8013 | ⛔ | 🎁 **onchain_tempo_verification** · 🔒 Verify optional 0x76 key_authorization across encode, sign, and recover [D:5/B:7/U:4 → Eff:1.1?] 📋 |
 | Task 8014 | ✅ | 🎁 **onchain_tempo_verification** · 🔒 Normalize ECDSA signatures to low-s before Curvy recovery in Onchain.Tempo.Transaction and report the curvy recover_key recid bug upstream [D:3/B:6/U:5 → Eff:1.83?] 🚀 |
-| Task 8015 | ⬜ | 🎁 **onchain_tempo_faucet_ex** · Delete Onchain.Tempo.Faucet in the 0.15.0 breaking release and move onchain_tempo's own tests onto faucet_ex [D:3/B:6/U:7 → Eff:2.17] 🎯 |
+| Task 8015 | ✅ | 🎁 **onchain_tempo_faucet_ex** · Delete Onchain.Tempo.Faucet in the 0.15.0 breaking release and move onchain_tempo's own tests onto faucet_ex [D:3/B:6/U:7 → Eff:2.17] 🎯 |
 <!-- TASKS:END -->
 
 ---
