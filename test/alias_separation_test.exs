@@ -31,13 +31,16 @@ defmodule AliasSeparationTest do
       expected =
         baseline
         |> AliasGraph.expand("ci")
-        |> Enum.map(fn step ->
+        |> Enum.flat_map(fn step ->
           if @relative == "packages/onchain_aerodrome/mix.exs" and
                step == inspect("cmd env MIX_ENV=test mix test.json --cover --cover-threshold 65 --exclude integration") do
-            # Preserve dispatch's Foundry bootstrap in the full coverage run.
-            ~s|~s(cmd env MIX_ENV=test sh -c 'PATH="$HOME/.foundry/bin:$PATH" exec mix test.json --cover --cover-threshold 65 --exclude integration')|
+            # Preserve dispatch's Foundry bootstrap, raised coverage baseline, and tiered coverage gate.
+            [
+              ~s|~s(cmd env MIX_ENV=test sh -c 'mkdir -p cover; PATH="$HOME/.foundry/bin:$PATH" mix test.json --cover --cover-threshold 88.17 --exclude integration --output cover/test.json; status=$?; cat cover/test.json; exit $status')|,
+              inspect("coverage.gate")
+            ]
           else
-            step
+            [step]
           end
         end)
 

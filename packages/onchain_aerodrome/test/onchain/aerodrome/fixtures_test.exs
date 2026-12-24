@@ -241,6 +241,34 @@ defmodule Onchain.Aerodrome.FixturesTest do
       end
     end
 
+    test "run/1 rejects options it does not know" do
+      assert_raise Mix.Error, ~r/invalid arguments: .*--blok/, fn ->
+        CaptureFixtures.run(["--blok", "1"])
+      end
+    end
+
+    @tag :tmp_dir
+    test "failed or wrong RPC answers abort before any file is written", %{tmp_dir: dir} do
+      out = Path.join(dir, "aborted")
+
+      for {key, stub, message} <- [
+            {:chain_id, fn -> {:ok, 1} end, ~r/expected chain_id 8453 \(Base\), got 1/},
+            {:chain_id, fn -> {:error, :timeout} end, ~r/eth_chainId failed: :timeout/},
+            {:get_block, fn _ -> {:ok, nil} end, ~r/missing timestamp: nil/},
+            {:get_block, fn _ -> {:error, :timeout} end, ~r/eth_getBlockByNumber 12345678 failed: :timeout/},
+            {:eth_call, fn _, _, _, _, _, _ -> {:error, :reverted} end, ~r/eth_call count\(\) failed: :reverted/},
+            {:eth_call, fn _, _, _, _, _, _ -> {:ok, "0x"} end, ~r/decode count\(\) failed/}
+          ] do
+        opts = out |> stub_opts() |> Keyword.put(key, stub)
+
+        capture_io(fn ->
+          assert_raise Mix.Error, message, fn -> CaptureFixtures.capture(opts) end
+        end)
+
+        refute File.exists?(out)
+      end
+    end
+
     test "the task lives under lib/mix/tasks/" do
       assert File.exists?(Path.join(File.cwd!(), "lib/mix/tasks/aerodrome.capture_fixtures.ex"))
     end

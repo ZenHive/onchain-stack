@@ -173,10 +173,12 @@ defmodule OnchainAerodrome.MixProject do
         "cmd env MIX_ENV=test mix test.json --exclude integration"
       ],
       # Comprehensive gate — the full post-merge QA `mix ci` target.
-      # Coverage floor 65 against an 88.57% measured baseline (2026-08-26,
-      # registry + tests only). The floor is a conservative family-wide value,
-      # not a per-module target: Analytics.* and Math.* are pure and critical
-      # path (95%), read/binding layers 80% — see critical-rules coverage tiers.
+      # Coverage floor 88.17, the exact measured baseline (2026-12-24). The
+      # floor covers the package total; `coverage.gate` then enforces the
+      # per-module tiers (Analytics.* and Math.* 95%, everything else 80%) from
+      # the report the test step writes. `--output` keeps the flaky retry but
+      # silences stdout, so the step prints the report itself and then exits
+      # with the test status.
       #
       # `--summary-only` is deliberately OMITTED here: the flag is in
       # ex_unit_json's `retry_disqualified_opts?/1` list, so it silently
@@ -196,7 +198,8 @@ defmodule OnchainAerodrome.MixProject do
         "reach.check --dead-code --arch --smells",
         "sobelow --skip --exit low",
         "deps.audit.gated",
-        ~s(cmd env MIX_ENV=test sh -c 'PATH="$HOME/.foundry/bin:$PATH" exec mix test.json --cover --cover-threshold 65 --exclude integration'),
+        ~s(cmd env MIX_ENV=test sh -c 'mkdir -p cover; PATH="$HOME/.foundry/bin:$PATH" mix test.json --cover --cover-threshold 88.17 --exclude integration --output cover/test.json; status=$?; cat cover/test.json; exit $status'),
+        "coverage.gate",
         "dialyzer",
         # AGENTS.md is what the cross-family (codex/cursor/grok) reviewers read;
         # a stale render makes them gate against rules that already changed.
@@ -220,7 +223,9 @@ defmodule OnchainAerodrome.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  # `dev/` holds the coverage.gate task; it is not in package/0 `files`.
+  defp elixirc_paths(:dev), do: ["lib", "dev"]
+  defp elixirc_paths(:test), do: ["lib", "dev", "test/support"]
   defp elixirc_paths(_), do: ["lib"]
 
   defp dialyzer do

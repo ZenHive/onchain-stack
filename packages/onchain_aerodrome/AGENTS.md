@@ -115,6 +115,13 @@ A test must fail on a wrong outcome: no catch-all `{:error, _} -> :ok` / `assert
 
 Integration tests never `:skip` on missing credentials — `flunk()` with the missing env vars, the `export` commands and where to get them. "0 failures" from 0 tests is a lie.
 
+## Explicit error responses & structured rejection logging
+
+Never swallow `{:error, _reason}` into an empty `send_resp(conn, 4xx/5xx, "")` or a blind UI `{:error, _}` catch-all.
+
+- **HTTP / JSON / webhook / proxy boundaries:** Return machine-readable errors (RFC 9457 `application/problem+json` with stable `type`, `status`, and safe `detail`, unless an external wire contract mandates status-only or XML/plain-text responses such as `204`, `HEAD`, or Caddy `tls_ask`). Log every `4xx`/`5xx` rejection and upstream failure with structured key-value context (`status=`, `reason=`, `method=`, `host=`, route template `path=`) — `info`/`warning` for expected auth, rate-limit, or validation rejections; `error` for `5xx` and unexpected failures — never logging secrets, raw `Authorization` headers, tokens, or message bodies.
+- **LiveView / UI mutations:** Translate domain and Ash errors (`Ash.Error.Invalid`, `Ash.Error.Forbidden`, stale-record, guardrail reasons) through shared error-formatting helpers into specific, actionable user messages. Any fallback `{:error, reason}` clause must log the unexpected `reason` server-side before showing a generic retry flash.
+
 ## Against an external API, the live provider is the oracle
 
 Authority order: **live API / observed traffic + provider-owned docs/specs/SDKs > existing code > assumptions.** Third-party clients and wrappers (incl. CCXT) prove compatibility, never semantics.
@@ -497,12 +504,15 @@ other package (root `CLAUDE.md` § Gates). `mix check.dispatch` is the
 formatting and compilation alias. Test and risk-check selection follows the
 imported verification policy.
 
-- **The coverage floor lives in `mix.exs` (`--cover-threshold`) — read the
-  current value there, never from prose**; it was set from a measured
-  baseline and a roadmap task (offset +5000) replaces it with a tiered
-  per-module gate. Per `critical-rules.md` § coverage tiers, `Analytics.*`
-  and `Math.*` are critical-path (95% target) because they are pure and
-  there is no excuse; read/binding layers target 80%.
+- **Coverage has two gates in `precommit.full`.** The package total must meet
+  `--cover-threshold` in `mix.exs`: 88.17, the exact measured baseline
+  (2026-12-24). `mix coverage.gate` then reads `cover/test.json`, which the
+  test step writes, and fails on any module below its tier: 95% for
+  `Onchain.Aerodrome.Analytics.*` and `Onchain.Aerodrome.Math.*` (pure,
+  critical path), 80% for every other module. A missing report or one without
+  modules fails. No module is exempt; raise coverage with tests, never lower a
+  tier. The task lives in `dev/` so it stays out of the Hex tarball; Credo,
+  the formatter inputs and the coverage report do not cover that directory.
 - `sobelow` is declared even though this package has **no Plug or web
   surface**. It is not there for security value — the `elixir` plugin's
   post-edit hook aborts its *entire* check stack (format, compile, credo,
@@ -638,6 +648,7 @@ lib/onchain/aerodrome/
   types/row.ex                  # positional from_raw/4 helper
 lib/mix/tasks/aerodrome.capture_fixtures.ex
                                 # pinned-block Sugar eth_call capture (dev workflow, not mix ci)
+dev/mix/tasks/coverage.gate.ex  # per-module coverage tiers (not in the Hex tarball)
 priv/abis/                      # Sourcify-captured deployed ABIs + provenance README
 test/fixtures/aerodrome/        # committed eth_call goldens + manifest.json
 test/support/aerodrome_fixtures.ex
