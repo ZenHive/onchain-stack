@@ -18,7 +18,7 @@
 - **target_version:** 0.9.0
 - **status:** 🔄 active
 - **hypothesis:** Tests whether onchain_aave can cover the remaining V3.7 position-management flows, typed reserve reads and V4 Tokenization Spoke writes with live evidence against deployed contracts, and build every write as calldata for consumers such as aave_sim. (Retargeted to 0.9.0 after 0.7.0 shipped the Onchain.* rename and 0.8.0 shipped the V4 address-book resync.)
-- **pinned tasks:** 1/7 done
+- **pinned tasks:** 2/7 done
 
 ### onchain_aerodrome_v0_3 — [onchain_aerodrome] Bindings, Sugar read API and math
 
@@ -388,7 +388,7 @@
 | Task 3089 | ✅ | 🎁 **onchain_signer_backend_contract** · 🚀 **stack_read_surface_boundary** · 🔒 Route Onchain.Signer.sign_transaction through cartouche's {backend, config} carrier instead of the legacy MFA [D:3/B:7/U:6 → Eff:2.17?] 🎯 |
 | Task 3090 | ✅ | 🎁 **onchain_subscription_hardening** · 🚀 **stack_read_surface_boundary** · Onchain.Filter (renamed Cartouche.Filter): Subscription-compatible delivery and optional ABI event decoding, so HTTP log/block/pending polling works on the default transport [D:5/B:6/U:5 → Eff:1.1?] 📋 |
 | Task 3091 | ✅ | 🎁 **onchain_node_portability** · Normalize node-capability refusals into typed errors instead of passing the raw JSON-RPC code through [D:3/B:7/U:7 → Eff:2.33?] 🎯 |
-| Task 3092 | ⬜ | 🎁 **onchain_node_portability** · Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries [D:3/B:7/U:6 → Eff:2.17] 🎯 |
+| Task 3092 | ✅ | 🎁 **onchain_node_portability** · Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries [D:3/B:7/U:6 → Eff:2.17] 🎯 |
 | Task 3093 | ⬜ | 🎁 **onchain_rpc_composition** · eth_createAccessList end to end: the access list feeds Signer.build_transaction unmodified, with gas comparison and partial failure pinned live [D:3/B:6/U:5 → Eff:1.83] 🚀 |
 | Task 7007 | ⛔ | 🎁 **onchain_erc_standards** · *Onchain.Merkle* · Native OpenZeppelin-compatible Merkle tree and proofs (airdrops, allowlists) in onchain [D:3/B:5/U:4 → Eff:1.5] 🚀 |
 | Task 3099 | ⛔ | 🎁 **onchain_differential_testing** · Mutation-grade RPC wire construction and decoding on the unified Onchain.RPC [D:5/B:7/U:5 → Eff:1.2] 📋 |
@@ -486,7 +486,7 @@
 |------|--------|-------|
 | Task 4063 | ⛔ | 🎁 **onchain_aave_event_error_decoding** · *Onchain.Aave.Events* · Decode deployed Aave V3 Pool events from logs with topic-filter fetch [D:5/B:7/U:5 → Eff:1.2] 📋 |
 | Task 4064 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · 🚀 **onchain_aave_v0_7** · Surface decoded revert reasons on Aave write and call failures [D:4/B:7/U:7 → Eff:1.75] 🚀 |
-| Task 4065 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · 🚀 **onchain_aave_v0_7** · Adopt strict ABI decoding across Aave response decode paths [D:3/B:6/U:5 → Eff:1.83] 🚀 |
+| Task 4065 | ✅ | 🎁 **onchain_aave_event_error_decoding** · 🚀 **onchain_aave_v0_7** · Adopt strict ABI decoding across Aave response decode paths [D:3/B:6/U:5 → Eff:1.83] 🚀 |
 | Task 4068 | ⛔ | 🎁 **onchain_aave_event_error_decoding** · *Onchain.Aave.Events* · Decode V4 Hub, Spoke and Tokenization Spoke events from logs [D:5/B:7/U:5 → Eff:1.2] 📋 |
 <!-- TASKS:END -->
 
@@ -628,7 +628,7 @@
 | Task 6062 | ✅ | 🎁 **onchain_evm_standalone** · *release* · Cut the v0.6.0 release — upload precompiled NIF artifacts, commit checksums, publish to Hex [D:4/B:9/U:8 → Eff:2.12?] 🎯 |
 | Task 6063 | ✅ | 🎁 **onchain_evm_standalone** · Close the assertion gap in the semantics harness: every vector asserted against every key the oracle checks [D:5/B:8/U:6 → Eff:1.4?] 📋 |
 | Task 6064 | ✅ | 🎁 **onchain_evm_standalone** · *native/onchain_evm, Onchain.EVM* · Unblock non-mainnet forks in Onchain.EVM — OP-Stack/L2 hardfork schedule or a caller-supplied spec_id escape hatch [D:5/B:9/U:8 → Eff:1.7?] 🚀 |
-| Task 6065 | ⬜ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable [D:5/B:7/U:6 → Eff:1.3] 📋 |
+| Task 6065 | ✅ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable [D:5/B:7/U:6 → Eff:1.3] 📋 |
 | Task 9019 | ✅ | 🎁 **onchain_evm_standalone** · 🐛 Preserve fork chain identity through every simulation path [D:3/B:9/U:8 → Eff:2.83?] 🎯 |
 | Task 9060 | ✅ | 🎁 **onchain_evm_standalone** · *Onchain.EVM* · Upgrade revm and revm-database from 42 to 43 in onchain_evm NIF [D:3/B:6/U:4 → Eff:1.67] 🚀 |
 | Task 6066 | ✅ | 🎁 **onchain_evm_standalone** · Compile Solidity (.sol → ABI + bytecode) natively in Rust via solar-compiler 0.3.x in onchain_solidity [D:5/B:8/U:6 → Eff:1.4] 📋 |

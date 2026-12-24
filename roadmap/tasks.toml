@@ -4898,15 +4898,15 @@ done_at = "2026-08-25"
 id = 3092
 phase = 3012
 bundle = "onchain_node_portability"
-title = "Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries"
-status = "pending"
 target_repo = "onchain"
+status = "done"
+title = "Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries"
 scores = {d = 3, b = 7, u = 6}
 depends_on = [3091, 9036]
 acceptance_criteria = ["Live tests against the archive node assert domain meaning: a known chain id and fork identifier from eth_config, and a concrete retention boundary from eth_capabilities, not merely that a struct came back", "Both methods are exercised against a second, non-archive endpoint and the real response is pinned, whether a capabilities report or the actual refusal; an unimplemented method is recorded as such, not skipped", "A documented, tested pre-flight reads the retention window for the resource the query needs (state, blocks, transactions/receipts or logs, per resource, never one global oldestBlock) and decides whether a historical query is servable before issuing it; a test asserts the decision for a servable and an unservable block", "README and the RPC moduledoc cover both methods and the pre-flight check", "Tests requiring an endpoint flunk with the exact env vars and setup instructions when unset", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "go-ethereum#35781 is pinned: either a live test shows a receipt lookup failing inside the reported receipts window, or the pre-flight documents that receipt-by-hash servability cannot be decided from eth_capabilities alone, with a test for the documented behaviour"]
 out_of_scope = ["base_fee/1 and blob_base_fee/1 — delivered inline 2026-08-25, before this task. base_fee/1 deliberately does not wrap Erigon's eth_baseFee (Alchemy rejects it -32600); it reads baseFeePerGas from the pending block header instead. That decision is evidence FOR this task, not a substitute: it was made by hand-probing two endpoints, which is exactly the pre-flight check eth_capabilities/eth_config should make programmatic", "Automatically routing, retrying or degrading based on what the node reports — this task exposes the facts, it does not act on them", "Caching the capability report across calls", "Onchain.Filter and the filter-lifecycle methods — shipped in task 3090", "Re-implementing or re-decoding eth_config/eth_capabilities; the merged core already owns them"]
-touches = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/test/", "packages/onchain/README.md"]
 files_to_modify = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/README.md"]
+touches = ["packages/onchain/lib/onchain/rpc.ex", "packages/onchain/test/", "packages/onchain/README.md"]
 assignee = "codex"
 model = "gpt-6-astra"
 body = """`eth_config` (EIP-7910, status Final, https://eips.ethereum.org/EIPS/eip-7910: current/next/last fork configuration, each with chainId, forkId, precompiles, systemContracts, blobSchedule and activationTime) and `eth_capabilities` (effective historical-data retention: head, oldestBlock, deleteStrategy per resource) are already implemented in `Onchain.RPC.eth_config/1` and `eth_capabilities/1` (`packages/onchain/lib/onchain/rpc.ex:1413, :1437`), decoding into `Configuration` and `Capabilities` structs that ignore unknown fields. Live archive-node domain assertions already exist in `packages/onchain/test/rpc_integration_test.exs:161-189`. This task does not wrap them again.
@@ -4917,8 +4917,15 @@ Both methods are recent and support is uneven. Verify against more than one endp
 
 (2026-09-29 review) `eth_capabilities` is not an EIP. It is a geth-originated method (https://github.com/ethereum/go-ethereum/issues/33828), so expect other clients and hosted providers to refuse it, and treat that refusal as a result to pin. Its report is per resource (state, blocks, transactions/receipts, logs), and the pre-flight must read the resource the query needs, never one global oldestBlock. It has a known divergence: https://github.com/ethereum/go-ethereum/issues/35781 reports that receipts.oldestBlock ignores the transaction-index tail, while eth_getTransactionReceipt depends on it. A receipt-by-hash pre-flight built naively on that field says 'servable' for receipts the node cannot find. Pin it.
 """
+implemented = "Added Onchain.RPC.Capabilities.servability/3 per-resource retention pre-flight (:state, :blocks, :transactions, :receipts, :receipts_by_hash, :logs, :stateproofs) rejecting malformed reports conservatively and documenting/testing the go-ethereum#35781 receipt-by-hash caveat, pinned dual-endpoint live evidence across archive Reth plus PublicNode/Cloudflare/QuickNode, tightened live assertions and archive setup flunk instructions, and documented both methods and pre-flight in README, Onchain.RPC moduledoc, and CHANGELOG."
+delivered_by = "claude"
+verified = true
+verified_by = "codex"
+verification_ref = "herdr:rev-3092"
 created_at = "2026-08-25"
 scored_at = "2026-12-23"
+done_at = "2026-12-24"
+shipped_in = "dc648770c8f17d36813e1ba37ecde9fcc2b7b4c9"
 
 [[task]]
 id = 3093
@@ -5946,7 +5953,7 @@ phase = 4008
 bundle = "onchain_aave_event_error_decoding"
 target_repo = "onchain_aave"
 milestone = "onchain_aave_v0_7"
-status = "pending"
+status = "done"
 title = "Adopt strict ABI decoding across Aave response decode paths"
 scores = { d = 3, b = 6, u = 5 }
 depends_on = [9031]
@@ -5961,8 +5968,15 @@ Onchain core exposes strict decoding on the alloy-backed `Onchain.ABI` facade (`
 
 Verify the canonicality premise against live pinned-block reads across the V3 and V4 surfaces before committing to uniform strict; record the outcome either way.
 """
+implemented = "Enforced uniform strict: true ABI decoding across all 9 V3 and V4 response decode modules (including multicall sub-calls in Pool.get_user_account_data_many/2), documented exact core strict bounds (bool/uint/int padding, trailing bytes, overlong lengths) in moduledocs and CHANGELOG, added unit tests for trailing bytes and dirty padding, and verified live pinned-block V3 and V4 reads against localhost:8545."
+delivered_by = "codex"
+verified = true
+verified_by = "claude"
+verification_ref = "herdr:rev-4065"
 created_at = "2026-08-25"
 scored_at = "2026-12-23"
+done_at = "2026-12-24"
+shipped_in = "ad31ffb76d8ec59900c8a5effbab5374c0f2b611"
 
 [[task]]
 id = 4066
@@ -8446,15 +8460,16 @@ shipped_in = "39155e7c9c285e4086a8ff4376dc8140247ef45f"
 id = 6065
 phase = 6003
 bundle = "onchain_evm_standalone"
-title = "simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable"
-status = "pending"
 target_repo = "onchain_evm"
-module = "Onchain.EVM"
+status = "done"
+title = "simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable"
 scores = { d = 5, b = 7, u = 6 }
+depends_on = [9031]
 acceptance_criteria = ["A batch element can optionally carry a value and a from alongside address and calldata, and the existing 2-tuple form keeps working unchanged", "Nonces are tracked per sender across the batch, not from a single base nonce", "A fork integration test pins an ETH-bearing sequence — WETH deposit then transfer — with balance assertions; how the sender is funded on the fork (state override or real balance) is explicit in the test", "A second fork test pins a two-sender sequence in which one address grants an allowance and a different address exercises it, asserting the state the second sender observed", "cargo test and clippy pass for the changed crate", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Non-mainnet forks — task 6064 owns the chain question", "Contract deployment (TxKind::Create) and constructor execution", "Storage-slot discovery helpers for token balance or allowance overrides"]
 touches = ["packages/onchain_evm/native/onchain_evm/src/lib.rs", "packages/onchain_evm/lib/onchain/evm.ex", "packages/onchain_evm/lib/onchain/evm/params.ex", "packages/onchain_evm/test/onchain/evm_integration_test.exs", "packages/onchain_evm/CHANGELOG.md"]
 assignee = "grok"
+module = "Onchain.EVM"
 model = "grok-4.7"
 body = """simulate_batch is the stack's only dependent-sequence simulator — one fork, state committed between calls — and two hardcodings bound what it can express. In packages/onchain_evm/native/onchain_evm/src/lib.rs (around lines 849-888, re-verified 2026-12-21) the batch derives every nonce from a single `base_nonce = current_nonce(&db, from)` plus the call index, and builds each call with `value: U256::ZERO`. An approve-then-supply pair works and is pinned in the integration tests; a sequence containing an ETH-bearing call (a WETH deposit, a payable entry point) or two actors (an owner grants, a manager acts — exactly the Aave V4 position-manager flows the stack now wraps) cannot be expressed at all.
 
@@ -8466,9 +8481,15 @@ AUTHORITY: revm's own transaction environment semantics and the deployed contrac
 
 Dispatch trigger: Rust NIF surface change requiring fork evidence.
 """
+implemented = "Extended Onchain.EVM.simulate_batch/2 (Rust NIF + Onchain.EVM.Params) to accept optional per-call :value and :from alongside 2-tuple {address, calldata} backward compatibility, tracking nonces per sender via revm CacheDB across interleaved senders and reverts, with Rust/Elixir unit tests and pinned block 20_000_000 fork integration tests for WETH deposit+transfer (state-override funded) and two-sender approve+transferFrom."
+delivered_by = "codex"
+verified = true
+verified_by = "claude"
+verification_ref = "herdr:rev-6065"
 created_at = "2026-08-28"
 scored_at = "2026-12-23"
-depends_on = [9031]
+done_at = "2026-12-24"
+shipped_in = "8e3d44db087e1bb69eb46cf454901d670908b92c"
 
 [[task]]
 id = 7001

@@ -7269,7 +7269,7 @@
       "phase": 3012,
       "bundle": "onchain_node_portability",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "done",
       "title": "Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries",
       "scores": {
         "d": 3,
@@ -7311,9 +7311,16 @@
         "packages/onchain/test/",
         "packages/onchain/README.md"
       ],
+      "shipped_in": "dc648770c8f17d36813e1ba37ecde9fcc2b7b4c9",
       "body": "`eth_config` (EIP-7910, status Final, https://eips.ethereum.org/EIPS/eip-7910: current/next/last fork configuration, each with chainId, forkId, precompiles, systemContracts, blobSchedule and activationTime) and `eth_capabilities` (effective historical-data retention: head, oldestBlock, deleteStrategy per resource) are already implemented in `Onchain.RPC.eth_config/1` and `eth_capabilities/1` (`packages/onchain/lib/onchain/rpc.ex:1413, :1437`), decoding into `Configuration` and `Capabilities` structs that ignore unknown fields. Live archive-node domain assertions already exist in `packages/onchain/test/rpc_integration_test.exs:161-189`. This task does not wrap them again.\n\nWhat is missing is what makes them useful to a consumer. A hosted endpoint answers `-32001 Unable to complete request` for a historical `eth_feeHistory` at block 20,000,000, and the caller cannot tell 'this node cannot serve that block' from 'this call is wrong'. Deliver the evidence that these methods answer that question on real nodes, plus a documented, tested way to decide before spending the round trip.\n\nBoth methods are recent and support is uneven. Verify against more than one endpoint and pin what each actually does, including refusal.\n\n(2026-09-29 review) `eth_capabilities` is not an EIP. It is a geth-originated method (https://github.com/ethereum/go-ethereum/issues/33828), so expect other clients and hosted providers to refuse it, and treat that refusal as a result to pin. Its report is per resource (state, blocks, transactions/receipts, logs), and the pre-flight must read the resource the query needs, never one global oldestBlock. It has a known divergence: https://github.com/ethereum/go-ethereum/issues/35781 reports that receipts.oldestBlock ignores the transaction-index tail, while eth_getTransactionReceipt depends on it. A receipt-by-hash pre-flight built naively on that field says 'servable' for receipts the node cannot find. Pin it.\n",
       "created_at": "2026-08-25",
+      "done_at": "2026-12-24",
       "scored_at": "2026-12-23",
+      "implemented": "Added Onchain.RPC.Capabilities.servability/3 per-resource retention pre-flight (:state, :blocks, :transactions, :receipts, :receipts_by_hash, :logs, :stateproofs) rejecting malformed reports conservatively and documenting/testing the go-ethereum#35781 receipt-by-hash caveat, pinned dual-endpoint live evidence across archive Reth plus PublicNode/Cloudflare/QuickNode, tightened live assertions and archive setup flunk instructions, and documented both methods and pre-flight in README, Onchain.RPC moduledoc, and CHANGELOG.",
+      "delivered_by": "claude",
+      "verified": true,
+      "verified_by": "codex",
+      "verification_ref": "herdr:rev-3092",
       "cross_repo": []
     },
     {
@@ -8976,7 +8983,7 @@
       "bundle": "onchain_aave_event_error_decoding",
       "target_repo": "onchain_aave",
       "milestone": "onchain_aave_v0_7",
-      "status": "pending",
+      "status": "done",
       "title": "Adopt strict ABI decoding across Aave response decode paths",
       "scores": {
         "d": 3,
@@ -9010,9 +9017,16 @@
         "packages/onchain_aave/lib/onchain/aave/v4/",
         "packages/onchain_aave/CHANGELOG.md"
       ],
+      "shipped_in": "ad31ffb76d8ec59900c8a5effbab5374c0f2b611",
       "body": "Every byte this package decodes comes from an RPC endpoint the consumer configured but does not control, and responses from deployed Aave contracts are canonical ABI — a payload that fails strict decoding is corrupt or hostile, yet today it decodes permissively and silently.\n\nOnchain core exposes strict decoding on the alloy-backed `Onchain.ABI` facade (`packages/onchain/lib/onchain/abi.ex`): `Onchain.ABI.decode_response/3` and `Onchain.Contract.call` accept `strict: true`, returning `{:error, {:decode_error, {:strict_violation, detail}}}`. Adopt strict decoding across the V3 and V4 response decode paths.\n\nVerify the canonicality premise against live pinned-block reads across the V3 and V4 surfaces before committing to uniform strict; record the outcome either way.\n",
       "created_at": "2026-08-25",
+      "done_at": "2026-12-24",
       "scored_at": "2026-12-23",
+      "implemented": "Enforced uniform strict: true ABI decoding across all 9 V3 and V4 response decode modules (including multicall sub-calls in Pool.get_user_account_data_many/2), documented exact core strict bounds (bool/uint/int padding, trailing bytes, overlong lengths) in moduledocs and CHANGELOG, added unit tests for trailing bytes and dirty padding, and verified live pinned-block V3 and V4 reads against localhost:8545.",
+      "delivered_by": "codex",
+      "verified": true,
+      "verified_by": "claude",
+      "verification_ref": "herdr:rev-4065",
       "cross_repo": []
     },
     {
@@ -12819,7 +12833,7 @@
       "phase": 6003,
       "bundle": "onchain_evm_standalone",
       "target_repo": "onchain_evm",
-      "status": "pending",
+      "status": "done",
       "title": "simulate_batch: per-call value and sender, so ETH-bearing and multi-actor sequences are simulable",
       "scores": {
         "d": 5,
@@ -12856,9 +12870,16 @@
         "packages/onchain_evm/test/onchain/evm_integration_test.exs",
         "packages/onchain_evm/CHANGELOG.md"
       ],
+      "shipped_in": "8e3d44db087e1bb69eb46cf454901d670908b92c",
       "body": "simulate_batch is the stack's only dependent-sequence simulator — one fork, state committed between calls — and two hardcodings bound what it can express. In packages/onchain_evm/native/onchain_evm/src/lib.rs (around lines 849-888, re-verified 2026-12-21) the batch derives every nonce from a single `base_nonce = current_nonce(&db, from)` plus the call index, and builds each call with `value: U256::ZERO`. An approve-then-supply pair works and is pinned in the integration tests; a sequence containing an ETH-bearing call (a WETH deposit, a payable entry point) or two actors (an owner grants, a manager acts — exactly the Aave V4 position-manager flows the stack now wraps) cannot be expressed at all.\n\nExtend the batch element to optionally carry value and from, with per-sender nonce tracking, keeping the existing 2-tuple accepted. An ETH-bearing call also needs a sender that holds ETH on the fork: use the existing state-override path (or a real funded address) and say which in the test. The consumer demand is aave_sim's execution milestone: proving a composed multi-call action against forked mainnet state before anything signs it.\n\nSequencing: task 9031 moves the rustler_precompiled infrastructure (Onchain.Precompiled, targets, checksum file) into core onchain and makes onchain_evm consume it. Build this NIF change on top of that layout, not on the pre-9031 one.\n\nAUTHORITY: revm's own transaction environment semantics and the deployed contracts the integration tests already pin against.\n\nDispatch trigger: Rust NIF surface change requiring fork evidence.\n",
       "created_at": "2026-08-28",
+      "done_at": "2026-12-24",
       "scored_at": "2026-12-23",
+      "implemented": "Extended Onchain.EVM.simulate_batch/2 (Rust NIF + Onchain.EVM.Params) to accept optional per-call :value and :from alongside 2-tuple {address, calldata} backward compatibility, tracking nonces per sender via revm CacheDB across interleaved senders and reverts, with Rust/Elixir unit tests and pinned block 20_000_000 fork integration tests for WETH deposit+transfer (state-override funded) and two-sender approve+transferFrom.",
+      "delivered_by": "codex",
+      "verified": true,
+      "verified_by": "claude",
+      "verification_ref": "herdr:rev-6065",
       "cross_repo": []
     },
     {
