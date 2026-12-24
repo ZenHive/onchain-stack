@@ -18,7 +18,7 @@
 - **target_version:** 0.9.0
 - **status:** 🔄 active
 - **hypothesis:** Tests whether onchain_aave can cover the remaining V3.7 position-management flows, typed reserve reads and V4 Tokenization Spoke writes with live evidence against deployed contracts, and build every write as calldata for consumers such as aave_sim. (Retargeted to 0.9.0 after 0.7.0 shipped the Onchain.* rename and 0.8.0 shipped the V4 address-book resync.)
-- **pinned tasks:** 1/5 done
+- **pinned tasks:** 1/7 done
 
 ### onchain_aerodrome_v0_3 — [onchain_aerodrome] Bindings, Sugar read API and math
 
@@ -248,15 +248,15 @@
 | Task 9006 | ✅ | 🎁 **cartouche_correctness_010** · 🔒 Normalize high-s signatures at Cartouche's recovery boundary — recover_public_key_from_digest/2 still hits the curvy#8 recid bug [D:3/B:6/U:5 → Eff:1.83?] 🚀 |
 | Task 9007 | ⛔ | 🎁 **cartouche_release_010** · 🚀 **stack_read_surface_boundary** · Reconcile Cartouche release notes against everything landed since 0.9.1 [D:2/B:7/U:7 → Eff:3.5?] 🎯 |
 | Task 9008 | ✅ | 🎁 **cartouche_phase7_deps** · Assess Mint advisories reported by Cartouche cold dependency resolution [D:2/B:5/U:4 → Eff:2.25?] 🎯 |
-| Task 9013 `[P]` | ⬜ | 🎁 **cartouche_chain_registry** · Onchain.Chain as a generated chain registry: ids, currency, RPC URLs, explorers, well-known contract addresses, from a vendored upstream snapshot [D:5/B:6/U:8 → Eff:1.4] 📋 |
-| Task 9014 | ⬜ | 🎁 **cartouche_transport_fallback** · Fallback transport: ranked multi-endpoint RPC with health tracking, failing over on transport errors and node refusals but never on application errors [D:5/B:7/U:7 → Eff:1.4] 📋 |
-| Task 9015 | ⬜ | 🎁 **cartouche_local_keys** · 🔒 Local key material for the signer, part 1: BIP-39 mnemonics and BIP-32/44 HD derivation, via alloy-signer-local through the core NIF [D:5/B:6/U:6 → Eff:1.2] 📋 |
+| Task 9013 `[P]` | ⛔ | 🎁 **cartouche_chain_registry** · Onchain.Chain as a generated chain registry: ids, currency, RPC URLs, explorers, well-known contract addresses, from a vendored upstream snapshot [D:5/B:6/U:8 → Eff:1.4] 📋 |
+| Task 9014 | ⛔ | 🎁 **cartouche_transport_fallback** · Fallback transport: ranked multi-endpoint RPC with health tracking, failing over on transport errors and node refusals but never on application errors [D:5/B:7/U:7 → Eff:1.4] 📋 |
+| Task 9015 | ⛔ | 🎁 **cartouche_local_keys** · 🔒 Local key material for the signer, part 1: BIP-39 mnemonics and BIP-32/44 HD derivation, via alloy-signer-local through the core NIF [D:5/B:6/U:6 → Eff:1.2] 📋 |
 | Task 9016 `[P]` | ⬜ | 🎁 **cartouche_dev_node_actions** · Typed dev-node control wrappers — anvil_*/hardhat_*/evm_* (balance, storage, code, nonce, impersonation, mining, time, snapshots, fork reset) under the non-standard-namespace portability contract [D:3/B:5/U:6 → Eff:1.83] 🚀 |
 | Task 9022 | ✅ | 🎁 **cartouche_tooling_quality** · Separate focused dispatch aliases from complete post-merge QA [D:3/B:7/U:7 → Eff:2.33?] 🎯 |
 | Task 9026 | ✅ | 🎁 **cartouche_signer_backends** · 🔒 Replace curvy with a Rust k256 backend for all secp256k1 signing and recovery [D:5/B:8/U:7 → Eff:1.5?] 🚀 |
 | Task 9028 | ✅ | 🎁 **cartouche_signer_backends** · Restore private helper specs required by Cartouche Credo after k256 migration [D:1/B:4/U:6 → Eff:5.0?] 🎯 |
-| Task 9041 | ⬜ | 🎁 **cartouche_chain_registry** · Route Onchain.Multicall and Onchain.ENS contract addresses through the Onchain.Chain registry [D:3/B:6/U:6 → Eff:2.0] 🎯 |
-| Task 9042 | ⬜ | 🎁 **cartouche_local_keys** · 🔒 Local key material for the signer, part 2: Web3 Secret Storage v3 (keystore) import and export via alloy-signer-local [D:4/B:5/U:5 → Eff:1.25] 📋 |
+| Task 9041 | ⛔ | 🎁 **cartouche_chain_registry** · Route Onchain.Multicall and Onchain.ENS contract addresses through the Onchain.Chain registry [D:3/B:6/U:6 → Eff:2.0] 🎯 |
+| Task 9042 | ⛔ | 🎁 **cartouche_local_keys** · 🔒 Local key material for the signer, part 2: Web3 Secret Storage v3 (keystore) import and export via alloy-signer-local [D:4/B:5/U:5 → Eff:1.25] 📋 |
 <!-- TASKS:END -->
 
 ### Phase 2001: Spec corrections (immediate onchain wins)
@@ -338,12 +338,7 @@
 ### Phase 3007: DEX Infrastructure
 
 <!-- TASKS:BEGIN phase=3007 -->
-| Task | Status | Notes |
-|------|--------|-------|
-| Task 3028 `[P]` | ✅ | 🎁 **onchain_dex** · *Onchain.DEX.Router* · DEX swap routing (optimal path across pools) [D:7/B:8/U:7 → Eff:1.07?] 📋 |
-| Task 3029 `[P]` | ✅ | 🎁 **onchain_dex** · *Onchain.MEV* · MEV protection (private transaction submission) [D:6/B:8/U:7 → Eff:1.25?] 📋 |
-| Task 3080 | ✅ | 🎁 **onchain_dex** · *Onchain.MEV* · Audit-surfaced: Onchain.MEV accepts block tags where a concrete block is required [D:3/B:4/U:4 → Eff:1.33?] 📋 |
-| Task 3094 | ⬜ | 🎁 **onchain_dex** · *Onchain.DEX* · Onchain.DEX swap execution: encode an executable swap for a quoted route, with a slippage bound [D:6/B:8/U:7 → Eff:1.25] 📋 |
+> 4 tasks.
 <!-- TASKS:END -->
 
 ### Phase 3009: Account Abstraction (ERC-4337)
@@ -362,8 +357,8 @@
 | Task 3054 | ✅ | 🎁 **onchain_rpc_composition** · *Onchain.RPC* · Opt-in retry/backoff wrapper over Signet.RPC.send_rpc/3 [D:4/B:5/U:4 → Eff:1.12?] 📋 |
 | Task 3081 | ✅ | 🎁 **onchain_rpc_composition** · *Onchain.RPC* · Audit-surfaced: RPC batch + block decode crash on malformed node responses [D:2/B:3/U:4 → Eff:1.75?] 🚀 |
 | Task 3082 | ✅ | 🎁 **onchain_rpc_composition** · Add eth_estimateGas RPC helper + auto-estimate gas in send_transaction [D:3/B:5/U:6 → Eff:1.83?] 🚀 |
-| Task 9017 | ⬜ | 🎁 **onchain_client** · Onchain.Client — one struct binding chain, transport and optional signer, accepted everywhere `rpc_url` is today [D:5/B:7/U:8 → Eff:1.5] 🚀 |
-| Task 9018 | ⬜ | 🎁 **onchain_siwe** · 🔒 Onchain.SIWE — EIP-4361 Sign-In with Ethereum: build, parse and verify messages, EIP-191 for EOAs and EIP-1271 for contract wallets [D:4/B:5/U:4 → Eff:1.12] 📋 |
+| Task 9017 | ⛔ | 🎁 **onchain_client** · Onchain.Client — one struct binding chain, transport and optional signer, accepted everywhere `rpc_url` is today [D:5/B:7/U:8 → Eff:1.5] 🚀 |
+| Task 9018 | ⛔ | 🎁 **onchain_siwe** · 🔒 Onchain.SIWE — EIP-4361 Sign-In with Ethereum: build, parse and verify messages, EIP-191 for EOAs and EIP-1271 for contract wallets [D:4/B:5/U:4 → Eff:1.12] 📋 |
 | Task 9038 | ⬜ | 🎁 **onchain_client** · wait_for_transaction_receipt: poll with confirmations and timeout, and detect a fee-bumped replacement by sender and nonce [D:4/B:7/U:7 → Eff:1.75] 🚀 |
 <!-- TASKS:END -->
 
@@ -385,7 +380,7 @@
 | Task 3077 | ✅ | 🎁 **onchain_erc_standards** · *Onchain.ERC7730.Formatter* · Audit-surfaced: ERC-7730 tokenAmount renders wrong token symbol (clear-signing safety) [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 3078 | ✅ | 🎁 **onchain_erc_standards** · *Onchain.ERC7730.Binding* · Audit-surfaced: ERC-7730 binding/descriptor hardening (domain match, EIP-712 type, malformed input) [D:5/B:5/U:5 → Eff:1.0?] 📋 |
 | Task 3083 | ✅ | 🎁 **onchain_rpc_composition** · *Onchain.RPC* · Migrate HTTP transport off cartouche's removed Finch seams (cartouche 0.5.0) [D:4/B:8/U:8 → Eff:2.0?] 🎯 |
-| Task 3084 | ⬜ | 🎁 **onchain_differential_testing** · 🔒 Mutation-grade DEX math invariants [D:5/B:7/U:6 → Eff:1.3] 📋 |
+| Task 3084 | ⛔ | 🎁 **onchain_differential_testing** · 🔒 Mutation-grade DEX math invariants [D:5/B:7/U:6 → Eff:1.3] 📋 |
 | Task 3085 `[P]` | ✅ | 🎁 **onchain_rpc_composition** · Onchain.RPC block-level reads — receipts, transaction counts, transactions by index, and the block access list [D:4/B:7/U:6 → Eff:1.62?] 🚀 |
 | Task 3086 `[P]` | ⬜ | 🎁 **onchain_rpc_composition** · Multi-slot storage reads: many eth_getStorageAt calls in one batched round trip, with eth_getStorageValues only as a probed fast path [D:3/B:6/U:5 → Eff:1.83] 🚀 |
 | Task 3087 | ⛔ | 🎁 **onchain_differential_testing** · 🔒 Mutation-adequacy campaign over the signing, key and address surface [D:5/B:8/U:3 → Eff:1.1?] 📋 |
@@ -395,8 +390,8 @@
 | Task 3091 | ✅ | 🎁 **onchain_node_portability** · Normalize node-capability refusals into typed errors instead of passing the raw JSON-RPC code through [D:3/B:7/U:7 → Eff:2.33?] 🎯 |
 | Task 3092 | ⬜ | 🎁 **onchain_node_portability** · Node pre-flight: live evidence for eth_config/eth_capabilities and a documented retention check before historical queries [D:3/B:7/U:6 → Eff:2.17] 🎯 |
 | Task 3093 | ⬜ | 🎁 **onchain_rpc_composition** · eth_createAccessList end to end: the access list feeds Signer.build_transaction unmodified, with gas comparison and partial failure pinned live [D:3/B:6/U:5 → Eff:1.83] 🚀 |
-| Task 7007 | ⬜ | 🎁 **onchain_erc_standards** · *Onchain.Merkle* · Native OpenZeppelin-compatible Merkle tree and proofs (airdrops, allowlists) in onchain [D:3/B:5/U:4 → Eff:1.5] 🚀 |
-| Task 3099 | ⬜ | 🎁 **onchain_differential_testing** · Mutation-grade RPC wire construction and decoding on the unified Onchain.RPC [D:5/B:7/U:5 → Eff:1.2] 📋 |
+| Task 7007 | ⛔ | 🎁 **onchain_erc_standards** · *Onchain.Merkle* · Native OpenZeppelin-compatible Merkle tree and proofs (airdrops, allowlists) in onchain [D:3/B:5/U:4 → Eff:1.5] 🚀 |
+| Task 3099 | ⛔ | 🎁 **onchain_differential_testing** · Mutation-grade RPC wire construction and decoding on the unified Onchain.RPC [D:5/B:7/U:5 → Eff:1.2] 📋 |
 <!-- TASKS:END -->
 
 ### Phase 3013: EIP-7702 Execution Rail
@@ -405,8 +400,8 @@
 | Task | Status | Notes |
 |------|--------|-------|
 | Task 3095 | 🔶 | 🎁 **onchain_eip7702** · *Onchain.Signer* · Onchain.Signer type-0x04: build, sign, and broadcast EIP-7702 transactions [D:5/B:5/U:4 → Eff:0.9] ⚠️ ⛔ consumer-gated: no consumer names a type-0x04 send |
-| Task 3096 | ⬜ | 🎁 **onchain_eip7702** · *Onchain.Delegate* · EIP-7702 batched execution: extract aave_sim's pinned-delegate batch encoding into Onchain.Delegate [D:4/B:6/U:5 → Eff:1.38] 📋 |
-| Task 9025 | ⬜ | 🎁 **onchain_safe_execution** · Onchain.Safe — multiSend, execTransaction and Zodiac Roles calldata builders, extracted from aave_sim [D:3/B:6/U:5 → Eff:1.83] 🚀 |
+| Task 3096 | ⛔ | 🎁 **onchain_eip7702** · *Onchain.Delegate* · EIP-7702 batched execution: extract aave_sim's pinned-delegate batch encoding into Onchain.Delegate [D:4/B:6/U:5 → Eff:1.38] 📋 |
+| Task 9025 | ⛔ | 🎁 **onchain_safe_execution** · Onchain.Safe — multiSend, execTransaction and Zodiac Roles calldata builders, extracted from aave_sim [D:3/B:6/U:5 → Eff:1.83] 🚀 |
 <!-- TASKS:END -->
 
 ---
@@ -455,7 +450,7 @@
 | Task 4066 | ⬜ | 🎁 **onchain_aave_v4_support** · 🚀 **onchain_aave_v0_7** · *Onchain.Aave.V4.TokenizationSpoke* · Execute the V4 Tokenization Spoke: ERC-4626 writes and the share token's ERC-20 surface [D:5/B:7/U:8 → Eff:1.5] 🚀 |
 | Task 4067 | ✅ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.V4.PositionManager* · Wrap V4 position configuration and position-manager authorization, and close the Taker fork-evidence gap [D:4/B:8/U:8 → Eff:2.0?] 🎯 |
 | Task 4069 | ✅ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Re-sync the V4 address registry with the deployed surface and stop hardcoding three Hubs [D:4/B:9/U:9 → Eff:2.25?] 🎯 |
-| Task 4070 | ⬜ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book [D:4/B:7/U:6 → Eff:1.62] 🚀 |
+| Task 4070 | ⛔ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book [D:4/B:7/U:6 → Eff:1.62] 🚀 |
 | Task 9009 | ⬜ | 🎁 **onchain_aave_v4_support** · Detect Aave address-book drift against upstream (V4 registry and V3 periphery), not only against the committed snapshot [D:4/B:7/U:6 → Eff:1.62] 🚀 |
 | Task 9020 | ✅ | 🎁 **onchain_aave_v4_support** · Complete Config permission grants for risk-premium and dynamic-config updates [D:4/B:8/U:7 → Eff:1.88?] 🚀 |
 | Task 9059 | ✅ | 🎁 **onchain_aave_v4_support** · *Onchain.Aave.Contracts* · Re-sync AaveV4Ethereum and AaveV4Avalanche registries from aave-address-book@c4a14fad [D:3/B:7/U:6 → Eff:2.17] 🎯 |
@@ -489,10 +484,10 @@
 <!-- TASKS:BEGIN phase=4008 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 4063 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · *Onchain.Aave.Events* · Decode deployed Aave V3 Pool events from logs with topic-filter fetch [D:5/B:7/U:5 → Eff:1.2] 📋 |
-| Task 4064 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · Surface decoded revert reasons on Aave write and call failures [D:4/B:7/U:7 → Eff:1.75] 🚀 |
-| Task 4065 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · Adopt strict ABI decoding across Aave response decode paths [D:3/B:6/U:5 → Eff:1.83] 🚀 |
-| Task 4068 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · *Onchain.Aave.Events* · Decode V4 Hub, Spoke and Tokenization Spoke events from logs [D:5/B:7/U:5 → Eff:1.2] 📋 |
+| Task 4063 | ⛔ | 🎁 **onchain_aave_event_error_decoding** · *Onchain.Aave.Events* · Decode deployed Aave V3 Pool events from logs with topic-filter fetch [D:5/B:7/U:5 → Eff:1.2] 📋 |
+| Task 4064 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · 🚀 **onchain_aave_v0_7** · Surface decoded revert reasons on Aave write and call failures [D:4/B:7/U:7 → Eff:1.75] 🚀 |
+| Task 4065 | ⬜ | 🎁 **onchain_aave_event_error_decoding** · 🚀 **onchain_aave_v0_7** · Adopt strict ABI decoding across Aave response decode paths [D:3/B:6/U:5 → Eff:1.83] 🚀 |
+| Task 4068 | ⛔ | 🎁 **onchain_aave_event_error_decoding** · *Onchain.Aave.Events* · Decode V4 Hub, Spoke and Tokenization Spoke events from logs [D:5/B:7/U:5 → Eff:1.2] 📋 |
 <!-- TASKS:END -->
 
 ### Phase 4009: Flash-Loan Execution
@@ -523,10 +518,10 @@
 | Task | Status | Notes |
 |------|--------|-------|
 | Task 5008 | ✅ | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_1** · *Onchain.Aerodrome.Bindings.LpSugar* · Bindings.LpSugar — the full read surface and the count()-driven pagination driver [D:6/B:9/U:9 → Eff:1.5?] 🚀 |
-| Task 5009 `[P]` | ⬜ | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.RewardsSugar* · Bindings.RewardsSugar and Bindings.VeSugar [D:4/B:7/U:7 → Eff:1.75] 🚀 |
-| Task 5010 `[P]` | ⬜ | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.RelaySugar* · Bindings.RelaySugar and Bindings.TokenSugar [D:3/B:6/U:6 → Eff:2.0] 🎯 |
-| Task 5011 `[P]` | ⬜ | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.Factories* · Bindings.Factories — PoolFactory, CLFactory and SlipstreamHelper [D:4/B:6/U:6 → Eff:1.5] 🚀 |
-| Task 5012 `[P]` | ⬜ | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.Voter* · Bindings.Voter — the read surface (epochs, weights, gauge and pool registry) [D:3/B:6/U:6 → Eff:2.0] 🎯 |
+| Task 5009 `[P]` | 🔶 | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.RewardsSugar* · Bindings.RewardsSugar and Bindings.VeSugar [D:4/B:7/U:7 → Eff:1.75] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5010 `[P]` | 🔶 | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.RelaySugar* · Bindings.RelaySugar and Bindings.TokenSugar [D:3/B:6/U:6 → Eff:2.0] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5011 `[P]` | 🔶 | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.Factories* · Bindings.Factories — PoolFactory, CLFactory and SlipstreamHelper [D:4/B:6/U:6 → Eff:1.5] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5012 `[P]` | 🔶 | 🎁 **onchain_aerodrome_bindings** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Bindings.Voter* · Bindings.Voter — the read surface (epochs, weights, gauge and pool registry) [D:3/B:6/U:6 → Eff:2.0] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 <!-- TASKS:END -->
 
 ### Phase 5004: Pure Math
@@ -534,10 +529,10 @@
 <!-- TASKS:BEGIN phase=5004 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 5013 | ⬜ | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Tick* · Math.Tick — port Slipstream TickMath and grade it over a swept int24 domain [D:6/B:10/U:8 → Eff:1.5] 🚀 |
-| Task 5014 `[P]` | ⬜ | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Liquidity* · Math.Liquidity — amounts and liquidity conversion plus signed and unsigned deltas, differentially graded [D:5/B:8/U:7 → Eff:1.5] 🚀 |
-| Task 5015 `[P]` | ⬜ | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Stable* · Math.Stable — the Solidly stable invariant and v2 constant-product quoting [D:5/B:7/U:7 → Eff:1.4] 📋 |
-| Task 5016 | ⬜ | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Price* · Math.Price — decimals-aware price conversion from sqrtX96, reserves and the stable invariant [D:4/B:8/U:8 → Eff:2.0] 🎯 |
+| Task 5013 | 🔶 | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Tick* · Math.Tick — port Slipstream TickMath and grade it over a swept int24 domain [D:6/B:10/U:8 → Eff:1.5] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5014 `[P]` | 🔶 | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Liquidity* · Math.Liquidity — amounts and liquidity conversion plus signed and unsigned deltas, differentially graded [D:5/B:8/U:7 → Eff:1.5] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5015 `[P]` | 🔶 | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Stable* · Math.Stable — the Solidly stable invariant and v2 constant-product quoting [D:5/B:7/U:7 → Eff:1.4] 📋 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5016 | 🔶 | 🎁 **onchain_aerodrome_math** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Math.Price* · Math.Price — decimals-aware price conversion from sqrtX96, reserves and the stable invariant [D:4/B:8/U:8 → Eff:2.0] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 <!-- TASKS:END -->
 
 ### Phase 5005: Price Layer
@@ -545,9 +540,9 @@
 <!-- TASKS:BEGIN phase=5005 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 5017 | ⬜ | 🎁 **onchain_aerodrome_price** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.Price* · Types.Price and .PriceMap plus Analytics.Price — pure spot pricing and numeraire route resolution [D:5/B:8/U:8 → Eff:1.6] 🚀 |
-| Task 5018 | ⬜ | 🎁 **onchain_aerodrome_price** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Bindings.Chainlink* · Bindings.Chainlink — verified Base anchor feeds with a sequencer-aware staleness policy [D:4/B:8/U:8 → Eff:2.0] 🎯 |
-| Task 5036 | ⬜ | 🎁 **onchain_aerodrome_price** · 🚀 **onchain_aerodrome_v0_4** · Sugar.Prices — materialise a PriceMap from verified anchors and the pool graph, with a reconciliation check [D:4/B:8/U:8 → Eff:2.0] 🎯 |
+| Task 5017 | 🔶 | 🎁 **onchain_aerodrome_price** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.Price* · Types.Price and .PriceMap plus Analytics.Price — pure spot pricing and numeraire route resolution [D:5/B:8/U:8 → Eff:1.6] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5018 | 🔶 | 🎁 **onchain_aerodrome_price** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Bindings.Chainlink* · Bindings.Chainlink — verified Base anchor feeds with a sequencer-aware staleness policy [D:4/B:8/U:8 → Eff:2.0] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5036 | 🔶 | 🎁 **onchain_aerodrome_price** · 🚀 **onchain_aerodrome_v0_4** · Sugar.Prices — materialise a PriceMap from verified anchors and the pool graph, with a reconciliation check [D:4/B:8/U:8 → Eff:2.0] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 <!-- TASKS:END -->
 
 ### Phase 5006: Analytics
@@ -555,9 +550,9 @@
 <!-- TASKS:BEGIN phase=5006 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 5019 `[P]` | ⬜ | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.Pool* · Analytics.Pool — pool typing, TVL, staked share and verified fee-unit semantics [D:4/B:7/U:8 → Eff:1.88] 🚀 |
-| Task 5020 `[P]` | ⬜ | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.Position* · Analytics.Position — principal, range state and valuation, cross-graded against Sugar's own amounts [D:5/B:8/U:8 → Eff:1.6] 🚀 |
-| Task 5021 | ⬜ | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.APR* · Analytics.APR — separate fee and emission rates, each carrying its denominator as data [D:5/B:8/U:9 → Eff:1.7] 🚀 |
+| Task 5019 `[P]` | 🔶 | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.Pool* · Analytics.Pool — pool typing, TVL, staked share and verified fee-unit semantics [D:4/B:7/U:8 → Eff:1.88] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5020 `[P]` | 🔶 | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.Position* · Analytics.Position — principal, range state and valuation, cross-graded against Sugar's own amounts [D:5/B:8/U:8 → Eff:1.6] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5021 | 🔶 | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.APR* · Analytics.APR — separate fee and emission rates, each carrying its denominator as data [D:5/B:8/U:9 → Eff:1.7] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 | Task 5022 | ⛔ | 🎁 **onchain_aerodrome_analytics** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome.Analytics.APR* · APR invariant enforcement: no-summing manifest test, a synthetic 7.53 percent golden and a live-captured golden [D:4/B:8/U:8 → Eff:2.0?] 🎯 |
 <!-- TASKS:END -->
 
@@ -566,8 +561,8 @@
 <!-- TASKS:BEGIN phase=5007 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 5023 `[P]` | ⬜ | 🎁 **onchain_aerodrome_read_api** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Sugar.Pools* · Sugar.Pools and Sugar.Tokens — the ergonomic pool and token read API [D:4/B:8/U:8 → Eff:2.0] 🎯 |
-| Task 5024 `[P]` | ⬜ | 🎁 **onchain_aerodrome_read_api** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Sugar.Positions* · Sugar.Positions, .VeNfts, .Rewards and .Relays — the account-scoped read API [D:4/B:7/U:7 → Eff:1.75] 🚀 |
+| Task 5023 `[P]` | 🔶 | 🎁 **onchain_aerodrome_read_api** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Sugar.Pools* · Sugar.Pools and Sugar.Tokens — the ergonomic pool and token read API [D:4/B:8/U:8 → Eff:2.0] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5024 `[P]` | 🔶 | 🎁 **onchain_aerodrome_read_api** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.Sugar.Positions* · Sugar.Positions, .VeNfts, .Rewards and .Relays — the account-scoped read API [D:4/B:7/U:7 → Eff:1.75] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 | Task 9010 | ✅ | 🎁 **onchain_aerodrome_types** · *Onchain.Aerodrome.TypesCase* · TypesCase resolves overloaded Sugar ABI entries by name alone — disambiguate by input types like the drift test does [D:2/B:4/U:4 → Eff:2.0?] 🎯 |
 <!-- TASKS:END -->
 
@@ -576,11 +571,11 @@
 <!-- TASKS:BEGIN phase=5008 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 5032 `[P]` | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.AbiDrift* · Runnable ABI-drift detector: re-fetch every priv/abis entry and diff selector sets [D:4/B:7/U:7 → Eff:1.75] 🚀 |
-| Task 5033 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome* · Live integration proof of the full read, analytics and price surface across two endpoints [D:4/B:8/U:9 → Eff:2.12] 🎯 |
-| Task 5034 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · *OnchainAerodrome* · 📝 Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run [D:3/B:6/U:7 → Eff:2.17] 🎯 |
+| Task 5032 `[P]` | 🔶 | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · *Onchain.Aerodrome.AbiDrift* · Runnable ABI-drift detector: re-fetch every priv/abis entry and diff selector sets [D:4/B:7/U:7 → Eff:1.75] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5033 | 🔶 | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_4** · *Onchain.Aerodrome* · Live integration proof of the full read, analytics and price surface across two endpoints [D:4/B:8/U:9 → Eff:2.12] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5034 | 🔶 | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · *OnchainAerodrome* · 📝 Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run [D:3/B:6/U:7 → Eff:2.17] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 | Task 5037 | ✅ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_3** · Tiered per-module coverage gate: 95 percent for Analytics.* and Math.*, 80 percent elsewhere [D:3/B:7/U:7 → Eff:2.33] 🎯 |
-| Task 5038 | ⬜ | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_4** · 📝 Cut 0.5.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run [D:3/B:6/U:7 → Eff:2.17] 🎯 |
+| Task 5038 | 🔶 | 🎁 **onchain_aerodrome_evidence_release** · 🚀 **onchain_aerodrome_v0_4** · 📝 Cut 0.5.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run [D:3/B:6/U:7 → Eff:2.17] 🎯 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 <!-- TASKS:END -->
 
 ### Phase 5009: Write Surface
@@ -588,14 +583,14 @@
 <!-- TASKS:BEGIN phase=5009 -->
 | Task | Status | Notes |
 |------|--------|-------|
-| Task 5025 | ⬜ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Contracts* · 🔒 Capture Router, Gauge and NFPM ABIs from Sourcify and extend the registry with two-source-verified addresses [D:5/B:9/U:8 → Eff:1.7] 🚀 |
+| Task 5025 | 🔶 | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Contracts* · 🔒 Capture Router, Gauge and NFPM ABIs from Sourcify and extend the registry with two-source-verified addresses [D:5/B:9/U:8 → Eff:1.7] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 | Task 5026 `[P]` | ✅ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_2** · *Onchain.Aerodrome.CalldataFixture* · 🔒 Golden-calldata evidence harness: an independent cast oracle plus eth_call impersonation, proven on Voter [D:5/B:8/U:8 → Eff:1.6?] 🚀 |
-| Task 5027 `[P]` | ⬜ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.Voter* · 🔒 Write.Voter — vote, reset, poke, claims, managed deposits and distribute [D:5/B:7/U:6 → Eff:1.3] 📋 |
-| Task 5028 | ⬜ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.Router* · 🔒 Write.Router — swap and liquidity calldata builders with Signer opt-in [D:6/B:8/U:7 → Eff:1.25] 📋 |
-| Task 5029 `[P]` | ⬜ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.Gauge* · 🔒 Write.Gauge — stake, unstake and claim calldata builders [D:4/B:7/U:7 → Eff:1.75] 🚀 |
-| Task 5030 `[P]` | ⬜ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.NFPM* · 🔒 Write.NFPM — Slipstream concentrated-liquidity position lifecycle [D:6/B:8/U:7 → Eff:1.25] 📋 |
+| Task 5027 `[P]` | 🔶 | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.Voter* · 🔒 Write.Voter — vote, reset, poke, claims, managed deposits and distribute [D:5/B:7/U:6 → Eff:1.3] 📋 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5028 | 🔶 | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.Router* · 🔒 Write.Router — swap and liquidity calldata builders with Signer opt-in [D:6/B:8/U:7 → Eff:1.25] 📋 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5029 `[P]` | 🔶 | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.Gauge* · 🔒 Write.Gauge — stake, unstake and claim calldata builders [D:4/B:7/U:7 → Eff:1.75] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
+| Task 5030 `[P]` | 🔶 | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write.NFPM* · 🔒 Write.NFPM — Slipstream concentrated-liquidity position lifecycle [D:6/B:8/U:7 → Eff:1.25] 📋 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 | Task 5031 | ⛔ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.CalldataFixture* · 🔒 Encoder mutation audit: prove the cast oracle catches deliberately broken Write.* encoders [D:5/B:9/U:6 → Eff:1.5?] 🚀 |
-| Task 5035 | ⬜ | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write* · 🔒 Live write-surface evidence sweep: every Write.* module re-graded against cast and a real revert at release time [D:4/B:7/U:7 → Eff:1.75] 🚀 |
+| Task 5035 | 🔶 | 🎁 **onchain_aerodrome_write** · 🚀 **onchain_aerodrome_v0_5** · *Onchain.Aerodrome.Write* · 🔒 Live write-surface evidence sweep: every Write.* module re-graded against cast and a real revert at release time [D:4/B:7/U:7 → Eff:1.75] 🚀 ⛔ Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome |
 <!-- TASKS:END -->
 
 ---
@@ -681,16 +676,7 @@
 ### Phase 8003: Future Work
 
 <!-- TASKS:BEGIN phase=8003 -->
-| Task | Status | Notes |
-|------|--------|-------|
-| Task 8006 | ✅ | 🎁 **onchain_tempo_faucet_polish** · Replace Faucet fixed-sleep settle with poll loop [D:3/B:3/U:3 → Eff:1.0?] 📋 |
-| Task 8007 | ✅ | 🎁 **onchain_tempo_public_faucet** · Public `Onchain.Tempo.Faucet` helper for `tempo_fundAddress` [D:2/B:5/U:5 → Eff:2.5?] 🎯 |
-| Task 8010 | ✅ | 🎁 **onchain_tempo_integration_coverage** · Stop hardcoding Builder @default_gas_limit — estimate gas per-tx (mirror mppx) [D:3/B:4/U:6 → Eff:1.67?] 🚀 |
-| Task 8011 | ✅ | 🎁 **onchain_tempo_cartouche_migration** · Update transport stub off the :cartouche,:client seam after onchain's Req migration [D:2/B:5/U:5 → Eff:2.5?] 🎯 |
-| Task 8012 | ✅ | 🎁 **onchain_tempo_verification** · 🔒 Mutation-grade 0x76 transaction and signing invariants [D:5/B:9/U:8 → Eff:1.7?] 🚀 |
-| Task 8013 | ⛔ | 🎁 **onchain_tempo_verification** · 🔒 Verify optional 0x76 key_authorization across encode, sign, and recover [D:5/B:7/U:4 → Eff:1.1?] 📋 |
-| Task 8014 | ✅ | 🎁 **onchain_tempo_verification** · 🔒 Normalize ECDSA signatures to low-s before Curvy recovery in Onchain.Tempo.Transaction and report the curvy recover_key recid bug upstream [D:3/B:6/U:5 → Eff:1.83?] 🚀 |
-| Task 8015 | ✅ | 🎁 **onchain_tempo_faucet_ex** · Delete Onchain.Tempo.Faucet in the 0.15.0 breaking release and move onchain_tempo's own tests onto faucet_ex [D:3/B:6/U:7 → Eff:2.17] 🎯 |
+> 8 tasks.
 <!-- TASKS:END -->
 
 ---
@@ -700,9 +686,7 @@
 ### Phase 9001: Morpho Blue Read Layer
 
 <!-- TASKS:BEGIN phase=9001 -->
-| Task | Status | Notes |
-|------|--------|-------|
-| Task 9001 | ⬜ | 🎁 **onchain_morpho_reads** · *Onchain.Morpho* · Found onchain_morpho by extracting aave_sim's Morpho Blue reads: market, position, oracle on mainnet and Base [D:6/B:6/U:7 → Eff:1.08] 📋 |
+> 1 task.
 <!-- TASKS:END -->
 
 ---

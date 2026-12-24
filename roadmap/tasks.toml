@@ -126,7 +126,7 @@ status = "done"
 [phases.3007]
 name = "[onchain] DEX Infrastructure"
 order = 3007
-status = "pending"
+status = "done"
 
 [phases.3009]
 name = "[onchain] Account Abstraction (ERC-4337)"
@@ -281,12 +281,12 @@ status = "done"
 [phases.8003]
 name = "[onchain_tempo] Future Work"
 order = 8003
-status = "pending"
+status = "done"
 
 [phases.9001]
 name = "[onchain_morpho] Morpho Blue Read Layer"
 order = 9001
-status = "pending"
+status = "done"
 
 [phases.9100]
 name = "[onchain] Core consolidation — one package, alloy-backed encoding"
@@ -3302,7 +3302,7 @@ title = "Mutation-adequacy campaign over the merged signing, recovery and addres
 scores = { d = 5, b = 7, u = 3 }
 markers = ["security"]
 depends_on = [9032, 9035, 9036]
-acceptance_criteria = ["Before the campaign, the installed muex passes a per-defect known-answer gate recorded with its version: the Oeditus/muex#20 reproduction reports survived=2 and 0%; a sandbox's _build/<env>/lib/onchain is a real directory, not a symlink into the project build (#23); a StatementDeletion and a bare-boolean mutant reach the sandbox as modified source (#24)", "The ledger lists the campaign surface explicitly: every packages/onchain lib module that, after 9036, implements secp256k1 signing glue, signature parsing and normalization, recovery, address derivation or hex encoding. ABI and transaction/EIP-712 encoding (NIF-backed after 9031/9032) are excluded, with that stated as the reason", "A single-invocation campaign over that surface with every mutator the installed muex ships (the list recorded in the ledger), no filtering and no sampling, runs from a committed script under packages/onchain/.mutation/", "Every survivor and every no_coverage result is dispositioned in writing as one of: killed by a new test added here, provably equivalent (with the argument), or unreachable from the public surface / an accepted gap (with the reason). None is left unclassified", "packages/onchain/docs/verification-ledger.md replaces the 'measurement blocked' record with the campaign record: muex version, mutator set, concurrency, per-module counts and every disposition", "Touched signer and recovery modules stay at >=95% coverage", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
+acceptance_criteria = ["Before the campaign, the installed muex passes a per-defect known-answer gate recorded with its version: the Oeditus/muex#20 reproduction reports survived=2 and 0%; a sandbox's _build/test/lib/onchain is a real directory, not a symlink into the project build (#23); a StatementDeletion and a bare-boolean mutant reach the sandbox as modified source (#24)", "The ledger lists the campaign surface explicitly: every packages/onchain lib module that, after 9036, implements secp256k1 signing glue, signature parsing and normalization, recovery, address derivation or hex encoding. ABI and transaction/EIP-712 encoding (NIF-backed after 9031/9032) are excluded, with that stated as the reason", "A single-invocation campaign over that surface with every mutator the installed muex ships (the list recorded in the ledger), no filtering and no sampling, runs from a committed script under packages/onchain/.mutation/", "Every survivor and every no_coverage result is dispositioned in writing as one of: killed by a new test added here, provably equivalent (with the argument), or unreachable from the public surface / an accepted gap (with the reason). None is left unclassified", "packages/onchain/docs/verification-ledger.md replaces the 'measurement blocked' record with the campaign record: muex version, mutator set, concurrency, per-module counts and every disposition", "Touched signer and recovery modules stay at >=95% coverage", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Patching muex under deps/. A measurement from a hand-patched tool is not a durable record", "Adopting mutation testing as a CI gate", "ABI and transaction/EIP-712 encoding. After 9031/9032 they are alloy NIF calls", "RPC construction and DEX arithmetic, owned by 3084 and 3099", "Solana signing (onchain_solana)"]
 touches = ["packages/onchain/.mutation/", "packages/onchain/docs/verification-ledger.md", "packages/onchain/test/"]
 assignee = "codex"
@@ -4630,7 +4630,7 @@ id = 3084
 phase = 3012
 bundle = "onchain_differential_testing"
 title = "Mutation-grade DEX math invariants"
-status = "pending"
+status = "superseded"
 target_repo = "onchain"
 scores = {d = 5, b = 7, u = 6}
 markers = ["security"]
@@ -4650,6 +4650,7 @@ created_at = "2026-08-17"
 scored_at = "2026-12-23"
 out_of_scope = ["RPC construction and decoding, owned by 3099", "Swap execution calldata, owned by 3094"]
 depends_on = [3094]
+implemented = "Superseded 2026-12-24: parent task 3094 superseded (aave_sim shipped its swap leg locally in c22c7065 and no other consumer uses Onchain.DEX). Re-file only when a second consumer justifies shared DEX swap/math coverage."
 
 [[task]]
 id = 3085
@@ -4953,7 +4954,7 @@ id = 3094
 phase = 3007
 bundle = "onchain_dex"
 title = "Onchain.DEX swap execution: encode an executable swap for a quoted route, with a slippage bound"
-status = "pending"
+status = "superseded"
 target_repo = "onchain"
 module = "Onchain.DEX"
 scores = { d = 6, b = 8, u = 7 }
@@ -4974,6 +4975,7 @@ Fork evidence cannot live in packages/onchain. onchain_evm depends on onchain (p
 
 Dispatch trigger: money-path calldata construction requiring live fork evidence.
 """
+implemented = "Superseded 2026-12-24: aave_sim tasks 118/119 already shipped swap encoding app-locally (AaveSim.Swaps / AaveSim.Execution.LifecycleSwap, c22c7065), and no second consumer uses Onchain.DEX. Re-file only with a second named consumer."
 created_at = "2026-08-28"
 scored_at = "2026-12-23"
 
@@ -5013,7 +5015,7 @@ id = 3096
 phase = 3013
 bundle = "onchain_eip7702"
 title = "EIP-7702 batched execution: extract aave_sim's pinned-delegate batch encoding into Onchain.Delegate"
-status = "pending"
+status = "superseded"
 target_repo = "onchain"
 module = "Onchain.Delegate"
 scores = { d = 4, b = 6, u = 5 }
@@ -5032,6 +5034,7 @@ AUTHORITY: the pinned delegate's own repository, audits and deployed bytecode; E
 
 Dispatch trigger: authority-granting surface requiring live testnet evidence and bytecode verification.
 """
+implemented = "Superseded 2026-12-24: aave_sim selected Safe as its execution account (2026-09-15) and carries the optional EIP-7702 DeleGator adapter app-locally with no second consumer (and type-0x04 transport task 3095 remains consumer-blocked). Re-file only when a second consumer needs shared 7702 delegate encoding."
 created_at = "2026-08-28"
 scored_at = "2026-12-23"
 
@@ -5884,7 +5887,8 @@ id = 4063
 phase = 4008
 bundle = "onchain_aave_event_error_decoding"
 title = "Decode deployed Aave V3 Pool events from logs with topic-filter fetch"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: no consumer requests Aave V3 Pool log decoding (body noted zero consumer demand; mpp, bourse, and aave_sim do not index Pool logs via onchain_aave). Re-file only with a named consumer."
 target_repo = "onchain_aave"
 module = "Onchain.Aave.Events"
 acceptance_criteria = ["An events module decodes the deployed v3.7 Pool's protocol events — at minimum Supply, Withdraw, Borrow, Repay, LiquidationCall, FlashLoan, ReserveDataUpdated and UserEModeSet — from raw log maps into named-field maps, with signatures and indexed layouts taken from aave-v3-origin IPool, not a third-party client", "A pinned-block integration test fetches real mainnet Pool logs via Onchain.RPC.eth_get_logs against the archive node and decodes them, asserting known field values of at least one historical Supply and one LiquidationCall log; missing RPC env vars flunk with exact export instructions", "Topic-filter construction produces eth_getLogs topics for an event with optional indexed-argument filters using Onchain.ABI.encode_event_topics/2, and the integration test round-trips one filter: build it, fetch live, and every returned log decodes as that event", "Indexed reference-type parameters surface as their topic hash and the behaviour is documented", "Unit tests pin decoding against log fixtures recorded from the live observations", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "Event decoding and topic-filter construction call `Onchain.ABI.decode_event/4` and `Onchain.ABI.encode_event_topics/2` directly (matching `Onchain.Transfer`), and nothing under packages/onchain_aave/lib references a bare `ABI.` or deleted `Onchain.Log` module"]
@@ -5913,9 +5917,10 @@ u = 5
 id = 4064
 phase = 4008
 bundle = "onchain_aave_event_error_decoding"
-title = "Surface decoded revert reasons on Aave write and call failures"
-status = "pending"
 target_repo = "onchain_aave"
+milestone = "onchain_aave_v0_7"
+status = "pending"
+title = "Surface decoded revert reasons on Aave write and call failures"
 scores = { d = 4, b = 7, u = 7 }
 acceptance_criteria = ["A revert blob returned by the library's call/estimate/send paths decodes through the core ABI layer's Error(string)/Panic(uint256) recognition and through Aave-owned custom-error definitions; the decoded error name and arguments appear in the returned error tuple", "The V3 custom-error definitions are generated from or verified against aave-v3-origin Errors.sol, not transcribed from memory; a test fails if a definition's selector does not match the source signature", "A pinned-fork failing write per protocol generation (e.g. a V3 borrow exceeding collateral capacity, a V4 Spoke borrow beyond allowance) pins the raw revert blob and its decoded form", "Existing error-tuple shapes remain matchable by current consumers, or the shape change is recorded in CHANGELOG as a breaking change with the migration", "PositionManager.decode_revert/1 routes through the same shared decode path instead of its module-local definitions", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Retry or error-classification policy on top of decoded reasons", "Event/log decoding — its own task", "onchain core changes — its decode_error surface is consumed as-is"]
@@ -5940,6 +5945,7 @@ id = 4065
 phase = 4008
 bundle = "onchain_aave_event_error_decoding"
 target_repo = "onchain_aave"
+milestone = "onchain_aave_v0_7"
 status = "pending"
 title = "Adopt strict ABI decoding across Aave response decode paths"
 scores = { d = 3, b = 6, u = 5 }
@@ -6026,7 +6032,8 @@ id = 4068
 phase = 4008
 bundle = "onchain_aave_event_error_decoding"
 title = "Decode V4 Hub, Spoke and Tokenization Spoke events from logs"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: depends on V3 event-surface task 4063 (superseded) and has no consumer requesting V4 Hub/Spoke log decoding. Re-file only with a named consumer."
 target_repo = "onchain_aave"
 module = "Onchain.Aave.Events"
 depends_on = [4063]
@@ -6101,7 +6108,8 @@ id = 4070
 phase = 4005
 bundle = "onchain_aave_v4_support"
 target_repo = "onchain_aave"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: no consumer targets AaveV4EtherFiOptimismWhitelabel, AaveV4Base, AaveV4Arc, or AaveV4EthereumSentoraCurated; registering 300+ unconsumed address-book rows only adds ongoing drift-maintenance cost. Re-file per deployment when a consumer needs it."
 title = "Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book"
 depends_on = [4069]
 acceptance_criteria = ["Before starting, check `.agents/skills/`, `.claude/skills/`, and global skills, load and apply all matching skills, and report which skills were applied", "For each new instance — AaveV4EtherFiOptimismWhitelabel (Optimism), AaveV4Base, AaveV4Arc, and AaveV4EthereumSentoraCurated (Ethereum) — the Hubs, Spokes, Spoke oracles, Position Managers and Tokenization Spokes that actually exist resolve through this library's public API under its network/instance key", "Each new instance's Hub atoms are distinct from the Ethereum/Avalanche Hub atoms and from each other, and looking each up after registration does not return an unknown_hub error", "A pinned-block integration read against one Hub per new instance (Optimism Cash Hub, Base, Arc, Ethereum Sentora) returns {:ok, _} for at least one Hub view (member Spokes or asset count); missing RPC env vars flunk with the exact export commands, never skip", "V4_DEPLOYMENTS.md records all four deployments with the safe.csv commit (and AIP/explorer cross-check where relevant); it no longer lists any of them as unregistered", "The Ethereum Core Hub EtherFi Spoke (weETH e-Mode) and canonical AaveV4Ethereum addresses remain distinct lookups — registering Cash or Sentora does not alias or overwrite them", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "Every AaveV4EtherFiOptimismWhitelabel, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated safe.csv row the registry's V4 key vocabulary covers resolves through the public API to the safe.csv address, and those rows join the committed offline snapshot the registry test asserts (test/fixtures/v4_safe.csv or its successor) with the pinned commit recorded"]
@@ -6555,11 +6563,10 @@ shipped_in = "33f4a6303149867018b8d83960d45866a73b1712"
 id = 5009
 phase = 5003
 bundle = "onchain_aerodrome_bindings"
-milestone = "onchain_aerodrome_v0_3"
-title = "Bindings.RewardsSugar and Bindings.VeSugar"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Bindings.RewardsSugar"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Bindings.RewardsSugar and Bindings.VeSugar"
 scores = { d = 4, b = 7, u = 7 }
 markers = ["parallel"]
 depends_on = [5003, 5004, 5007]
@@ -6567,7 +6574,9 @@ acceptance_criteria = ["RewardsSugar epochsLatest/3, epochsByAddress/4, rewards/
 out_of_scope = ["WEEK(), already verified as Contracts.constants().epoch_seconds", "The VeSugar wiring getters voter, token, ve, dist and gov", "The ergonomic Sugar.* wrappers, which are task 5024", "Reward or APR accounting logic"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/rewards_sugar.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/ve_sugar.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/rewards_sugar_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/ve_sugar_test.exs"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Bindings.RewardsSugar"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Wrap the two contracts that make up the veAERO epoch and governance read surface. They are one task: same domain, same fixture capture session, same mechanical pattern established by task 5008, and one reviewer verifies both in a single pass over one diff.
 
 The correction that matters most here is rewardsByAddress. Its signature is rewardsByAddress(uint256 _venft_id, address _pool) — it is a veNFT-scoped lookup, not an account lookup, despite the name. This is the ground-truth fact most likely to be quietly refactored into an account-scoping assumption by a later session, so say it in the @doc and keep the naming unambiguous downstream.
@@ -6588,11 +6597,10 @@ scored_at = "2026-12-23"
 id = 5010
 phase = 5003
 bundle = "onchain_aerodrome_bindings"
-milestone = "onchain_aerodrome_v0_3"
-title = "Bindings.RelaySugar and Bindings.TokenSugar"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Bindings.RelaySugar"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Bindings.RelaySugar and Bindings.TokenSugar"
 scores = { d = 3, b = 6, u = 6 }
 markers = ["parallel"]
 depends_on = [5003, 5004, 5006, 5007]
@@ -6600,7 +6608,9 @@ acceptance_criteria = ["RelaySugar all/2 (a single call — the signature is all
 out_of_scope = ["MAX_TOKENS and MAX_TOKEN_SYMBOL_LEN, already carried by Contracts.constants()", "launcher_map", "Relay write operations", "The ergonomic Sugar.* wrappers, which is task 5024", "The RelaySugar wiring getters voter, swapper, ve and token — no consumer; same rule as task 5009's VeSugar wiring getters"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/relay_sugar.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/token_sugar.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/relay_sugar_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/token_sugar_test.exs"]
 assignee = "cursor"
+module = "Onchain.Aerodrome.Bindings.RelaySugar"
 model = "grok-4.7-high"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The two smallest Sugar contracts, wrapped together. RelaySugar.all takes only an address and returns everything in one call. TokenSugar.tokens, though, carries the same family of pagination trap as LpSugar.all despite having no filter argument: its offset walks the pool index space while the returned rows are deduplicated tokens, so later pages are mostly dedup hits and far shorter than the limit. A short-page-terminating loop returns roughly the first page's unique tokens and reports success.
 
 The one piece of real work beyond mechanical wiring is the cross-binding consistency proof. lp_sugar.tokens and token_sugar.tokens are byte-identical ABI shapes, so decoding the same token through both must produce identical Types.Token records. It is a cheap, high-value check that the shared-type bet holds where it actually matters, and it is the test that will fail first if a future Sugar redeploy diverges the two.
@@ -6614,11 +6624,10 @@ scored_at = "2026-12-23"
 id = 5011
 phase = 5003
 bundle = "onchain_aerodrome_bindings"
-milestone = "onchain_aerodrome_v0_3"
-title = "Bindings.Factories — PoolFactory, CLFactory and SlipstreamHelper"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Bindings.Factories"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Bindings.Factories — PoolFactory, CLFactory and SlipstreamHelper"
 scores = { d = 4, b = 6, u = 6 }
 markers = ["parallel"]
 depends_on = [5003, 5004]
@@ -6626,7 +6635,9 @@ acceptance_criteria = ["PoolFactory allPools/2, allPoolsLength/1, isPool/2, getF
 out_of_scope = ["Governance and wiring getters: pauser, isPaused, feeManager, implementation, owner, factoryRegistry, swapFeeManager, swapFeeModule, unstakedFeeManager, unstakedFeeModule, poolImplementation", "getPopulatedTicks, poolFees, principal, fees, estimateAmount0 and estimateAmount1 — pool-state-dependent views with no consumer outside task 5020's live differential, which calls principal directly through Onchain.Contract.call with priv/abis/slipstream_helper.json rather than through a typed binding", "Any pure-Elixir math port, which is phase 4"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/factories.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/slipstream_helper.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/factories_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/slipstream_helper_test.exs"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Bindings.Factories"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Wrap the two mirror-image factories plus the tick-math helper. A caller resolving what kind of pool this is — which Lp.type forces on everyone — almost always needs both factories together, and SlipstreamHelper is the concentrated-liquidity complement, so they land as one coherent surface.
 
 Two overload hazards, same root cause: Solidity dispatches on argument type, Elixir does not. PoolFactory has getPool(address,address,uint24) and getPool(address,address,bool); SlipstreamHelper has two getAmount0Delta and two getAmount1Delta overloads with genuinely different semantics (uint128 plus a round-up flag, versus a signed int128 whose sign tracks mint against burn). Give each a distinct, self-describing Elixir name and document which deployed selector it targets. A single merged wrapper that guesses from the argument is a bug generator.
@@ -6645,11 +6656,10 @@ scored_at = "2026-12-23"
 id = 5012
 phase = 5003
 bundle = "onchain_aerodrome_bindings"
-milestone = "onchain_aerodrome_v0_3"
-title = "Bindings.Voter — the read surface (epochs, weights, gauge and pool registry)"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Bindings.Voter"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Bindings.Voter — the read surface (epochs, weights, gauge and pool registry)"
 scores = { d = 3, b = 6, u = 6 }
 markers = ["parallel"]
 depends_on = [5003, 5004, 5002]
@@ -6657,7 +6667,9 @@ acceptance_criteria = ["The epoch and weight getters are implemented: epochNext,
 out_of_scope = ["All 24 Voter write functions, which are task 5027", "Governance-only setters", "Gauge instance enumeration across all pools — Sugar's Lp.gauge already gives it per pool"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/voter.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/voter_test.exs"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Bindings.Voter"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Wrap Voter's read surface: the epoch and voting-weight getters that feed APR timing, and the gauge, pool, bribe and fee address graph that the read layer cross-references against Lp.gauge, Lp.bribe and Lp.fee.
 
 Both halves land in one module and one diff. They are the same contract and the same file; splitting them would sequence two cycles over one file for no coupling gain.
@@ -6675,18 +6687,19 @@ scored_at = "2026-12-23"
 id = 5013
 phase = 5004
 bundle = "onchain_aerodrome_math"
-milestone = "onchain_aerodrome_v0_3"
-title = "Math.Tick — port Slipstream TickMath and grade it over a swept int24 domain"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Math.Tick"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Math.Tick — port Slipstream TickMath and grade it over a swept int24 domain"
 scores = { d = 6, b = 10, u = 8 }
 depends_on = [5001]
 acceptance_criteria = ["sqrt_ratio_at_tick/1 and tick_at_sqrt_ratio/1 are exported with @spec, return {:ok, integer()} or {:error, {:tick_out_of_bounds | :sqrt_ratio_out_of_bounds, value}}, and use integer arithmetic only — a grep test asserts no float literal, no Kernel./ and no :math call appears in the module", "A committed manifest test/fixtures/tick_math/sweep_manifest.json records the SlipstreamHelper address 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a, chain id 8453, the pinned block number, the capture date, the tick set specification, and a SHA-256 digest over the FULL usable int24 domain (all 1_774_545 ticks in [-887272, 887272], concatenated 20-byte big-endian uint160 values in ascending tick order)", "An offline test with no network recomputes that full-domain digest from the Elixir port and asserts equality with the committed digest; it is the swept-not-spot-checked evidence and runs inside mix ci. Measure its runtime: above 10 seconds it carries a :slow tag (still run by mix ci, never excluded) and the measured timing is recorded in the manifest and beside the tag", "A committed per-tick fixture covers every multiple of 10 in the usable range — which by divisibility exhaustively covers five of the six live tick spacings 10, 50, 100, 200 and 2000 — plus every integer tick in the dense band [-10_000, 10_000] for spacing 1, so a digest mismatch localises to a specific tick rather than a shrug", "Boundaries are probed LIVE and committed: MIN_TICK, MAX_TICK, the values one inside each, and the largest usable multiple of each of the six spacings from CLFactory.tickSpacings(). A live probe confirms getSqrtRatioAtTick reverts one step outside the usable range, and the port returns {:error, {:tick_out_of_bounds, _}} for the same inputs and for the raw int24 wire bounds -8_388_608 and 8_388_607", "A live probe of getSqrtRatioAtTick at the most negative usable tick succeeds and matches the fixture, proving two's-complement int24 encoding — a sign bug is invisible on positive ticks only", "An inverse fixture covers, for every lattice sqrt ratio, the values r, r-1 and r+1 with the deployed getTickAtSqrtRatio answer committed for each; a stream_data property asserts round-trip identity and that perturbing down by one decrements the tick. getTickAtSqrtRatio requires MIN_SQRT_RATIO <= r < MAX_SQRT_RATIO (Uniswap v3 TickMath, which Slipstream ports), so MIN_SQRT_RATIO - 1, MAX_SQRT_RATIO and MAX_SQRT_RATIO + 1 are committed as live-probed expected reverts, the property generator excludes them, and the port returns {:error, {:sqrt_ratio_out_of_bounds, r}} for each", "mix aerodrome.gen.tick_goldens regenerates every fixture and the manifest from the deployed helper, batching through Onchain.Multicall.aggregate3/2, and is idempotent — re-running at the same block produces byte-identical files", "An integration-tagged test re-probes 200 pseudo-random ticks live against the fixture so a SlipstreamHelper redeploy or a stale fixture is detected rather than assumed away", "Line coverage of Onchain.Aerodrome.Math.Tick is at least 95 percent", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Patching anything under deps/ to make the generator run", "getPopulatedTicks and any pool-state-dependent helper", "Liquidity and amount-delta math, which is task 5014", "Tick bitmap and word-position helpers, with no v0.1 consumer"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/math/tick.ex", "packages/onchain_aerodrome/lib/mix/tasks/aerodrome.gen.tick_goldens.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/math/tick_test.exs", "packages/onchain_aerodrome/test/fixtures/tick_math/", "packages/onchain_aerodrome/priv/abis/README.md"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Math.Tick"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Port Slipstream's TickMath to pure Elixir and prove it equals the deployed Solidity — not by spot checks, but by sweeping the domain.
 
 The deployed helper is the oracle. SlipstreamHelper.getSqrtRatioAtTick(int24) and getTickAtSqrtRatio(uint160) are pure, so they grade our port against real deployed bytecode. Two ways to execute them are equally authoritative: plain eth_call with Multicall3 batching (roughly 1,775 aggregated calls, once), or running the helper's deployed bytecode locally in a pinned Base fork through onchain_evm, which supports Base (chain id 8453) with its OP-stack hardfork schedule and has no RPC rate limit. Pick one for the generator and record the choice and the block in the manifest.
@@ -6709,11 +6722,10 @@ scored_at = "2026-12-23"
 id = 5014
 phase = 5004
 bundle = "onchain_aerodrome_math"
-milestone = "onchain_aerodrome_v0_3"
-title = "Math.Liquidity — amounts and liquidity conversion plus signed and unsigned deltas, differentially graded"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Math.Liquidity"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Math.Liquidity — amounts and liquidity conversion plus signed and unsigned deltas, differentially graded"
 scores = { d = 5, b = 8, u = 7 }
 markers = ["parallel"]
 depends_on = [5013]
@@ -6721,7 +6733,9 @@ acceptance_criteria = ["amounts_for_liquidity/4, liquidity_for_amounts/5, the un
 out_of_scope = ["principal(address,uint256,uint160) and fees(address,uint256) as RPC calls — Analytics.Position consumes their pure core, and task 5020 owns the live differential", "poolFees, estimateAmount0 and estimateAmount1, which are pool-state-dependent views", "Swap-step math (computeSwapStep), with no v0.1 consumer"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/math/liquidity.ex", "packages/onchain_aerodrome/lib/mix/tasks/aerodrome.gen.liquidity_goldens.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/math/liquidity_test.exs", "packages/onchain_aerodrome/test/fixtures/tick_math/liquidity_deltas.json"]
 assignee = "cursor"
+module = "Onchain.Aerodrome.Math.Liquidity"
 model = "grok-4.7-high"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The liquidity half of Slipstream's math: converting between an L value plus a price range and the token amounts backing it. Analytics.Position and every valuation function downstream depend on this being exactly right, and exactly is not rhetorical — these functions carry a round-up flag precisely because a one-wei error in the wrong direction is a solvency bug upstream.
 
 Two traps to plan for. First, the deployed helper swaps sqrtRatioA and sqrtRatioB internally when they arrive out of order; a port that assumes A is less than B returns zeros for callers who pass upper-then-lower, and it will look like a data problem rather than a math problem. Second, getAmount0Delta and getAmount1Delta each have two overloads with different semantics — the uint128 plus round-up form, and the int128 signed form whose sign tracks mint against burn. Implement both. The signed form is not derivable from the unsigned one without care around negating the rounding.
@@ -6739,11 +6753,10 @@ scored_at = "2026-12-23"
 id = 5015
 phase = 5004
 bundle = "onchain_aerodrome_math"
-milestone = "onchain_aerodrome_v0_3"
-title = "Math.Stable — the Solidly stable invariant and v2 constant-product quoting"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Math.Stable"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Math.Stable — the Solidly stable invariant and v2 constant-product quoting"
 scores = { d = 5, b = 7, u = 7 }
 markers = ["parallel"]
 depends_on = [5001]
@@ -6751,7 +6764,9 @@ acceptance_criteria = ["k/4 implements both invariants — x*y for volatile, and
 out_of_scope = ["Multi-hop routing — Onchain.DEX.Router in onchain core already does it; do not reimplement", "Concentrated-liquidity swap math, which is tasks 5013 and 5014", "Any Bindings.Pool module — this task reads a deployed pool only inside its fixture generator"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/math/stable.ex", "packages/onchain_aerodrome/lib/mix/tasks/aerodrome.gen.pool_goldens.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/math/stable_test.exs", "packages/onchain_aerodrome/test/fixtures/pool_math/v2_quotes.json", "packages/onchain_aerodrome/lib/onchain/aerodrome/contracts.ex"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Math.Stable"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Aerodrome's v2 side has two curves and Lp.type picks between them: 0 is stable, -1 is volatile (velodrome-finance/sugar contracts/LpSugar.vy: `type: int24 = -1`, then `type = 0` when pool.stable()), and anything positive is a concentrated-liquidity tick spacing belonging to the tick-math modules. This task owns the two v2 curves.
 
 The volatile curve is the ordinary constant product, and Onchain.DEX.Router.amount_out_v2/4 in onchain core already implements it. Use it as a cross-check, not as the implementation, because it takes fee in true basis points and Aerodrome's fee units need verifying separately.
@@ -6771,18 +6786,19 @@ scored_at = "2026-12-23"
 id = 5016
 phase = 5004
 bundle = "onchain_aerodrome_math"
-milestone = "onchain_aerodrome_v0_3"
-title = "Math.Price — decimals-aware price conversion from sqrtX96, reserves and the stable invariant"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Math.Price"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Math.Price — decimals-aware price conversion from sqrtX96, reserves and the stable invariant"
 scores = { d = 4, b = 8, u = 8 }
 depends_on = [5013, 5015]
 acceptance_criteria = ["from_sqrt_ratio_x96/3 returns a Decimal for (sqrt_ratio, decimals0, decimals1), computing the square in INTEGER arithmetic before any Decimal division so no precision is lost to an intermediate Decimal square", "A test asserts from_sqrt_ratio_x96 applied to Math.Tick.sqrt_ratio_at_tick(t) agrees with 1.0001^t within a relative error of max(1e-12, 4 / sqrt_ratio_at_tick(t)) — the second term is the Q64.96 quantisation bound, which dominates at negative ticks — for t in a spread including both usable-range extremes, tying the price layer to the tick oracle rather than to a second unverified constant", "from_reserves/4 (volatile) and from_stable_reserves/4 (delegating to Math.Stable.marginal_price/4) both return Decimal and both normalise decimals; a test asserts the two DISAGREE on an imbalanced stable fixture", "invert/1 round-trips within a declared precision, and that precision is a module attribute that is asserted, not left implicit", "The module sets and documents an explicit Decimal precision of at least 28 significant digits, and a test asserts that for sqrt ratios at both usable tick extremes with (18, 6) and (6, 18) decimals the result is nonzero and its leading 28 significant digits equal an exact integer-rational computation of sqrt_ratio^2 * 10^(decimals0 - decimals1) / 2^192", "A grep test asserts no float literal, no Kernel./ and no :math call appears in the module, and every public function has a doctest", "Line coverage of Onchain.Aerodrome.Math.Price is at least 95 percent", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Anything touching %Lp{} — this module takes integers and decimal counts only, so it belongs in the base layer alongside Math.Tick", "Routing, numeraires and USD, which are task 5017", "TWAP or observation-window pricing, which needs a CL pool's observe() and therefore the network"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/math/price.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/math/price_test.exs"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Math.Price"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The shared vocabulary of the entire price layer: turning raw pool state into a Decimal price with token decimals handled correctly and exactly once.
 
 Small module, outsized blast radius. Three consumers depend on it — Analytics.Price, Analytics.Pool and Sugar.Prices — and each would otherwise open-code the decimals adjustment, which is where token-decimals bugs live. A USDC/WETH pool priced without its 10^(6-18) correction is off by twelve orders of magnitude, which is obvious. A WBTC/WETH pool without its 10^(8-18) correction is off by ten, also obvious. A DAI/USDC pool is off by 10^12 and still looks like a number someone might believe.
@@ -6802,18 +6818,19 @@ scored_at = "2026-12-23"
 id = 5017
 phase = 5005
 bundle = "onchain_aerodrome_price"
-milestone = "onchain_aerodrome_v0_4"
-title = "Types.Price and .PriceMap plus Analytics.Price — pure spot pricing and numeraire route resolution"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Analytics.Price"
+milestone = "onchain_aerodrome_v0_4"
+status = "blocked"
+title = "Types.Price and .PriceMap plus Analytics.Price — pure spot pricing and numeraire route resolution"
 scores = { d = 5, b = 8, u = 8 }
 depends_on = [5006, 5016, 5014]
 acceptance_criteria = ["%Types.Price{} carries at minimum token, numeraire, value (Decimal), source (:chainlink | :cl_spot | :v2_spot | :stable_spot | :caller), route (a list of pool addresses, empty for an anchor), hops, block, updated_at, and the minimum routing depth along the route", "%Types.PriceMap{} wraps a map of address to Price plus the numeraire, the block, and a list of tokens that could NOT be priced, each with a reason", "Analytics.Price.spot/1 takes an %Lp{} and dispatches purely on Lp.type — 0 to the stable marginal price, -1 to constant-product (velodrome-finance/sugar contracts/LpSugar.vy sets -1, then 0 when pool.stable()), positive to the sqrt ratio — and a test asserts a stable pool is NOT priced by reserve1/reserve0", "Analytics.Price.resolve/3 takes [%Lp{}], a list of anchor prices and opts, returns {:ok, %PriceMap{}}, and makes ZERO RPC calls — proven both by mix reach.check --arch under the task-5001 rules and by a unit test that runs the whole resolver with the application RPC config pointed at an unroutable host", "Unpriced tokens appear in PriceMap.unpriced with a reason (:below_liquidity_floor, :no_route, :hop_limit_exceeded, :zero_reserves) and are ABSENT from the price map; a test asserts fetching an unpriced token returns :error and never a zero Decimal, because a zero price silently zeroes every downstream TVL and APR denominator", "Resolution is deterministic: a property test over shuffled input orderings asserts identical PriceMaps, and the documented tie-break (higher routing depth in the numeraire, then lexicographically smaller pool address) is exercised by a fixture where two pools tie on depth", "The liquidity floor applies to routing depth (priced-side reserve value doubled for v2; priced-side value of the active current-slice liquidity doubled for CL), is a required documented opt with a stated default, and a test asserts that lowering it admits a token the default rejects, so the floor is demonstrably load-bearing rather than decorative", "The hop limit is enforced with a default of 3, and a fixture with a four-hop-only token asserts it lands in unpriced with :hop_limit_exceeded", "disagreement/2 returns the relative difference between two Price structs for the same token from different sources, and the moduledoc states plainly that single-block spot prices are manipulable and that this library does not defend against that", "Line coverage of Onchain.Aerodrome.Analytics.Price is at least 95 percent", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "A CL fixture whose all-tick reserves clear the default floor but whose active current-tick liquidity does not is REJECTED as a routing edge, proving CL depth is measured from active liquidity and not from Lp.reserve0/reserve1"]
 out_of_scope = ["Any RPC call, any Chainlink read, any Sugar page fetch — all of that is tasks 5018 and 5036; this module receives structs", "TWAP or time-weighted pricing, which requires observe() and therefore the network", "Cross-protocol price sources such as Uniswap on Base or off-chain APIs — Aerodrome pools plus supplied anchors only"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/types/price.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/types/price_map.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/analytics/price.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/analytics/price_test.exs", "packages/onchain_aerodrome/test/fixtures/prices/lp_set.json"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Analytics.Price"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """This is the half of the price layer that must stay network-free, and its design exists specifically to make that possible. The package ships a built-in price source; the layer contract forbids analytics from making RPC calls. The resolution is that pricing is a pure function of a pool set plus a set of anchors — tasks 5018 (anchors) and 5036 (Lp pages) fetch them, this module turns them into prices. No .reach.exs layer change is needed: Math.Price is base, Types.Price is types, Analytics.Price is analytics, and the network lives one layer up in read.
 
 Algorithm. Seed the map with the supplied anchors, typically Chainlink USD feeds plus a stablecoin. Then relax outward by breadth-first search over the pool graph, tokens as nodes and pools as edges, at most max_hops deep. At each step traverse only a pool whose routing depth clears the liquidity floor. For a v2 pool, routing depth is the pool's reserve on its already-priced side, valued in the numeraire and doubled. For a CL pool it is NOT the reserves: Sugar's CL reserve0/reserve1 are safe_balance_of(token, pool) across all ticks (velodrome-finance/sugar contracts/LpSugar.vy, CL builder), so liquidity parked out of range would clear the floor while the spot price is thin. CL routing depth is the active liquidity at the current tick — the priced-side amount that Lp.liquidity (pool.liquidity()) backs over the current tick-spacing slice, via Math.Liquidity.amounts_for_liquidity/4 from task 5014 — valued and doubled. It is deliberately not Analytics.Pool.tvl/2, which refuses a pool with an unpriced side — at the moment an edge is first reached, exactly one side is priced by construction. Price each edge with spot/1, which dispatches on Lp.type. Record the route and the minimum routing depth along it in the Price struct so a caller can judge the number rather than merely consume it.
@@ -6833,17 +6850,18 @@ scored_at = "2026-12-23"
 id = 5018
 phase = 5005
 bundle = "onchain_aerodrome_price"
-milestone = "onchain_aerodrome_v0_4"
-title = "Bindings.Chainlink — verified Base anchor feeds with a sequencer-aware staleness policy"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Bindings.Chainlink"
+milestone = "onchain_aerodrome_v0_4"
+status = "blocked"
+title = "Bindings.Chainlink — verified Base anchor feeds with a sequencer-aware staleness policy"
 scores = {d = 4, b = 8, u = 8}
 acceptance_criteria = ["Bindings.Chainlink latest_round_data/2, decimals/2 and description/2 wrap AggregatorV3Interface against a feed address, with the ABI captured into priv/abis/chainlink_aggregator_v3.json and its provenance recorded in priv/abis/README.md in the same table shape as the existing entries", "Every feed address added to Contracts, including the sequencer uptime feed 0xBCF85224fc0756B9Fa45aA7892530B47e10b6433, is verified by a live call (description() for price feeds, latestRoundData() for the uptime feed) and the verified description, decimals and documented heartbeat are recorded as a comment beside it. No address is added from memory or from a single explorer label", "The staleness policy returns a tagged error rather than a number for: a round older than max_staleness_s (defaulting to twice the feed's recorded heartbeat), a non-positive answer, the sequencer uptime feed reporting down, and a read within the documented grace period after the sequencer's last restart. A unit test drives each rejection path with synthetic round tuples", "answeredInRound is not used as a validity check, and the moduledoc states that it is deprecated on OCR feeds", "The moduledoc states which calls require archive access (any pinned-block query) and which do not, per the node-portability law", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Price arithmetic and PriceMap materialisation — task 5036 and Analytics.Price", "Tokenized-equity Chainlink feeds (Coinbase B20 stocks: 24/5 publishing, frozen updatedAt off-hours, Total Return Value units — see docs/protocol-context.md); file via rmap new when a consumer needs equity anchors", "Caching, GenServers or any long-lived process — this is a request-scoped read", "Optimism or Velodrome feed addresses; Base only", "Upstreaming the AggregatorV3 binding into onchain core — it lives here until a second family consumer exists, and that move is a decision to make then"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/bindings/chainlink.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/contracts.ex", "packages/onchain_aerodrome/priv/abis/chainlink_aggregator_v3.json", "packages/onchain_aerodrome/priv/abis/README.md", "packages/onchain_aerodrome/test/onchain/aerodrome/bindings/chainlink_test.exs"]
 assignee = "cursor"
+module = "Onchain.Aerodrome.Bindings.Chainlink"
 model = "grok-4.7-high"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Chainlink aggregators on Base give USD anchors for the major assets; the Aerodrome pool graph routes everything else to them (task 5036 materialises the PriceMap). This task is the anchor source alone: the AggregatorV3 binding, the verified feed registry, and the policy that decides whether an anchor may be used at all.
 
 Chainlink has no FeedRegistry on Base, so feed addresses are hardcoded, which makes verification the whole game. Every aggregator exposes description(); call it and assert the pair. Read decimals() from the contract — feeds are not uniformly 8.
@@ -6863,11 +6881,10 @@ scored_at = "2026-12-23"
 id = 5019
 phase = 5006
 bundle = "onchain_aerodrome_analytics"
-milestone = "onchain_aerodrome_v0_4"
-title = "Analytics.Pool — pool typing, TVL, staked share and verified fee-unit semantics"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Analytics.Pool"
+milestone = "onchain_aerodrome_v0_4"
+status = "blocked"
+title = "Analytics.Pool — pool typing, TVL, staked share and verified fee-unit semantics"
 scores = { d = 4, b = 7, u = 8 }
 markers = ["parallel"]
 depends_on = [5015, 5016, 5017]
@@ -6875,7 +6892,9 @@ acceptance_criteria = ["pool_type/1 returns :v2_stable for Lp.type 0, :v2_volati
 out_of_scope = ["APR of any kind, which is task 5021", "Position-level valuation, which is task 5020", "Liquidity depth and tick distribution, which needs getPopulatedTicks and therefore the network", "Impermanent loss, which needs an entry price no struct here carries"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/analytics/pool.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/contracts.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/analytics/pool_test.exs", "packages/onchain_aerodrome/test/fixtures/goldens/lp_pages/"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Analytics.Pool"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Pool-level valuation over an %Lp{} and a %PriceMap{}.
 
 Fee units are settled (task 5015 records them in Contracts.constants(); consume them, do not re-derive): Sugar's Lp.pool_fee is PoolFactory.getFee(pool, is_stable) for v2 pools — basis points over 10_000 — and pool.fee() for CL pools — pips over 1_000_000 (velodrome-finance/sugar contracts/LpSugar.vy, v2 and CL Lp builders; aerodrome-finance/contracts Pool.sol divides by 10000). fee_rate/1 must dispatch on pool_type/1; a single shared divisor is a bug. Lp.unstaked_fee is pool.unstakedFee(), also in pips.
@@ -6897,11 +6916,10 @@ scored_at = "2026-12-23"
 id = 5020
 phase = 5006
 bundle = "onchain_aerodrome_analytics"
-milestone = "onchain_aerodrome_v0_4"
-title = "Analytics.Position — principal, range state and valuation, cross-graded against Sugar's own amounts"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Analytics.Position"
+milestone = "onchain_aerodrome_v0_4"
+status = "blocked"
+title = "Analytics.Position — principal, range state and valuation, cross-graded against Sugar's own amounts"
 scores = { d = 5, b = 8, u = 8 }
 markers = ["parallel"]
 depends_on = [5014, 5017]
@@ -6909,7 +6927,9 @@ acceptance_criteria = ["principal/2 takes a CL %Position{} plus a current sqrt r
 out_of_scope = ["Impermanent loss or PnL against an entry price — the Position struct carries no entry data and inventing one would be fabrication", "Fee-growth accounting from tick data, which needs pool state beyond the struct", "ALM and locker position semantics beyond exposing the alm and locker fields verbatim", "Position APR, which is task 5021"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/analytics/position.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/analytics/position_test.exs", "packages/onchain_aerodrome/test/fixtures/goldens/positions/", "packages/onchain_aerodrome/lib/mix/tasks/aerodrome.capture_fixtures.ex"]
 assignee = "cursor"
+module = "Onchain.Aerodrome.Analytics.Position"
 model = "grok-4.7-high"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Position-level math over the 18-field %Position{} Sugar returns. Its oracle is nearly free: Sugar computes the position's token amounts on-chain from the same liquidity and range our principal uses, so a captured positions page is both input and expected output.
 
 Sugar's position semantics are established from source (velodrome-finance/sugar contracts/LpSugar.vy) and must be modelled, not rediscovered. CL: amount0/amount1 come from SlipstreamHelper.principal(nfpm, id, slot0.sqrtPriceX96) and liquidity from the NFPM; when the NFT is staked in the gauge, Sugar moves everything across — staked = liquidity, staked0/staked1 = amount0/amount1, then amount0 = amount1 = liquidity = 0. A CL position is therefore all-or-nothing staked per NFT. A differential that compares principal(liquidity) against amount0 alone passes vacuously on every staked position (0 = 0); compare liquidity + staked against amount + staked instead. v2: liquidity is the account's unstaked LP-token balance and staked its gauge balance, so partial staking exists; amount0 = liquidity * reserve0 / pool.totalSupply() and staked0 likewise from staked — v2 principal is an LP share of reserves and needs the %Lp{} (reserves, and Lp.liquidity = totalSupply), not ticks.
@@ -6929,18 +6949,19 @@ scored_at = "2026-12-23"
 id = 5021
 phase = 5006
 bundle = "onchain_aerodrome_analytics"
-milestone = "onchain_aerodrome_v0_4"
-title = "Analytics.APR — separate fee and emission rates, each carrying its denominator as data"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Analytics.APR"
+milestone = "onchain_aerodrome_v0_4"
+status = "blocked"
+title = "Analytics.APR — separate fee and emission rates, each carrying its denominator as data"
 scores = { d = 5, b = 8, u = 9 }
 depends_on = [5002, 5007, 5017, 5019]
 acceptance_criteria = ["The return type is %Analytics.APR.Rate{} carrying at minimum kind (:fee or :emission), rate (Decimal), basis (an atom naming the denominator), numerator (with amount, unit, period and epochs_per_year 52), denominator (with amount, unit and label), and inputs recording the exact Lp, LpEpoch and price entries used. A bare Decimal is never returned from any APR function", "Rate.combine/2 raises Analytics.APR.IncomparableBasisError whenever the two rates' basis values differ, and it is the ONLY combining function in the module's public API", "Emission APR is computed from Lp.emissions * 604_800, annualised by Epoch.epochs_per_year/0; a regression test asserts the rate is NOT the weekly-treated-as-daily variant (weekly * 365), and a comment records that per-day * 365 versus weekly * 52 differ by only 0.27% and is not the error being pinned", "emissions_cap is ALWAYS recorded in Rate.inputs and NEVER applied as a token-amount minimum; a grep test asserts no min() of a weekly emission against emissions_cap exists in the module", "gauge_alive false yields {:unavailable, :gauge_not_alive}; a zero gauge address yields {:unavailable, :no_gauge}; Lp.emissions 0 on a live gauge yields {:unavailable, :no_active_emissions}; a zero denominator yields {:unavailable, :no_staked_liquidity}. None of these is a zero rate", "Emission APR supports two bases and records which was used: price-free (weekly emissions over gauge_liquidity), exercised by a test with an EMPTY PriceMap; and USD, whose basis atom is distinct for v2 (staked TVL) and CL (current tick slice) — a test asserts a CL rate never carries the v2 basis, and the CL USD basis @doc states Sugar's truncation-toward-zero slice bounds", "The v2 fee Rate takes a completed-epoch %LpEpoch{} (its ts is before the current epoch start; an in-progress epoch returns {:error, :epoch_in_progress}) and divides its fees, valued through the PriceMap, by the staked TVL from Analytics.Pool.staked_tvl/2 (reserves * gauge_liquidity / liquidity, never Lp.staked0/staked1); its basis records that, a test asserts the denominator is NOT total reserves, and a fixture with lapsed emissions (staked0 0, gauge_liquidity nonzero) still yields a fee Rate rather than {:unavailable, :no_staked_liquidity}", "fee_apr for a CL pool returns {:unavailable, :cl_fee_flow_not_separable}, and the moduledoc states in one sentence why (LpEpoch.fees mixes staked in-range fees with the unstaked rake); Lp.token0_fees/token1_fees appear only in Rate.inputs, never as a flow", "No function returns or accepts a float — a grep test enforces it — and all money stays integer until the final Decimal ratio", "The module is pure: mix reach.check --arch passes under the task-5001 rules", "Line coverage of Onchain.Aerodrome.Analytics.APR is at least 95 percent", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "A manifest test enumerates every exported function of every module under the Onchain.Aerodrome namespace via :application.get_key/2 and FAILS if any function name exactly equals one of total_apr, combined_apr, overall_apr, net_apr, apr_sum or blended_apr. It asserts it scanned at least 10 modules and that the list is non-empty, so it cannot pass vacuously", "test/fixtures/goldens/apr/emission_apr_7_53_synthetic.json records as named fields: kind \"synthetic\", provenance (transcribed August 2026 cross-check; pool and block not recorded), weekly_emissions_value 12337.58, epochs_per_year 52, denominator 8515374, denominator_basis, expected_rate 0.0753, and a contrast block with the aerodrome.finance displayed 8.76 percent and a one-line note that the gap is the denominator and must never be closed by tuning a constant", "A test drives those inputs through Analytics.APR's annualiser and asserts the rate rounds to 7.53 percent, that Rate.numerator.epochs_per_year is 52, that the rate is NOT the weekly-treated-as-daily variant (weekly * 365), and that it is NOT 8.76 percent; each negative assertion carries a comment naming the error it pins out", "A schema test on test/fixtures/goldens/apr/emission_apr_7_53_synthetic.json asserts every named field is present, so a future edit cannot drop the denominator and leave a bare number"]
 out_of_scope = ["Any total, blended or combined APR figure under any name — this is the point of the task", "A CL fee APR — needs a separable fee flow (for example feeGrowthGlobal deltas between two blocks), which Sugar does not provide; file via rmap new when a consumer needs it", "Reproducing the aerodrome.finance headline number; if ours differs the response is to state the denominators, never to tune a constant", "Bribe or voting APR for veAERO holders — a different capital base; file via rmap new when veAERO-holder analytics is scoped", "Historical APR series across epochs beyond the one completed epoch the fee Rate needs", "The live-captured APR golden, which is task 5033"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/analytics/apr.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/analytics/apr/rate.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/analytics/apr_test.exs", "packages/onchain_aerodrome/test/fixtures/goldens/apr/", "packages/onchain_aerodrome/test/onchain/aerodrome/manifest_test.exs"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Analytics.APR"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """This is the module most likely to be silently wrong, because a wrong APR is still a plausible-looking number. The brief is not compute an APR but make it impossible to report one without its denominator.
 
 The invariant: fee APR and emission APR are emitted separately, each tagged with its explicit denominator, and never summed. Neither function returns a number. Both return a %Rate{} carrying the rate, the basis, the numerator with its period and annualiser, the denominator with its unit, and the exact inputs used. The only combining function refuses mismatched bases. (2026-09-29 review) This task absorbs superseded task 5022: the banned-name manifest test and the synthetic 7.53 percent golden are acceptance criteria here; the live-captured golden moved to task 5033. The harness reviewer is the independent grader.
@@ -6999,11 +7020,10 @@ scored_at = "2026-09-29"
 id = 5023
 phase = 5007
 bundle = "onchain_aerodrome_read_api"
-milestone = "onchain_aerodrome_v0_3"
-title = "Sugar.Pools and Sugar.Tokens — the ergonomic pool and token read API"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Sugar.Pools"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Sugar.Pools and Sugar.Tokens — the ergonomic pool and token read API"
 scores = { d = 4, b = 8, u = 8 }
 markers = ["parallel"]
 depends_on = [5008, 5010]
@@ -7011,7 +7031,9 @@ acceptance_criteria = ["Sugar.Pools.all/1 and a streaming variant drive paginati
 out_of_scope = ["APR, valuation or price resolution — this layer exposes decoded structs", "The account-scoped reads, which are task 5024", "Re-implementing pagination rather than delegating to the task-5008 driver"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/pools.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/tokens.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/pools_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/tokens_test.exs"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Sugar.Pools"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The consumer-facing pool and token read API — the most visible surface in the package, and the one an agent or a human actually calls.
 
 The one thing this layer must not do is quietly reintroduce the pagination trap while simplifying the call. Re-prove the invariant here with its own test against the short-page fixture; do not trust the binding-level test in task 5008 to cover a rewrite that happens in this file.
@@ -7027,11 +7049,10 @@ scored_at = "2026-12-23"
 id = 5024
 phase = 5007
 bundle = "onchain_aerodrome_read_api"
-milestone = "onchain_aerodrome_v0_3"
-title = "Sugar.Positions, .VeNfts, .Rewards and .Relays — the account-scoped read API"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Sugar.Positions"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Sugar.Positions, .VeNfts, .Rewards and .Relays — the account-scoped read API"
 scores = { d = 4, b = 7, u = 7 }
 markers = ["parallel"]
 depends_on = [5008, 5009, 5010]
@@ -7039,7 +7060,9 @@ acceptance_criteria = ["Sugar.Positions exposes for_account/2, for_factory/3 and
 out_of_scope = ["Pool and token reads, which are task 5023", "Price resolution, which is task 5036", "Analytics of any kind", "Reimplementing pagination — delegate to the bindings"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/positions.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/ve_nfts.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/rewards.ex", "packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/relays.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/positions_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/ve_nfts_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/rewards_test.exs", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/relays_test.exs"]
 assignee = "cursor"
+module = "Onchain.Aerodrome.Sugar.Positions"
 model = "grok-4.7-high"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The four account-scoped ergonomic wrappers, landed as one dispatch. Each is a thin delegation over a binding built in phase 3; pagination and termination semantics stay in the bindings, which own the offset-walks-a-different-index-space rules, and this layer must not reimplement any loop. Splitting them into four dispatches would spend four implement, review and land cycles on work a reviewer verifies in one glance.
 
 The one substantive obligation is naming discipline in Sugar.Rewards. RewardsSugar.rewardsByAddress is veNFT-scoped, taking a veNFT id and a pool, not an account. Preserve that in the wrapper's name and @doc. This is the ground-truth correction most likely to be quietly fixed into an account-scoping assumption by a future refactor if the naming here is ambiguous.
@@ -7053,18 +7076,19 @@ scored_at = "2026-12-23"
 id = 5025
 phase = 5009
 bundle = "onchain_aerodrome_write"
-milestone = "onchain_aerodrome_v0_5"
-title = "Capture Router, Gauge and NFPM ABIs from Sourcify and extend the registry with two-source-verified addresses"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Contracts"
+milestone = "onchain_aerodrome_v0_5"
+status = "blocked"
+title = "Capture Router, Gauge and NFPM ABIs from Sourcify and extend the registry with two-source-verified addresses"
 scores = { d = 5, b = 9, u = 8 }
 markers = ["security"]
 acceptance_criteria = ["The Router address is confirmed by two sources recorded as distinct rows: the aerodrome-finance/contracts deployment list, and live probes stated in advance — Router.defaultFactory() equals PoolFactory 0x420DD381b31aEf6683db6B902084cB0FFECe40Da and Router.voter() equals the Voter. The record notes that deployments/base.env carries no Router entry", "For each of the three CL factories in Contracts.cl_factories/1, the NFPM is resolved (lp_helper.fetch_nfpm or an equivalent live source), confirmed against Lp.nfpm on a live Lp row from that factory, and probed with NFPM.factory() returning that factory; a factory with no NFPM is recorded as such", "Contracts exposes the NFPM per factory (for example nfpm_for_factory/2 returning {:ok, address} or {:error, {:no_nfpm, factory}}), never a single global :nfpm key, with a provenance comment per address", "Router and NFPM ABIs are captured from Sourcify v2 per the documented protocol; if the NFPMs differ in selectors each is captured separately, otherwise priv/abis/README.md records that they share one ABI", "A v2 Gauge ABI and a CLGauge ABI are captured from gauges reached through live Lp.gauge reads (gauge.json, cl_gauge.json); the README records the selector difference (deposit/withdraw by amount versus by token id) and whether CL gauges across the three CL factories share selectors", "priv/abis/README.md's captured-files table gains one row per new file, and its live-verification table gains at least one numbered probe row per new contract, both in the existing column shape", "Contracts gains router and gauge-shape keys with provenance comments in the existing style", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Enumerating all deployed gauge instances, which is a read-layer concern since Lp.gauge already gives it per pool", "Capturing governance-only Voter setters", "Any address for a chain other than Base"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/contracts.ex", "packages/onchain_aerodrome/priv/abis/README.md", "packages/onchain_aerodrome/priv/abis/router.json", "packages/onchain_aerodrome/priv/abis/nfpm.json", "packages/onchain_aerodrome/priv/abis/gauge.json", "packages/onchain_aerodrome/priv/abis/cl_gauge.json", "packages/onchain_aerodrome/test/onchain/aerodrome/contracts_test.exs"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Contracts"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Capture the ABIs and verify the addresses for the three contract families the write surface needs and that are absent from this repo: the Aerodrome Router (swaps and v2 liquidity), the Slipstream NonfungiblePositionManagers (CL position lifecycle), and the Gauge contracts (stake, unstake, claim).
 
 Follow the Sourcify v2 capture protocol in priv/abis/README.md exactly, and flag any null or partial Sourcify match rather than smoothing it over.
@@ -7127,11 +7151,10 @@ shipped_in = "fe6faa0a550e1a5771b4d35e315fca8e76870849"
 id = 5027
 phase = 5009
 bundle = "onchain_aerodrome_write"
-milestone = "onchain_aerodrome_v0_5"
-title = "Write.Voter — vote, reset, poke, claims, managed deposits and distribute"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Write.Voter"
+milestone = "onchain_aerodrome_v0_5"
+status = "blocked"
+title = "Write.Voter — vote, reset, poke, claims, managed deposits and distribute"
 scores = { d = 5, b = 7, u = 6 }
 markers = ["security", "parallel"]
 depends_on = [5026]
@@ -7139,7 +7162,9 @@ acceptance_criteria = ["Every user-facing Voter write function in the captured v
 out_of_scope = ["Governance-only Voter setters", "updateFor and notifyRewardAmount — keeper and minter accounting entrypoints with no library consumer; they go on the completeness test's explicit exclusion list with that reason, never silently omitted", "veNFT ownership and eligibility reads, which are the read layer", "Any dependency on task 5025 — voter.json is already captured, and adding one would be a spurious dependency"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/write/voter.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/write/voter_test.exs", "packages/onchain_aerodrome/lib/onchain/aerodrome/write.ex"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Write.Voter"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Build the write surface for the already-captured Voter contract. This is deliberately the first write module, because its ABI provenance is already settled — priv/abis/README.md carries its row and its live probe — so it does not wait on task 5025 and it validates the task-5026 harness against a real contract early.
 
 Low risk on provenance does not mean low stakes. Misdirected votes cost a whole epoch of emission weighting, and vote takes parallel arrays whose length mismatch is exactly the kind of caller bug worth catching before it becomes an on-chain revert someone paid gas for. Check it locally, and still test that the contract rejects it too.
@@ -7157,11 +7182,10 @@ scored_at = "2026-12-23"
 id = 5028
 phase = 5009
 bundle = "onchain_aerodrome_write"
-milestone = "onchain_aerodrome_v0_5"
-title = "Write.Router — swap and liquidity calldata builders with Signer opt-in"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Write.Router"
+milestone = "onchain_aerodrome_v0_5"
+status = "blocked"
+title = "Write.Router — swap and liquidity calldata builders with Signer opt-in"
 scores = { d = 6, b = 8, u = 7 }
 markers = ["security"]
 depends_on = [5025, 5026, 5027]
@@ -7169,7 +7193,9 @@ acceptance_criteria = ["Swap functions over Aerodrome's four-field Route struct 
 out_of_scope = ["Router-side quoting such as quoteAddLiquidity — a read concern, deliberately unfiled; file it via rmap new when a consumer needs in-package quoting", "Computing a fair slippage minimum — an analytics concern, deliberately unfiled; file it via rmap new alongside router quoting when swap-safety analytics is scoped", "Concentrated-liquidity position management, which is task 5030", "Concentrated-liquidity (Slipstream) swaps — the v2 Router's Route struct reaches only v2 pools; CL swaps go through the Slipstream SwapRouter or the UniversalRouter, deliberately unfiled; file via rmap new when a consumer needs them"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/write/router.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/write/router_test.exs"]
 assignee = "cursor"
+module = "Onchain.Aerodrome.Write.Router"
 model = "grok-4.7-high"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The Router write surface: swaps and v2 liquidity provision, in one module and one dispatch because they share a file and a deadline discipline, and separating them would sequence two full cycles over one file.
 
 Swap calldata is the easiest write to get subtly wrong — route ordering, and the stable flag on each hop — and the failure mode is that a caller trusts calldata encoding the wrong route. The stable boolean deserves the sharpest test in this task: it selects between two entirely different deployed pools for the same token pair, mirroring the Lp.type discriminator, so wrong flag equals wrong pool. Assert it against real deployed addresses, not against our own routing logic.
@@ -7187,11 +7213,10 @@ scored_at = "2026-12-23"
 id = 5029
 phase = 5009
 bundle = "onchain_aerodrome_write"
-milestone = "onchain_aerodrome_v0_5"
-title = "Write.Gauge — stake, unstake and claim calldata builders"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Write.Gauge"
+milestone = "onchain_aerodrome_v0_5"
+status = "blocked"
+title = "Write.Gauge — stake, unstake and claim calldata builders"
 scores = { d = 4, b = 7, u = 7 }
 markers = ["security", "parallel"]
 depends_on = [5025, 5026, 5027]
@@ -7199,7 +7224,9 @@ acceptance_criteria = ["Deposit, withdraw and reward-claim builders exist for BO
 out_of_scope = ["Gauge-address enumeration across all pools, which is a read concern since Lp.gauge gives it per pool", "Reward-token discovery, which RewardsSugar covers", "Voter-side claiming, which is task 5027"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/write/gauge.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/write/gauge_test.exs"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Write.Gauge"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The gauge write surface: staking, unstaking and claiming. Two gauge shapes exist and task 5025 captures both: the v2 Gauge stakes an LP-token AMOUNT, the Slipstream CLGauge stakes an NFPM TOKEN ID, and their claim functions differ accordingly. A v2-shaped call against a CL gauge fails at the worst moment, so each shape gets its own explicitly named builders. Read function names from the captures; do not pad with functions the ABIs do not expose.
 
 Writes return calldata; signing is opt-in with an explicit signer.
@@ -7213,11 +7240,10 @@ scored_at = "2026-12-23"
 id = 5030
 phase = 5009
 bundle = "onchain_aerodrome_write"
-milestone = "onchain_aerodrome_v0_5"
-title = "Write.NFPM — Slipstream concentrated-liquidity position lifecycle"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Write.NFPM"
+milestone = "onchain_aerodrome_v0_5"
+status = "blocked"
+title = "Write.NFPM — Slipstream concentrated-liquidity position lifecycle"
 scores = { d = 6, b = 8, u = 7 }
 markers = ["security", "parallel"]
 depends_on = [5025, 5026, 5027]
@@ -7225,7 +7251,9 @@ acceptance_criteria = ["mint, increaseLiquidity, decreaseLiquidity and collect a
 out_of_scope = ["Position discovery and enumeration, which the read layer covers", "Tick-to-price conversion math, which lives in Math.Tick and Math.Price", "Computing a fair slippage minimum for a mint, which is an analytics concern"]
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/write/nfpm.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/write/nfpm_test.exs"]
 assignee = "codex"
+module = "Onchain.Aerodrome.Write.NFPM"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The write surface for Slipstream concentrated-liquidity position lifecycle management through the NonfungiblePositionManager. This is the most parameter-dense write surface in the package: mint alone carries tick bounds, the pool-identifying tickSpacing — Slipstream's MintParams has NO fee field; the pool key is (token0, token1, tickSpacing), and sqrtPriceX96 in MintParams creates the pool when it does not yet exist — both token amounts and their minimums, a recipient and a deadline.
 
 Resist the temptation to under-validate mint's tick arguments on the grounds that the contract will revert anyway. A caller deserves a cheap local check before spending gas on a doomed transaction. But that check must never become load-bearing in place of the real on-chain enforcement, which is why the acceptance criteria require testing both: the local rejection, and the deployed revert when the local check is deliberately bypassed.
@@ -7271,11 +7299,10 @@ scored_at = "2026-08-26"
 id = 5032
 phase = 5008
 bundle = "onchain_aerodrome_evidence_release"
-milestone = "onchain_aerodrome_v0_3"
-title = "Runnable ABI-drift detector: re-fetch every priv/abis entry and diff selector sets"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.AbiDrift"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Runnable ABI-drift detector: re-fetch every priv/abis entry and diff selector sets"
 scores = { d = 4, b = 7, u = 7 }
 markers = ["parallel"]
 depends_on = [5004]
@@ -7283,7 +7310,9 @@ acceptance_criteria = ["An integration-tagged test iterates every row of priv/ab
 out_of_scope = ["Struct-decode-level drift detection, which tasks 5006 and 5007 own", "Address-redeploy detection in velodrome-finance/sugar deployments/base.env — owned by .agents/skills/sdk-delta-watch", "Auto-remediation: this detector reports, a human re-captures", "Contracts outside priv/abis"]
 touches = ["packages/onchain_aerodrome/test/onchain/aerodrome/integration/abi_drift_test.exs", "packages/onchain_aerodrome/priv/abis/README.md"]
 assignee = "codex"
+module = "Onchain.Aerodrome.AbiDrift"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """Sugar drift is the standing hazard in this package. Address-redeploy detection against `velodrome-finance/sugar` `deployments/base.env` is now covered by `.agents/skills/sdk-delta-watch`; this task builds the complementary runnable `@moduletag :integration` test (invocable by `sdk-delta-watch` in place of raw `jq -S | diff`) that verifies README curl fidelity, 4-byte function-selector sets, and Sourcify match-level regressions.
 
 Every entry in priv/abis/README.md already records the exact curl that produced it. Reuse the URL inside that recorded command rather than reconstructing it from the address; parse it out and fetch it with the package's HTTP client — never execute README text through a shell — the recorded command is the artifact under test, and a reconstruction that happens to work hides a README that has rotted.
@@ -7299,18 +7328,19 @@ scored_at = "2026-12-23"
 id = 5033
 phase = 5008
 bundle = "onchain_aerodrome_evidence_release"
-milestone = "onchain_aerodrome_v0_4"
-title = "Live integration proof of the full read, analytics and price surface across two endpoints"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome"
+milestone = "onchain_aerodrome_v0_4"
+status = "blocked"
+title = "Live integration proof of the full read, analytics and price surface across two endpoints"
 scores = { d = 4, b = 8, u = 9 }
 depends_on = [5005, 5021, 5023, 5024, 5036]
 acceptance_criteria = ["An integration-tagged suite exercises Sugar.Pools, Sugar.Tokens, Sugar.Positions, Sugar.VeNfts, Sugar.Rewards, Sugar.Relays and Sugar.Prices against a live Base RPC, excluded from the default mix test.json run and from mix ci's excluded-integration pass", "At least one assertion proves the FULL Sugar.Pools enumeration at the pinned block reaches a live count() made at the same pinned block — the end-to-end proof that the pagination driver behaves against the real contract and not only against fixtures", "The suite runs through the task-5005 multi-endpoint seam, queries both the public Base endpoint and a second unprivileged provider at the SAME pinned block number, and asserts identical decoded results", "At least one Analytics.APR result is computed end to end from live data and asserted for INTERNAL consistency: each Rate's numerator over its denominator reproduces its rate, and the fee and emission bases differ. No assertion compares against aerodrome.finance", "The suite doc states that this is a live-endpoint proof at a pinned block, complementing the pinned-fixture suite rather than replacing it", "Missing credentials flunk with the exact env vars and export commands; nothing is ever skipped silently", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "test/fixtures/goldens/apr/emission_and_fee_live.json is captured from one gauged v2 pool at a pinned block (pool address, block, capture date, the Lp row, a completed-epoch LpEpoch row and the price entries), and a test asserts Analytics.APR reproduces the committed emission and fee Rates and that their basis values differ", "A schema test on test/fixtures/goldens/apr/emission_and_fee_live.json asserts every named field is present, so a future edit cannot drop the denominator and leave a bare number"]
 out_of_scope = ["Write-path testing, which is milestone onchain_aerodrome_v0_5", "Stateful fork simulation — not needed for read-only assertions", "Tuning any analytics constant to match a frontend figure"]
 touches = ["packages/onchain_aerodrome/test/onchain/aerodrome/integration/read_surface_test.exs", "packages/onchain_aerodrome/test/fixtures/goldens/apr/emission_and_fee_live.json"]
 assignee = "codex"
+module = "Onchain.Aerodrome"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The proof that the read, analytics and price surface (milestones onchain_aerodrome_v0_3 and v0_4) works end to end against live Base state, not only against golden fixtures.
 
 Run every Sugar module against a real endpoint and assert at least one cross-checkable invariant per module. The load-bearing one is pagination: enumerate fully and compare against a live count() made in the same test. Fixtures prove the decoder; only this proves the loop.
@@ -7332,17 +7362,18 @@ scored_at = "2026-12-23"
 id = 5034
 phase = 5008
 bundle = "onchain_aerodrome_evidence_release"
-milestone = "onchain_aerodrome_v0_3"
-title = "Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "OnchainAerodrome"
+milestone = "onchain_aerodrome_v0_3"
+status = "blocked"
+title = "Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run"
 scores = { d = 3, b = 6, u = 7 }
 markers = ["docs"]
 depends_on = [5009, 5010, 5011, 5012, 5013, 5014, 5015, 5016, 5023, 5024, 5037]
 acceptance_criteria = ["@version is 0.4.0 and CHANGELOG.md's Unreleased section becomes a dated 0.4.0 entry describing the shipped bindings, Sugar read API and math modules in prose, not a copy of task titles", "README.md's status block states accurately what is implemented and what remains for onchain_aerodrome_v0_4 (0.5.0) and v0_5 (0.6.0)", "lib/onchain_aerodrome.ex's Descripex.Discoverable roster includes every public module this milestone landed, VERIFIED by running OnchainAerodrome.describe/0", "mix hex.build produces a valid tarball with no missing-file warnings and the priv/abis entries are confirmed present in it", "mix docs builds clean with no stray references to retired sibling repositories", "The write-up states the exact mix hex.publish command for the human", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)", "CHANGELOG.md's 0.4.0 entry also records the task 5026 golden-calldata evidence harness (independent cast oracle plus eth_call impersonation, proven on Voter), which landed after 0.2.0 without a CHANGELOG entry"]
 out_of_scope = ["Running mix hex.publish, which is a human decision gated on this task passing", "Prices, analytics and their SECURITY scope, which ship in 0.5.0 (task 5038)", "The write surface, which ships in 0.6.0"]
 touches = ["packages/onchain_aerodrome/CHANGELOG.md", "packages/onchain_aerodrome/README.md", "packages/onchain_aerodrome/SECURITY.md", "packages/onchain_aerodrome/lib/onchain_aerodrome.ex", "packages/onchain_aerodrome/mix.exs"]
+module = "OnchainAerodrome"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The capstone for onchain_aerodrome_v0_3 (retargeted to 0.4.0 after 0.3.0 shipped the Onchain.* rename on 2026-10-01). This cut ships the remaining Sugar bindings, the ergonomic Sugar.* read API and the pure math modules as 0.4.0. Its job is to close the gap between check-green and a real consumable hex package.
 
 The descripex roster is how an agent discovers what exists; it lists 15 modules today (lib/onchain_aerodrome.ex), and every module this milestone lands must appear — verify with describe/0, not by checking that the list compiles. Confirm new priv/abis entries ship in the tarball rather than trusting the files glob.
@@ -7360,11 +7391,10 @@ scored_at = "2026-12-23"
 id = 5035
 phase = 5009
 bundle = "onchain_aerodrome_write"
-milestone = "onchain_aerodrome_v0_5"
-title = "Live write-surface evidence sweep: every Write.* module re-graded against cast and a real revert at release time"
-status = "pending"
 target_repo = "onchain_aerodrome"
-module = "Onchain.Aerodrome.Write"
+milestone = "onchain_aerodrome_v0_5"
+status = "blocked"
+title = "Live write-surface evidence sweep: every Write.* module re-graded against cast and a real revert at release time"
 scores = { d = 4, b = 7, u = 7 }
 markers = ["security"]
 depends_on = [5027, 5028, 5029, 5030]
@@ -7372,7 +7402,9 @@ acceptance_criteria = ["An integration-tagged live evidence suite exercises ever
 out_of_scope = ["VotingEscrow lock lifecycle writes (create_lock, increase_amount, increase_unlock_time, merge, split, withdraw), rebase claiming via the RewardsDistributor, zap in/out, and incentive deposits — deliberately absent from onchain_aerodrome_v0_5 and unfiled; file via rmap new when a consumer needs them. Until then, task 5027's vote/reset/poke presuppose a veNFT created outside this package, and the moduledoc must say so", "Running mix hex.publish (human 2FA step)"]
 touches = ["packages/onchain_aerodrome/test/onchain/aerodrome/integration/write_surface_test.exs"]
 assignee = "grok"
+module = "Onchain.Aerodrome.Write"
 model = "grok-4.7"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The milestone-level evidence for onchain_aerodrome_v0_5 (target 0.6.0). The per-task cast-oracle tests in tasks 5027-5030 prove each builder when it lands; this sweep proves, in one run at release time, that the calldata a consumer gets today still grades against an independent encoder and still draws the expected real revert from the deployed contract. It is what catches an upstream redeploy between the write tasks landing and the release being cut.
 
 It is the write-side sibling of task 5033: not a re-test of every builder, but one proof per module. Once this sweep is green, the orchestrating session performs the 0.6.0 release cut inline (@version 0.6.0, dated CHANGELOG entry, SECURITY.md write-surface / Signer-boundary scope, Descripex roster verified via OnchainAerodrome.describe/0, clean mix hex.build and mix docs) and hands the mix hex.publish command to the human.
@@ -8625,7 +8657,8 @@ id = 7007
 phase = 3012
 bundle = "onchain_erc_standards"
 title = "Native OpenZeppelin-compatible Merkle tree and proofs (airdrops, allowlists) in onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: leftover from the closed onchain_js_v0_4 library shelf (7003-7006 superseded); no consumer builds airdrop/allowlist Merkle proofs. Re-file only with a named consumer."
 target_repo = "onchain"
 module = "Onchain.Merkle"
 scores = {d = 3, b = 5, u = 4}
@@ -8908,7 +8941,8 @@ id = 9001
 phase = 9001
 bundle = "onchain_morpho_reads"
 title = "Found onchain_morpho by extracting aave_sim's Morpho Blue reads: market, position, oracle on mainnet and Base"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: aave_sim (task 114, done) is the sole Morpho Blue consumer across all repositories; founding a ninth Hex package adds permanent monorepo CI, bounds, and release-cascade overhead for a single app. Re-open only when a second consumer requires Morpho Blue."
 target_repo = "onchain_morpho"
 module = "Onchain.Morpho"
 scores = { d = 6, b = 6, u = 7 }
@@ -9423,7 +9457,8 @@ id = "9013"
 phase = 2000
 bundle = "cartouche_chain_registry"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: speculative viem-parity multi-hundred-chain registry with no consumer demand (mpp, bourse, and aave_sim configure explicit RPC URLs and chain IDs). Re-file — folded together with 9041 — only when a consumer requires generated chain metadata."
 title = "Onchain.Chain as a generated chain registry: ids, currency, RPC URLs, explorers, well-known contract addresses, from a vendored upstream snapshot"
 scores = { d = 5, b = 6, u = 8 }
 markers = ["parallel"]
@@ -9459,7 +9494,8 @@ id = "9014"
 phase = 2000
 bundle = "cartouche_transport_fallback"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: speculative viem-parity multi-endpoint health-tracking failover transport with no consumer demand. Re-file only with a named consumer."
 title = "Fallback transport: ranked multi-endpoint RPC with health tracking, failing over on transport errors and node refusals but never on application errors"
 scores = { d = 5, b = 7, u = 7 }
 depends_on = [2137, 9035, 9036]
@@ -9490,7 +9526,8 @@ id = "9015"
 phase = 2000
 bundle = "cartouche_local_keys"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: no consumer uses BIP-39/32/44 mnemonics (consumers use raw private keys or Cloud KMS), and adding alloy-signer-local to onchain_abi would pull k256 0.13 / crypto-bigint 0.5.5 (RUSTSEC-2026-0387, see task 9056) into active compilation. Re-file only with a named consumer after upstream moves to k256 0.14."
 title = "Local key material for the signer, part 1: BIP-39 mnemonics and BIP-32/44 HD derivation, via alloy-signer-local through the core NIF"
 scores = { d = 5, b = 6, u = 6 }
 markers = ["security"]
@@ -9543,7 +9580,8 @@ id = "9017"
 phase = 3010
 bundle = "onchain_client"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: speculative viem-parity Onchain.Client struct threading across ~30 functions (depends on superseded 9013) with no consumer demand. Re-file only with a named consumer."
 title = "Onchain.Client — one struct binding chain, transport and optional signer, accepted everywhere `rpc_url` is today"
 acceptance_criteria = ["`Onchain.Client.new/1` builds a struct from a chain (registry atom, id, or `Onchain.Chain` struct) plus transport options (one URL, a list of URLs, or nothing to use the registry's public URLs) and an optional signer carrier; the struct is inspectable without leaking signer secrets", "Every public onchain function that reads a node URL from opts today (`:rpc_url`, or `:ethereum_node` / the key set task 2137 settles on) also accepts `client: %Onchain.Client{}` in `opts` and resolves URL and chain from it through one shared helper; the existing keys keep working unchanged and a test asserts the two paths produce identical requests", "`Onchain.Signer.send_transaction/3` accepts the client's signer, so `client |> send_transaction(tx)` works end to end on anvil; if the receipt-wait task has landed, the same anvil test extends the pipeline with its wait function", "Moduledocs show the client as the primary entry point in README and the package CLAUDE.md, with the bare `rpc_url` form documented as still supported", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["The chain registry itself (task 9013, a dependency)", "Fallback transport internals (task 9014). The client passes a URL list through when that lands, and a single URL until then", "Removing the `rpc_url` option; deprecation is a later, separate decision", "`watch_*` polling facades; task 3090 owns log/block/pending polling"]
@@ -9577,7 +9615,8 @@ id = "9018"
 phase = 3010
 bundle = "onchain_siwe"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: no consumer requires EIP-4361 SIWE (body noted zero current demand). Re-file only when mpp or another consumer implements wallet sign-in."
 title = "Onchain.SIWE — EIP-4361 Sign-In with Ethereum: build, parse and verify messages, EIP-191 for EOAs and EIP-1271 for contract wallets"
 scores = { d = 4, b = 5, u = 4 }
 markers = ["security"]
@@ -9748,7 +9787,8 @@ id = "9025"
 phase = 3013
 bundle = "onchain_safe_execution"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: single-consumer extraction — aave_sim already shipped and verified Safe v1.4.1 + Zodiac Roles encoding app-locally (lib/aave_sim/execution/safe.ex) and no second consumer uses Safe. Re-file when a second consumer needs shared Safe calldata builders."
 title = "Onchain.Safe — multiSend, execTransaction and Zodiac Roles calldata builders, extracted from aave_sim"
 scores = { d = 3, b = 6, u = 5 }
 acceptance_criteria = ["Onchain.Safe exposes calldata-only builders for MultiSendCallOnly multiSend(bytes) packing (call legs only; a delegatecall leg is rejected with a tagged error), execTransaction (owner pre-approved-hash signature form), getTransactionHash and execTransactionWithRole; each returns target and data without sending, and none of them touches Onchain.Signer", "Byte-equality against aave_sim's committed fixtures for the same inputs (multiSend packing, execTransaction, execTransactionWithRole), so the extraction is provably lossless", "Selector-and-encoding unit tests derive expected bytes from the Safe v1.4.1 and Zodiac Roles ABIs, not from the package's own encoder", "A fork integration test executes a two-call multiSend batch through a real Safe 1.4.1 proxy from forked mainnet state and asserts the domain effect; negative controls with a reverting second call cover both GS013 cases: with safeTxGas = 0 and gasPrice = 0 the outer transaction reverts with GS013; with a non-zero safeTxGas the outer transaction succeeds, ExecutionFailure is emitted and execTransaction returns false; in both, no first-call state survives", "@moduledoc states the GS013 rule (inner failure reverts the outer tx when safeTxGas and gasPrice are both zero, otherwise ExecutionFailure plus a false return) and names the pinned deployments: Safe v1.4.1, MultiSendCallOnly v1.4.1 at 0x9641d764fc13c8b624c04430c7356c1c7c8102e2, Zodiac Roles v2.1.0", "onchain CHANGELOG and README entries", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
@@ -10227,7 +10267,8 @@ id = 3099
 phase = 3012
 bundle = "onchain_differential_testing"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: Onchain.RPC already carries OpenRPC spec differential and live integration tests; running a second muex campaign beyond signing/recovery (task 2119) has no consumer trigger. Re-file only if an RPC encoding regression escapes the differential suite."
 title = "Mutation-grade RPC wire construction and decoding on the unified Onchain.RPC"
 scores = {d = 5, b = 7, u = 5}
 depends_on = [9036]
@@ -10248,7 +10289,7 @@ phase = 5005
 bundle = "onchain_aerodrome_price"
 target_repo = "onchain_aerodrome"
 milestone = "onchain_aerodrome_v0_4"
-status = "pending"
+status = "blocked"
 title = "Sugar.Prices — materialise a PriceMap from verified anchors and the pool graph, with a reconciliation check"
 scores = {d = 4, b = 8, u = 8}
 markers = []
@@ -10258,6 +10299,7 @@ out_of_scope = ["Price arithmetic of any kind", "Caching or long-lived processes
 touches = ["packages/onchain_aerodrome/lib/onchain/aerodrome/sugar/prices.ex", "packages/onchain_aerodrome/test/onchain/aerodrome/sugar/prices_test.exs", "packages/onchain_aerodrome/test/fixtures/prices/reconciliation.json"]
 assignee = "codex"
 model = "gpt-6-astra"
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The network half of the price layer. It fetches validated anchors through task 5018's Bindings.Chainlink and a set of Lp rows, and delegates ALL arithmetic to Analytics.Price.resolve/3. If you find yourself multiplying prices here, the code belongs one layer down.
 
 The reconciliation test is the honest check on the whole design: for tokens that also have a Chainlink feed, our pool-routed price must agree with the feed within a documented tolerance. A disagreement means the routing is wrong or the pool is thin, and both are worth knowing before an APR denominator is built on it. Commit the comparison. Fix the tolerance and its justification before the first run, and never widen it to make a failing comparison pass — a disagreement is a finding to report, not a number to tune.
@@ -10306,13 +10348,15 @@ phase = 5008
 bundle = "onchain_aerodrome_evidence_release"
 target_repo = "onchain_aerodrome"
 milestone = "onchain_aerodrome_v0_4"
-status = "pending"
+status = "blocked"
 title = "Cut 0.5.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run"
 scores = {d = 3, b = 6, u = 7}
+markers = ["docs"]
 depends_on = [5017, 5018, 5019, 5020, 5021, 5033, 5034, 5036]
 acceptance_criteria = ["@version is 0.5.0 and CHANGELOG.md's Unreleased section becomes a dated 0.5.0 entry describing the price layer and analytics in prose, including the denominator each APR basis uses", "SECURITY.md's in-scope section names the analytics denominator invariants and the anchor staleness and sequencer-uptime policy alongside the existing calldata and decoding scope", "lib/onchain_aerodrome.ex's Descripex.Discoverable roster includes every public module this milestone landed, VERIFIED by running OnchainAerodrome.describe/0", "README.md's status block is updated, mix hex.build produces a valid tarball with no missing-file warnings (new priv/abis entries confirmed present), and mix docs builds clean", "The write-up states the exact mix hex.publish command for the human", "Focused tests for the changed behaviour pass and `mix check.dispatch` is green in every touched package (full `mix ci` is post-merge QA)"]
 out_of_scope = ["Running mix hex.publish", "The write surface and its 0.6.0 release cut, which belong to onchain_aerodrome_v0_5 (task 5035 close-out)"]
 touches = ["packages/onchain_aerodrome/CHANGELOG.md", "packages/onchain_aerodrome/README.md", "packages/onchain_aerodrome/SECURITY.md", "packages/onchain_aerodrome/lib/onchain_aerodrome.ex", "packages/onchain_aerodrome/mix.exs"]
+blocked_reason = "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome"
 body = """The capstone for onchain_aerodrome_v0_4 (retargeted to 0.5.0 after 0.3.0 shipped the Onchain.* rename): the price layer (Math.Price consumers, Analytics.Price, Bindings.Chainlink, Sugar.Prices) and the analytics modules (Pool, Position, APR) ship as 0.5.0.
 
 SECURITY.md must name the analytics denominator invariants and the price staleness and sequencer policy as security-relevant: a silently wrong APR or a stale anchor misinforms a money decision as surely as bad calldata. The roster must list every module that landed, verified by describe/0.
@@ -10323,7 +10367,6 @@ Do not publish. That is a human call gated on this task's pass.
 
 AUTHORITY: the built artifacts — mix hex.build's file list, mix docs output and a live OnchainAerodrome.describe/0 call.
 """
-markers = ["docs"]
 created_at = "2026-09-29"
 scored_at = "2026-12-23"
 
@@ -10434,7 +10477,8 @@ id = "9041"
 phase = 2000
 bundle = "cartouche_chain_registry"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: two-line Multicall/ENS wiring follow-up to superseded chain-registry task 9013; fold directly into 9013 if the chain registry is ever re-opened."
 title = "Route Onchain.Multicall and Onchain.ENS contract addresses through the Onchain.Chain registry"
 scores = { d = 3, b = 6, u = 6 }
 depends_on = [9013]
@@ -10458,7 +10502,8 @@ id = "9042"
 phase = 2000
 bundle = "cartouche_local_keys"
 target_repo = "onchain"
-status = "pending"
+status = "superseded"
+implemented = "Superseded 2026-12-24: sibling to superseded 9015 — no consumer uses Web3 Secret Storage v3 keystores, and alloy-signer-local would pull k256 0.13 / crypto-bigint 0.5.5 (RUSTSEC-2026-0387, see task 9056) into onchain_abi. Re-file only with a named consumer after upstream moves to k256 0.14."
 title = "Local key material for the signer, part 2: Web3 Secret Storage v3 (keystore) import and export via alloy-signer-local"
 scores = { d = 4, b = 5, u = 5 }
 markers = ["security"]

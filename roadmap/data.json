@@ -103,7 +103,7 @@
     "3007": {
       "name": "[onchain] DEX Infrastructure",
       "order": 3007,
-      "status": "pending"
+      "status": "done"
     },
     "3009": {
       "name": "[onchain] Account Abstraction (ERC-4337)",
@@ -258,12 +258,12 @@
     "8003": {
       "name": "[onchain_tempo] Future Work",
       "order": 8003,
-      "status": "pending"
+      "status": "done"
     },
     "9001": {
       "name": "[onchain_morpho] Morpho Blue Read Layer",
       "order": 9001,
-      "status": "pending"
+      "status": "done"
     },
     "9100": {
       "name": "[onchain] Core consolidation — one package, alloy-backed encoding",
@@ -4940,7 +4940,7 @@
       "assignee": "codex",
       "model": "gpt-6-astra",
       "acceptance_criteria": [
-        "Before the campaign, the installed muex passes a per-defect known-answer gate recorded with its version: the Oeditus/muex#20 reproduction reports survived=2 and 0%; a sandbox's _build/<env>/lib/onchain is a real directory, not a symlink into the project build (#23); a StatementDeletion and a bare-boolean mutant reach the sandbox as modified source (#24)",
+        "Before the campaign, the installed muex passes a per-defect known-answer gate recorded with its version: the Oeditus/muex#20 reproduction reports survived=2 and 0%; a sandbox's _build/test/lib/onchain is a real directory, not a symlink into the project build (#23); a StatementDeletion and a bare-boolean mutant reach the sandbox as modified source (#24)",
         "The ledger lists the campaign surface explicitly: every packages/onchain lib module that, after 9036, implements secp256k1 signing glue, signature parsing and normalization, recovery, address derivation or hex encoding. ABI and transaction/EIP-712 encoding (NIF-backed after 9031/9032) are excluded, with that stated as the reason",
         "A single-invocation campaign over that surface with every mutator the installed muex ships (the list recorded in the ledger), no filtering and no sampling, runs from a committed script under packages/onchain/.mutation/",
         "Every survivor and every no_coverage result is dispositioned in writing as one of: killed by a new test added here, provably equivalent (with the argument), or unreachable from the public surface / an accepted gap (with the reason). None is left unclassified",
@@ -6862,7 +6862,7 @@
       "phase": 3012,
       "bundle": "onchain_differential_testing",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Mutation-grade DEX math invariants",
       "scores": {
         "d": 5,
@@ -6898,6 +6898,7 @@
       "body": "Put the DEX money math under property and mutation adequacy. Onchain.DEX.Router quotes v2 pools analytically and v3 through the on-chain QuoterV2 (packages/onchain/lib/onchain/dex/). An integer-rounding, fee-application or slippage fault produces a plausible quote that no round-trip test rejects. The authorities are the official protocol formulas and deployed contract calls at the same block. Self-built fixtures alone are not an independent authority.\n\n(2026-09-29 review) Depends on 3094. Onchain.DEX.Router today only routes and quotes (route/5, quote_pool/4, amount_out_v2/4 in packages/onchain/lib/onchain/dex/router.ex); it carries no minimum-output or slippage code. The slippage properties and the wrong-slippage canary below have nothing to grade until 3094 adds the swap builders, and a campaign run before 3094 would mutation-grade code 3094 is about to change.\n\nRPC wire construction was split out to 3099. It waits on the RPC unification (9035), because mutating Onchain.RPC today would measure code that is about to be merged or deleted.\n\nmuex is already a dev/test dependency of packages/onchain (0.11.2 locked). Reuse the campaign mechanics in packages/onchain/.mutation/cartouche/run.sh: one invocation, all 18 mutators, `--no-filter --no-optimize --coverage-guided`.\n",
       "created_at": "2026-08-17",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: parent task 3094 superseded (aave_sim shipped its swap leg locally in c22c7065 and no other consumer uses Onchain.DEX). Re-file only when a second consumer justifies shared DEX swap/math coverage.",
       "cross_repo": []
     },
     {
@@ -7369,7 +7370,7 @@
       "phase": 3007,
       "bundle": "onchain_dex",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Onchain.DEX swap execution: encode an executable swap for a quoted route, with a slippage bound",
       "scores": {
         "d": 6,
@@ -7407,6 +7408,7 @@
       "body": "Onchain.DEX.Router routes and quotes — v2 pools analytically, v3 via the on-chain QuoterV2 — and nothing in the stack executes what it prices: there is no SwapRouter02 or UniversalRouter calldata builder and no aggregator client (surveyed 2026-08-28; the only swap-execution hit anywhere is a Tempo TIP-20 selector). The consumer demand is concrete: aave_sim's boost action is borrow, then swap, then supply, and its execution tasks (aave_sim 118/119) need the swap leg as bare calldata a one-transaction rail can compose.\n\nBuild the missing half: encode an executable swap for a quoted route on the canonical Uniswap SwapRouter02, with the minimum-out derived from the quote and a caller-supplied tolerance, a deadline, and an explicit recipient.\n\n(2026-09-29 review) Two SwapRouter02 facts shape the encoding. (1) SwapRouter02's ExactInputSingleParams and ExactInputParams carry no deadline field (swap-router-contracts contracts/interfaces/IV3SwapRouter.sol). The deadline is enforced by wrapping the swap in `multicall(uint256 deadline, bytes[] data)` from MulticallExtended. (2) Onchain.DEX.Router quotes v2 pools too. A v2 route encodes as SwapRouter02's `swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to)` (V2SwapRouter, also without a deadline), inside the same deadline multicall. A route mixing v2 and v3 hops is rejected with a tagged error in this baseline. Baseline before optimization: single venue, no split routing, no aggregator.\n\nAUTHORITY: Uniswap's own deployed router contracts and documentation. The Uniswap JS SDKs are reference material only and cannot define calldata correctness.\n\nFork evidence cannot live in packages/onchain. onchain_evm depends on onchain (packages/onchain_evm/mix.exs:93, sibling(:onchain)), so onchain cannot take onchain_evm as a test dependency without a cycle. Put the fork test in packages/onchain_evm/test/ against the onchain builders, or run it against an anvil --fork-url node from packages/onchain.\n\nDispatch trigger: money-path calldata construction requiring live fork evidence.\n",
       "created_at": "2026-08-28",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: aave_sim tasks 118/119 already shipped swap encoding app-locally (AaveSim.Swaps / AaveSim.Execution.LifecycleSwap, c22c7065), and no second consumer uses Onchain.DEX. Re-file only with a second named consumer.",
       "cross_repo": []
     },
     {
@@ -7459,7 +7461,7 @@
       "phase": 3013,
       "bundle": "onchain_eip7702",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "EIP-7702 batched execution: extract aave_sim's pinned-delegate batch encoding into Onchain.Delegate",
       "scores": {
         "d": 4,
@@ -7498,6 +7500,7 @@
       "body": "Reframed 2026-09-23 as an EXTRACTION, not a build. aave_sim shipped its rail (tasks 118, 132, 146, 147 done) and carries the whole DeleGator half app-locally in lib/aave_sim/execution/delegate.ex: the pinned MetaMask EIP7702StatelessDeleGator (v1.3.0, 0x63c0c19a282a1b52b07dd5a65b58948a07dae32b) with runtime identity, execute(mode, batch) encoding in EXECTYPE_DEFAULT, and fork proofs in delegate_proof.ex. The operator decision of 2026-09-15 made a user-owned Safe the execution account and kept 7702 as an optional adapter, so this is adapter code with exactly one consumer. Lift it into Onchain.Delegate so the pin and the encoding live once in the package, then aave_sim consumes it. Before 2026-09-23 this body claimed no delegate existed anywhere in the stack (surveyed 2026-08-28); that survey is stale.\n\nThe delegate is already chosen and must not be re-researched here. It is MetaMask's EIP7702StatelessDeleGator v1.3.0 at 0x63c0c19a282a1b52b07dd5a65b58948a07dae32b, as pinned by aave_sim. Re-verify the pin rather than trusting the extraction source: deployed runtime bytecode against published source with compiler settings, plus the audit reference. A delegate controls the authorizing EOA outright, which is why bytecode identity and the negative control are the substance of this task. Then encode its ERC-7579 `execute(bytes32 mode, bytes executionCalldata)` calldata with the batch call-type mode, so a single transaction runs a caller-supplied call list. aave_sim's delegate.ex:38-42 is the extraction source: `@batch_default_mode`, `execute(bytes32,bytes)` and the `batch((address,uint256,bytes)[])` execution encoding. The DeleGator has no `executeBatch`.\n\n(2026-09-29 review) The atomicity proof does not need a type-0x04 send, and it does not wait on 3095. aave_sim already proves the delegate on a fork (lib/aave_sim/execution/delegate_proof.ex:63-72). It plants the delegation designator `0xef0100 ‖ impl` as the EOA's code through a state override and runs the batch through Onchain.EVM.simulate_batch. Do the same. revm not exposing authorization lists only matters for the authorization tuple itself, which 3095 owns. onchain cannot take onchain_evm as a test dependency (packages/onchain_evm/mix.exs:93, sibling(:onchain)), so the fork test lives in packages/onchain_evm/test/ against the onchain builders.\n\nAUTHORITY: the pinned delegate's own repository, audits and deployed bytecode; EIP-7702 for authorization semantics.\n\nDispatch trigger: authority-granting surface requiring live testnet evidence and bytecode verification.\n",
       "created_at": "2026-08-28",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: aave_sim selected Safe as its execution account (2026-09-15) and carries the optional EIP-7702 DeleGator adapter app-locally with no second consumer (and type-0x04 transport task 3095 remains consumer-blocked). Re-file only when a second consumer needs shared 7702 delegate encoding.",
       "cross_repo": []
     },
     {
@@ -8878,7 +8881,7 @@
       "phase": 4008,
       "bundle": "onchain_aave_event_error_decoding",
       "target_repo": "onchain_aave",
-      "status": "pending",
+      "status": "superseded",
       "title": "Decode deployed Aave V3 Pool events from logs with topic-filter fetch",
       "scores": {
         "d": 5,
@@ -8917,6 +8920,7 @@
       "body": "onchain_aave has no event surface: nothing reads or decodes the logs the protocol emits, so a consumer can execute a supply or borrow through this library but cannot observe its effect — or anyone else's activity — from the chain. Add log decoding for the deployed V3 Pool's event set plus topic-filter construction for eth_getLogs. No consumer has asked for this yet.\n\nThe in-family precedent is `Onchain.Transfer` (`packages/onchain/lib/onchain/transfer.ex`): it fetches with `Onchain.RPC.eth_get_logs` and decodes per-event with `Onchain.ABI.decode_event/4` against signature strings with indexed markers. Topic filters with indexed-argument values come directly from `Onchain.ABI.encode_event_topics/2` (`packages/onchain/lib/onchain/abi.ex`). (`Onchain.Log` was removed in task 9039; call `Onchain.ABI.*` directly.)\n\nThe deployed Ethereum Core Pool runs Aave v3.7 (live since 2026-05-29, https://aave.com/docs/resources/changelog). Current aave-v3-origin IPool declares: Supply, Withdraw, Borrow, Repay, UserEModeSet, ReserveUsedAsCollateralEnabled/Disabled, FlashLoan, LiquidationCall, ReserveDataUpdated, DeficitCovered, MintedToTreasury, DeficitCreated, PositionManagerApproved/Revoked. Isolation-mode debt events from earlier versions are gone. Take the event set from that source, not from a pre-3.7 ABI.\n\nAUTHORITY: the deployed Ethereum Pool at 0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2 and Aave-owned aave-v3-origin IPool event definitions. Prove decoding against real mainnet logs at pinned blocks before deriving fixtures; third-party ABIs and explorers are reference material only.\n\nDispatch trigger: public API addition with live external-system evidence against the archive node.\n",
       "created_at": "2026-08-25",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: no consumer requests Aave V3 Pool log decoding (body noted zero consumer demand; mpp, bourse, and aave_sim do not index Pool logs via onchain_aave). Re-file only with a named consumer.",
       "cross_repo": []
     },
     {
@@ -8924,6 +8928,7 @@
       "phase": 4008,
       "bundle": "onchain_aave_event_error_decoding",
       "target_repo": "onchain_aave",
+      "milestone": "onchain_aave_v0_7",
       "status": "pending",
       "title": "Surface decoded revert reasons on Aave write and call failures",
       "scores": {
@@ -8970,6 +8975,7 @@
       "phase": 4008,
       "bundle": "onchain_aave_event_error_decoding",
       "target_repo": "onchain_aave",
+      "milestone": "onchain_aave_v0_7",
       "status": "pending",
       "title": "Adopt strict ABI decoding across Aave response decode paths",
       "scores": {
@@ -9117,7 +9123,7 @@
       "phase": 4008,
       "bundle": "onchain_aave_event_error_decoding",
       "target_repo": "onchain_aave",
-      "status": "pending",
+      "status": "superseded",
       "title": "Decode V4 Hub, Spoke and Tokenization Spoke events from logs",
       "scores": {
         "d": 5,
@@ -9158,6 +9164,7 @@
       "body": "Nothing in this library can observe what V4 did. The wrappers can read current Hub and Spoke state and execute writes, but there is no way to see a supply, a borrow, a liquidation, a credit-line draw or a share mint after the fact — and V4 makes that gap worse than it was in V3, because state that used to be one Pool's is now spread across multiple Hubs (four on Ethereum plus Avalanche Core) and their Spokes, with credit lines moving liquidity between them. Point-in-time reads cannot reconstruct that movement; only the logs can.\n\nTask 4063 builds the event surface for the deployed V3 Pool and explicitly excludes V4. This task extends that work to V4 and should reuse its module, its signature-string conventions and its `Onchain.ABI`-backed topic-filter construction rather than starting a second implementation. It depends on 4063 landing first.\n\nTwo things are V4-specific and worth attention. Hub liquidity events have no V3 analog — Add/Remove/Draw/Restore (aave-v4 src/hub/interfaces/IHubBase.sol:23-85) are the only externally visible record of a Spoke supplying to, drawing on or restoring Hub liquidity, which is the flow that makes the Hub-and-Spoke design observable at all. And Spoke events carry Spoke-local reserveId rather than an asset address, so a decoded event is not self-describing: resolving an id back to its underlying is part of making the output usable.\n\nAUTHORITY: the deployed Ethereum V4 contracts registered in Onchain.Aave.Contracts and Aave-owned aave-v4 IHub / ISpoke / ITokenizationSpoke event definitions. Establish each signature and indexed layout from that source and prove decoding against real mainnet logs at pinned blocks before deriving any fixture; explorers and third-party ABIs are reference material only.\n\n(2026-12-20 sdk-delta-watch) Note that aave/aave-v4#1344 (commit 326751ee2f3b) reverted ITakerPositionManager.sol WithdrawApproval and BorrowApproval event parameter order/indexing to `(address indexed spoke, uint256 indexed reserveId, address indexed owner, address spender, uint256 amount)` to match deployed bytecode; verify against deployed logs if Position Manager events are included.\n\nDispatch trigger: public API addition with live external-system evidence against the archive node.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: depends on V3 event-surface task 4063 (superseded) and has no consumer requesting V4 Hub/Spoke log decoding. Re-file only with a named consumer.",
       "cross_repo": []
     },
     {
@@ -9223,7 +9230,7 @@
       "phase": 4005,
       "bundle": "onchain_aave_v4_support",
       "target_repo": "onchain_aave",
-      "status": "pending",
+      "status": "superseded",
       "title": "Register the unserved V4 deployments: ether.fi Cash on Optimism, AaveV4Base, AaveV4Arc and AaveV4EthereumSentoraCurated from the address book",
       "scores": {
         "d": 4,
@@ -9278,6 +9285,7 @@
       "body": "Register the four Aave V4 namespaces present in `aave-dao/aave-address-book` `safe.csv` that `Onchain.Aave.Contracts` does not yet serve (`AaveV4Ethereum` and `AaveV4Avalanche` were re-synced in task 9059 / commit `500345a`):\n\n- `AaveV4EtherFiOptimismWhitelabel` (chainId 10, 105 rows: `CASH_HUB`, `CASH_SPOKE`, `LEND_GATEWAY`, etc. — DAO-licensed, EtherFi-operated whitelabel on OP Mainnet, distinct from Ethereum Core Hub's `v4_etherfi_spoke`)\n- `AaveV4Base` (chainId 8453, 77 rows)\n- `AaveV4Arc` (chainId 5042, 58 rows)\n- `AaveV4EthereumSentoraCurated` (chainId 1, 67 rows: `SENTORA_HUB`, `RLUSD_YIELD_SPOKE`, `OUSD_YIELD_SPOKE`, `BLUECHIP_SPOKE`, separate `ACCESS_MANAGER` & Position Managers)\n\nAll four share the same registry shape in `@v4_addresses` (`packages/onchain_aave/lib/onchain/aave/contracts.ex`); task 4069 already opened `@type hub :: atom()` in `v4/hub.ex`. Key `AaveV4EthereumSentoraCurated` distinctly (e.g. `:ethereum_sentora`) so it never aliases or overwrites canonical `:ethereum` lookups. Default Optimism key is `:optimism` unless a second Optimism V4 namespace exists in `safe.csv`.\n\nAUTHORITY: `aave-dao/aave-address-book` `safe.csv` (verified at `02e5677f`, `v5.3.2`) plus live pinned-block `eth_call` proof against one Hub per registered instance.\n\nDispatch trigger: public registry coverage expansion requiring live external-system evidence across four networks/instances.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: no consumer targets AaveV4EtherFiOptimismWhitelabel, AaveV4Base, AaveV4Arc, or AaveV4EthereumSentoraCurated; registering 300+ unconsumed address-book rows only adds ongoing drift-maintenance cost. Re-file per deployment when a consumer needs it.",
       "cross_repo": []
     },
     {
@@ -9910,7 +9918,7 @@
       "bundle": "onchain_aerodrome_bindings",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Bindings.RewardsSugar and Bindings.VeSugar",
       "scores": {
         "d": 4,
@@ -9956,6 +9964,7 @@
       "body": "Wrap the two contracts that make up the veAERO epoch and governance read surface. They are one task: same domain, same fixture capture session, same mechanical pattern established by task 5008, and one reviewer verifies both in a single pass over one diff.\n\nThe correction that matters most here is rewardsByAddress. Its signature is rewardsByAddress(uint256 _venft_id, address _pool) — it is a veNFT-scoped lookup, not an account lookup, despite the name. This is the ground-truth fact most likely to be quietly refactored into an account-scoping assumption by a later session, so say it in the @doc and keep the naming unambiguous downstream.\n\nNote also that the deployed ABI carries MAX_EPOCHS and MAX_REWARDS caps. Record that discovery in the moduledoc so nobody assumes a previously written function list was exhaustive.\n\nHand the analytics lane clean, fully decoded structs. No partial or raw tuples across the layer boundary.\n\nAUTHORITY: priv/abis/rewards_sugar.json and priv/abis/ve_sugar.json. The deployed signature rewardsByAddress(uint256,address) is itself the evidence for the veNFT-scoped semantics.\n\n\nEstablished from the Sugar source (velodrome-finance/sugar contracts/RewardsSugar.vy, _epochLatestByAddress): epochsLatest computes epoch_start_ts = block.timestamp // WEEK * WEEK, so it returns the CURRENT, in-progress epoch. Its emissions, bribes and fees are partial-week figures; a completed epoch is only reachable through epochsByAddress. The analytics lane depends on that distinction, so it belongs in the @doc.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -9964,7 +9973,7 @@
       "bundle": "onchain_aerodrome_bindings",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Bindings.RelaySugar and Bindings.TokenSugar",
       "scores": {
         "d": 3,
@@ -10009,6 +10018,7 @@
       "body": "The two smallest Sugar contracts, wrapped together. RelaySugar.all takes only an address and returns everything in one call. TokenSugar.tokens, though, carries the same family of pagination trap as LpSugar.all despite having no filter argument: its offset walks the pool index space while the returned rows are deduplicated tokens, so later pages are mostly dedup hits and far shorter than the limit. A short-page-terminating loop returns roughly the first page's unique tokens and reports success.\n\nThe one piece of real work beyond mechanical wiring is the cross-binding consistency proof. lp_sugar.tokens and token_sugar.tokens are byte-identical ABI shapes, so decoding the same token through both must produce identical Types.Token records. It is a cheap, high-value check that the shared-type bet holds where it actually matters, and it is the test that will fail first if a future Sugar redeploy diverges the two.\n\nAUTHORITY: priv/abis/relay_sugar.json and priv/abis/token_sugar.json, and the task-5004 fixtures captured from both.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10017,7 +10027,7 @@
       "bundle": "onchain_aerodrome_bindings",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Bindings.Factories — PoolFactory, CLFactory and SlipstreamHelper",
       "scores": {
         "d": 4,
@@ -10063,6 +10073,7 @@
       "body": "Wrap the two mirror-image factories plus the tick-math helper. A caller resolving what kind of pool this is — which Lp.type forces on everyone — almost always needs both factories together, and SlipstreamHelper is the concentrated-liquidity complement, so they land as one coherent surface.\n\nTwo overload hazards, same root cause: Solidity dispatches on argument type, Elixir does not. PoolFactory has getPool(address,address,uint24) and getPool(address,address,bool); SlipstreamHelper has two getAmount0Delta and two getAmount1Delta overloads with genuinely different semantics (uint128 plus a round-up flag, versus a signed int128 whose sign tracks mint against burn). Give each a distinct, self-describing Elixir name and document which deployed selector it targets. A single merged wrapper that guesses from the argument is a bug generator.\n\nThere are three CL factories on Base, not one — Contracts.cl_factories/1 returns all of them. Which are in scope for a given enumeration is an explicit caller decision, never an assumption baked into a binding; say so in the moduledoc.\n\nAUTHORITY: priv/abis/pool_factory.json, priv/abis/cl_factory.json and priv/abis/slipstream_helper.json. Verified live on 2026-08-26 and recorded in priv/abis/README.md: tickSpacings() returned [1, 50, 100, 200, 2000, 10], defaultUnstakedFee() returned 100000, and getSqrtRatioAtTick(0) returned 79228162514264337593543950336, which is 2 to the 96th.\n\n\nFee units are established facts, not open questions (aerodrome-finance/contracts): v2 fees are basis points over 10_000 — Pool.sol applies getFee(pool, stable) / 10000, PoolFactory ships stableFee = 5 (0.05%), volatileFee = 30 (0.3%), MAX_FEE = 300 — and customFee(pool) returns the raw stored value, where ZERO_FEE_INDICATOR = 420 means a zero fee, not 4.2% (PoolFactory.getFee maps it to 0). Slipstream fees (getSwapFee, getUnstakedFee, tickSpacingToFee, defaultUnstakedFee) are pips over 1_000_000.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10071,7 +10082,7 @@
       "bundle": "onchain_aerodrome_bindings",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Bindings.Voter — the read surface (epochs, weights, gauge and pool registry)",
       "scores": {
         "d": 3,
@@ -10113,6 +10124,7 @@
       "body": "Wrap Voter's read surface: the epoch and voting-weight getters that feed APR timing, and the gauge, pool, bribe and fee address graph that the read layer cross-references against Lp.gauge, Lp.bribe and Lp.fee.\n\nBoth halves land in one module and one diff. They are the same contract and the same file; splitting them would sequence two cycles over one file for no coupling gain.\n\nThe cross-check against Onchain.Aerodrome.Epoch is the point of routing this task carefully. Task 5002 implements epoch boundaries as pure arithmetic; this task can ask the deployed Voter what it thinks the epoch boundary is. If they ever disagree, the contract wins and task 5002 is wrong — so wire the comparison as a test now rather than discovering the divergence through a wrong APR later.\n\nUnits matter more than usual here. epochVoteEnd and epochVoteStart are timestamps; weights and usedWeights are voting-power quantities in veAERO base units. Document each; a consumer's units error produces a plausible-looking wrong number rather than a crash.\n\nAUTHORITY: priv/abis/voter.json, captured from the deployed Voter at 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5. Verified live on 2026-08-26: length() returned 1877, and both ve_sugar.voter() and relay_sugar.voter() return this same address.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10121,7 +10133,7 @@
       "bundle": "onchain_aerodrome_math",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Math.Tick — port Slipstream TickMath and grade it over a swept int24 domain",
       "scores": {
         "d": 6,
@@ -10167,6 +10179,7 @@
       "body": "Port Slipstream's TickMath to pure Elixir and prove it equals the deployed Solidity — not by spot checks, but by sweeping the domain.\n\nThe deployed helper is the oracle. SlipstreamHelper.getSqrtRatioAtTick(int24) and getTickAtSqrtRatio(uint160) are pure, so they grade our port against real deployed bytecode. Two ways to execute them are equally authoritative: plain eth_call with Multicall3 batching (roughly 1,775 aggregated calls, once), or running the helper's deployed bytecode locally in a pinned Base fork through onchain_evm, which supports Base (chain id 8453) with its OP-stack hardfork schedule and has no RPC rate limit. Pick one for the generator and record the choice and the block in the manifest.\n\nThree tiers of evidence, each doing a job the others cannot. The full-domain SHA-256 digest is 64 committed characters, impossible to satisfy by accident, and it is what makes the word swept true. The packed lattice makes a mismatch localisable to a tick instead of a shrug. The live boundary probes catch what in-range values cannot show you: revert behaviour, and int24 sign handling.\n\nImplementation notes that will save a day. The Solidity port relies on truncating integer division and 128-bit right shifts, all fitting inside 256 bits with no intentional overflow, so Elixir bignums are safe — but never a float, and match the division semantics to the EVM operation in play: the unsigned getSqrtRatioAtTick pipeline uses truncating division (div/2), while getTickAtSqrtRatio's signed tail shifts with sar, which is FLOOR division — floor and truncate differ by one on negative intermediates, so a blanket div/2 port is off by one on the negative side there; use arithmetic right shifts (Bitwise) or explicit floor division for those steps. getTickAtSqrtRatio computes a most-significant-bit and a log base sqrt(1.0001) with signed intermediates, which is exactly where ports break; that is why the inverse fixture perturbs each ratio by plus and minus one.\n\nThe generator lives under lib/mix/tasks/ on purpose: Mix.Tasks.* resolves to no declared layer, so it may reach the network without violating the task-5001 gate. Math.Tick itself must never call RPC, and after task 5001 lands mix reach.check --arch will refuse it.\n\nOPEN DECISIONS to settle and report with measured numbers, not guesses: (a) fixture weight — the per-tick lattice is about 4 MB of uint160s and the full r, r-1, r+1 inverse set roughly triples that; gzip with :zlib at test time, and narrow the inverse set if the digest plus the lattice already localise every mismatch — decide and measure before generating; (b) confirm MIN_TICK and MAX_TICK from the deployed helper's own revert boundary rather than assuming Uniswap v3's values.\n\nAUTHORITY: the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a on Base, Sourcify exact_match, ABI at priv/abis/slipstream_helper.json. Its return values ARE the specification. getSqrtRatioAtTick(0) equals 79228162514264337593543950336, which is 2 to the 96th, already verified live as check 11 in priv/abis/README.md. Where our port and the helper disagree, the helper is right.\nDependency note 2026-09-23: the former dependency on 5011 (Bindings.Factories) was removed. The golden generator calls getSqrtRatioAtTick and getTickAtSqrtRatio directly through Onchain.Contract.call with priv/abis/slipstream_helper.json; the typed SlipstreamHelper bindings from 5011 are a convenience, not a prerequisite, and the math lane (5013 → 5014 → 5016) must not queue behind the bindings lane.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10175,7 +10188,7 @@
       "bundle": "onchain_aerodrome_math",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Math.Liquidity — amounts and liquidity conversion plus signed and unsigned deltas, differentially graded",
       "scores": {
         "d": 5,
@@ -10220,6 +10233,7 @@
       "body": "The liquidity half of Slipstream's math: converting between an L value plus a price range and the token amounts backing it. Analytics.Position and every valuation function downstream depend on this being exactly right, and exactly is not rhetorical — these functions carry a round-up flag precisely because a one-wei error in the wrong direction is a solvency bug upstream.\n\nTwo traps to plan for. First, the deployed helper swaps sqrtRatioA and sqrtRatioB internally when they arrive out of order; a port that assumes A is less than B returns zeros for callers who pass upper-then-lower, and it will look like a data problem rather than a math problem. Second, getAmount0Delta and getAmount1Delta each have two overloads with different semantics — the uint128 plus round-up form, and the int128 signed form whose sign tracks mint against burn. Implement both. The signed form is not derivable from the unsigned one without care around negating the rounding.\n\nReuse task 5013's generator harness rather than writing a second one, and draw sqrt ratios from the committed tick lattice so the two fixture sets agree on the same tick domain and all six live spacings are represented.\n\nOPEN DECISIONS to settle and document: (a) whether liquidity_for_amounts returns only the raw min of the two single-sided liquidities like the Solidity does, or additionally reports which side bound it, which is useful to a caller sizing a mint; (b) whether int128 liquidity at its boundary values is accepted or rejected — check what the deployed helper does before choosing.\n\nAUTHORITY: the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a. getAmountsForLiquidity, getLiquidityForAmounts and both getAmount0Delta and getAmount1Delta overloads are pure and reachable by plain eth_call. Its answers are the specification.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10228,7 +10242,7 @@
       "bundle": "onchain_aerodrome_math",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Math.Stable — the Solidly stable invariant and v2 constant-product quoting",
       "scores": {
         "d": 5,
@@ -10274,6 +10288,7 @@
       "body": "Aerodrome's v2 side has two curves and Lp.type picks between them: 0 is stable, -1 is volatile (velodrome-finance/sugar contracts/LpSugar.vy: `type: int24 = -1`, then `type = 0` when pool.stable()), and anything positive is a concentrated-liquidity tick spacing belonging to the tick-math modules. This task owns the two v2 curves.\n\nThe volatile curve is the ordinary constant product, and Onchain.DEX.Router.amount_out_v2/4 in onchain core already implements it. Use it as a cross-check, not as the implementation, because it takes fee in true basis points and Aerodrome's fee units need verifying separately.\n\nThe stable curve is Solidly's x^3*y + x*y^3, solved for the output side by Newton-Raphson on decimals-normalised reserves. Two things go wrong in every port: normalising to 18 decimals gets skipped (the invariant is not scale-invariant, so a 6-decimals token silently produces nonsense), and the iteration bound gets copied from a different fork.\n\nThe marginal-price function matters beyond quoting — it is what the price layer uses to price a token against a stable pool. Near balance, reserve1/reserve0 happens to be close to right, which is exactly why that bug survives review; it diverges precisely when the pool is imbalanced and the price is most interesting. The acceptance criterion for it is deliberately a test that would pass trivially against the naive version, so pick a fixture imbalanced enough that it does not.\n\nESTABLISHED FACTS, from source — record them in Contracts.constants() with a provenance comment and confirm each with one live probe; task 5019 consumes them and must not re-derive them. (a) v2 fees are basis points over 10_000: aerodrome-finance/contracts Pool.sol applies getFee(address(this), stable) / 10000; PoolFactory has stableFee = 5, volatileFee = 30, MAX_FEE = 300 and ZERO_FEE_INDICATOR = 420 (getFee maps 420 to 0). (b) Sugar's Lp.pool_fee is NOT normalised across pool types: for v2 it is PoolFactory.getFee(pool, is_stable), in basis points; for CL it is pool.fee(), in pips over 1_000_000 (velodrome-finance/sugar contracts/LpSugar.vy, the v2 and CL Lp builders). (c) Pool.sol's _get_y runs Newton-Raphson for at most 255 iterations and reverts when it does not converge; _k is x^3*y + x*y^3 over reserves normalised by the pool's decimals0/decimals1, which are stored as 10**token_decimals.\n\nAUTHORITY: a deployed Aerodrome v2 pool created by PoolFactory 0x420DD381b31aEf6683db6B902084cB0FFECe40Da. Pick one stable and one volatile pool, pin a block, and grade amount_out/6 against the pool's own getAmountOut(uint256,address). The deployed pool's answer is the specification; a Solidly reference implementation on GitHub is not.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10282,7 +10297,7 @@
       "bundle": "onchain_aerodrome_math",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Math.Price — decimals-aware price conversion from sqrtX96, reserves and the stable invariant",
       "scores": {
         "d": 4,
@@ -10322,6 +10337,7 @@
       "body": "The shared vocabulary of the entire price layer: turning raw pool state into a Decimal price with token decimals handled correctly and exactly once.\n\nSmall module, outsized blast radius. Three consumers depend on it — Analytics.Price, Analytics.Pool and Sugar.Prices — and each would otherwise open-code the decimals adjustment, which is where token-decimals bugs live. A USDC/WETH pool priced without its 10^(6-18) correction is off by twelve orders of magnitude, which is obvious. A WBTC/WETH pool without its 10^(8-18) correction is off by ten, also obvious. A DAI/USDC pool is off by 10^12 and still looks like a number someone might believe.\n\nOrder of operations is load-bearing. Square the uint160 as an integer, then divide by 2 to the 192nd as a Decimal. Squaring a Decimal that has already been divided throws away half the significant digits. Money stays integer; only the ratio becomes Decimal.\n\nThe tick-consistency criterion exists so this module cannot drift from the tick oracle. Its tolerance must respect Q64.96 quantisation: sqrtPriceX96 is an integer, so its relative precision is about 1/sqrtRatio. At MIN_TICK sqrtRatio = 4295128739 (about 2^32), which alone gives about 2.3e-10 relative error in sqrt and about 4.7e-10 in price, so a flat 1e-12 bound is unmeetable at the negative extreme. Decimal has no integer power function; compute the 1.0001^t reference by repeated squaring at raised Decimal precision (for example 60 digits), never with :math or a float. Rather than testing against a hardcoded price table, it asserts that price-at-tick derived through our own verified sqrt_ratio_at_tick matches the mathematical definition. If task 5013's port were wrong this test would not save you, but task 5013 is graded against deployed bytecode, so the chain of authority holds.\n\nOPEN DECISION to settle and name in the moduledoc: whether prices are canonically quoted as token1-per-token0 (the Uniswap convention, matching sqrtPriceX96 directly) or token0-per-token1. Pick one and make invert/1 the only way to get the other. A module that returns the price without saying which direction is a bug generator.\n\nAUTHORITY: transitively, the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a and a deployed Aerodrome v2 pool. This module has no on-chain counterpart of its own, so its correctness is anchored to Math.Tick, graded against that helper, plus Math.Stable, graded against a real pool. Do not introduce an independent price constant; derive everything from those two.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10330,7 +10346,7 @@
       "bundle": "onchain_aerodrome_price",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Types.Price and .PriceMap plus Analytics.Price — pure spot pricing and numeraire route resolution",
       "scores": {
         "d": 5,
@@ -10378,6 +10394,7 @@
       "body": "This is the half of the price layer that must stay network-free, and its design exists specifically to make that possible. The package ships a built-in price source; the layer contract forbids analytics from making RPC calls. The resolution is that pricing is a pure function of a pool set plus a set of anchors — tasks 5018 (anchors) and 5036 (Lp pages) fetch them, this module turns them into prices. No .reach.exs layer change is needed: Math.Price is base, Types.Price is types, Analytics.Price is analytics, and the network lives one layer up in read.\n\nAlgorithm. Seed the map with the supplied anchors, typically Chainlink USD feeds plus a stablecoin. Then relax outward by breadth-first search over the pool graph, tokens as nodes and pools as edges, at most max_hops deep. At each step traverse only a pool whose routing depth clears the liquidity floor. For a v2 pool, routing depth is the pool's reserve on its already-priced side, valued in the numeraire and doubled. For a CL pool it is NOT the reserves: Sugar's CL reserve0/reserve1 are safe_balance_of(token, pool) across all ticks (velodrome-finance/sugar contracts/LpSugar.vy, CL builder), so liquidity parked out of range would clear the floor while the spot price is thin. CL routing depth is the active liquidity at the current tick — the priced-side amount that Lp.liquidity (pool.liquidity()) backs over the current tick-spacing slice, via Math.Liquidity.amounts_for_liquidity/4 from task 5014 — valued and doubled. It is deliberately not Analytics.Pool.tvl/2, which refuses a pool with an unpriced side — at the moment an edge is first reached, exactly one side is priced by construction. Price each edge with spot/1, which dispatches on Lp.type. Record the route and the minimum routing depth along it in the Price struct so a caller can judge the number rather than merely consume it.\n\nTwo ways this goes wrong quietly. Pricing a stable pool by the reserve ratio is correct near balance and badly wrong when imbalanced, which is exactly when someone is looking. And returning zero for a token nobody could price is worse: a zero propagates into TVL, into an APR denominator, and out the other end as an infinite yield. PriceMap therefore has no default — unpriceable tokens are enumerated with reasons and absent from the map.\n\nDeterminism is not a nicety. If the price map depends on the order Sugar happened to return pools in, then every downstream golden is flaky and every APR regression test becomes noise. Pin the tie-break and property-test it against shuffled inputs.\n\nOPEN DECISIONS to settle and record: (a) the default liquidity floor — sanity-check a candidate against the actual TVL distribution across the roughly 35,156 pools before writing it down as a default; (b) whether the numeraire is USD (anchored) or a stablecoin token, which differ whenever that stablecoin depegs. USD with the stablecoin treated as a priced token like any other makes a depeg visible instead of definitional.\n\nAUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1 defines the Lp struct this module consumes; the named fields in priv/abis/lp_sugar.json are the contract, and Lp.type is the discriminator. Fixtures must be real captured pages from that contract at a pinned block, not hand-written structs.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10386,7 +10403,7 @@
       "bundle": "onchain_aerodrome_price",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Bindings.Chainlink — verified Base anchor feeds with a sequencer-aware staleness policy",
       "scores": {
         "d": 4,
@@ -10426,6 +10443,7 @@
       "body": "Chainlink aggregators on Base give USD anchors for the major assets; the Aerodrome pool graph routes everything else to them (task 5036 materialises the PriceMap). This task is the anchor source alone: the AggregatorV3 binding, the verified feed registry, and the policy that decides whether an anchor may be used at all.\n\nChainlink has no FeedRegistry on Base, so feed addresses are hardcoded, which makes verification the whole game. Every aggregator exposes description(); call it and assert the pair. Read decimals() from the contract — feeds are not uniformly 8.\n\nStaleness produces a confident wrong answer: latestRoundData returns a six-hour-old price during an outage and every APR built on it looks normal. Reject rather than report. On an L2 there is a second outage mode the heartbeat check cannot see: when the Base sequencer is down, feeds stop updating and prices resume from a stale state after restart. Chainlink recommends gating every L2 read on the L2 Sequencer Uptime Feed; on Base it is 0xBCF85224fc0756B9Fa45aA7892530B47e10b6433 (docs.chain.link/data-feeds/l2-sequencer-feeds). Its answer is 0 when the sequencer is up and 1 when down, and startedAt is when the status last changed; reads within a grace period after a restart are rejected too. answeredInRound is deprecated on OCR feeds (it always equals roundId), so it is not a validity check.\n\nThis task edits lib/onchain/aerodrome/contracts.ex, which tasks 5019 and 5025 also edit. A feed lookup returning a map with address, description, decimals and heartbeat_s, rather than a bare address, gives the policy data to work with.\n\nOPEN DECISION to settle and record: which feeds ship — an ETH and a USDC feed are the minimum for a USD numeraire; check whether an AERO/USD feed exists on Base, since it lets emission APR be USD-denominated without routing.\n\nAUTHORITY: the deployed AggregatorV3 feeds and the sequencer uptime feed on Base. Each feed grades its own address through description(), decimals() and a live latestRoundData(). Cross-check against Chainlink's published Base feed list; an explorer label alone is never sufficient, per this repo's address-verification rule.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10434,7 +10452,7 @@
       "bundle": "onchain_aerodrome_analytics",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Analytics.Pool — pool typing, TVL, staked share and verified fee-unit semantics",
       "scores": {
         "d": 4,
@@ -10483,6 +10501,7 @@
       "body": "Pool-level valuation over an %Lp{} and a %PriceMap{}.\n\nFee units are settled (task 5015 records them in Contracts.constants(); consume them, do not re-derive): Sugar's Lp.pool_fee is PoolFactory.getFee(pool, is_stable) for v2 pools — basis points over 10_000 — and pool.fee() for CL pools — pips over 1_000_000 (velodrome-finance/sugar contracts/LpSugar.vy, v2 and CL Lp builders; aerodrome-finance/contracts Pool.sol divides by 10000). fee_rate/1 must dispatch on pool_type/1; a single shared divisor is a bug. Lp.unstaked_fee is pool.unstakedFee(), also in pips.\n\nStaked semantics differ by pool type, and that is the trap in this module. For v2, Sugar sets staked0/staked1 = reserve * gauge.totalSupply() // pool.totalSupply() ONLY inside `if gauge_alive and gauge.periodFinish() > block.timestamp` (velodrome-finance/sugar contracts/LpSugar.vy, v2 builder, around L577-582); once emissions lapse they are 0 even though LP tokens are still staked. The v2 staked TVL is therefore derived here from reserve0/reserve1 * gauge_liquidity / liquidity (both set unconditionally in that builder), never from staked0/staked1. For CL, staked0/staked1 are getAmountsForLiquidity(sqrtPriceX96, tick_low, tick_low + spacing, stakedLiquidity) with tick_low = (tick // spacing) * spacing (velodrome-finance/sugar contracts/LpSugar.vy, CL builder, around L1185). Vyper's // on signed integers truncates toward zero, not floor (docs.vyperlang.org/en/stable/types.html): for a negative tick that is not a multiple of spacing, Sugar's slice is the one ABOVE the current tick and excludes it, so staked0/staked1 come out entirely in token0. They are the token amounts of active staked liquidity inside that tick-spacing slice only. They are not a staked TVL and must never be divided by reserves. The price-free staked share works for both types: Lp.liquidity is pool.totalSupply() for v2 and active pool.liquidity() for CL, and Lp.gauge_liquidity is gauge.totalSupply() for v2 and pool.stakedLiquidity() for CL, so gauge_liquidity / liquidity is the staked fraction of LP tokens (v2) or of active in-range liquidity (CL).\n\nThe TVL functions have a smaller trap: a pool where only one token is priced. Returning the priced side's value as TVL halves the number and nothing complains. Return an error.\n\nTVL for a CL pool is reserve0/reserve1, which spans all ticks — the Lp struct has no in-range total — and it must be labelled as such because CL fee yield accrues only to in-range liquidity.\n\nThis task edits contracts.ex only if a constant 5015 recorded is missing; coordinate with 5018 and 5025, which also edit it.\n\nAUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1 for Lp field semantics (its Vyper source is the definition), the deployed CLFactory at 0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A and PoolFactory at 0x420DD381b31aEf6683db6B902084cB0FFECe40Da for fee values at a pinned block.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10491,7 +10510,7 @@
       "bundle": "onchain_aerodrome_analytics",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Analytics.Position — principal, range state and valuation, cross-graded against Sugar's own amounts",
       "scores": {
         "d": 5,
@@ -10538,6 +10557,7 @@
       "body": "Position-level math over the 18-field %Position{} Sugar returns. Its oracle is nearly free: Sugar computes the position's token amounts on-chain from the same liquidity and range our principal uses, so a captured positions page is both input and expected output.\n\nSugar's position semantics are established from source (velodrome-finance/sugar contracts/LpSugar.vy) and must be modelled, not rediscovered. CL: amount0/amount1 come from SlipstreamHelper.principal(nfpm, id, slot0.sqrtPriceX96) and liquidity from the NFPM; when the NFT is staked in the gauge, Sugar moves everything across — staked = liquidity, staked0/staked1 = amount0/amount1, then amount0 = amount1 = liquidity = 0. A CL position is therefore all-or-nothing staked per NFT. A differential that compares principal(liquidity) against amount0 alone passes vacuously on every staked position (0 = 0); compare liquidity + staked against amount + staked instead. v2: liquidity is the account's unstaked LP-token balance and staked its gauge balance, so partial staking exists; amount0 = liquidity * reserve0 / pool.totalSupply() and staked0 likewise from staked — v2 principal is an LP share of reserves and needs the %Lp{} (reserves, and Lp.liquidity = totalSupply), not ticks.\n\nThe range-inclusion convention: pools treat the lower tick as inclusive and the upper as exclusive, so a position exactly at its upper tick is out of range. Test both edges.\n\nunclaimed/3 returns a map, not a total: emissions_earned is denominated in the emissions token and the earned fees in the pool's two tokens. Summing requires prices and a stated numeraire; the caller does that deliberately with the PriceMap.\n\nThe committed nonempty positions fixture holds about one position, so capturing a real page of at least 50 — staked and unstaked, CL and v2 — at the same block as the Lp rows it is priced against is part of this task; extend the existing capture task rather than writing a new one.\n\nAUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1, whose positions() amounts grade our principal, and the deployed SlipstreamHelper at 0x9c62ab10577fB3C20A22E231b7703Ed6D456CC7a. Where our math disagrees with either, our math is wrong.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10546,7 +10566,7 @@
       "bundle": "onchain_aerodrome_analytics",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Analytics.APR — separate fee and emission rates, each carrying its denominator as data",
       "scores": {
         "d": 5,
@@ -10602,6 +10622,7 @@
       "body": "This is the module most likely to be silently wrong, because a wrong APR is still a plausible-looking number. The brief is not compute an APR but make it impossible to report one without its denominator.\n\nThe invariant: fee APR and emission APR are emitted separately, each tagged with its explicit denominator, and never summed. Neither function returns a number. Both return a %Rate{} carrying the rate, the basis, the numerator with its period and annualiser, the denominator with its unit, and the exact inputs used. The only combining function refuses mismatched bases. (2026-09-29 review) This task absorbs superseded task 5022: the banned-name manifest test and the synthetic 7.53 percent golden are acceptance criteria here; the live-captured golden moved to task 5033. The harness reviewer is the independent grader.\n\nFacts established from source (velodrome-finance/sugar contracts/LpSugar.vy and RewardsSugar.vy), each of which a formula must respect:\n\nEmissions. Lp.emissions is gauge.rewardRate(), per second, and Sugar sets it to 0 whenever gauge.periodFinish() is not in the future — even for a live gauge. Zero emissions on a live gauge is therefore 'no active emissions', not a zero rate. Weekly = emissions * 604_800; annualise with Epoch.epochs_per_year/0 = 52. Annualising a correctly computed per-day figure by 365 differs from the weekly * 52 figure by only 0.27% (31,536,000 s against 31,449,600 s) and is not an error class; the real 7x error is treating a weekly amount as a daily one and multiplying by 365.\n\nEmission denominators. The price-free basis is weekly emissions (emissions-token units) over gauge_liquidity — for v2 the gauge's LP-token supply, for CL pool.stakedLiquidity(), the active staked liquidity. The USD basis differs by pool type: for v2, the staked TVL is reserve0/reserve1 * gauge_liquidity / liquidity, as Analytics.Pool.staked_tvl/2 (task 5019) computes it — NOT Lp.staked0/staked1, which Sugar sets only while gauge.periodFinish() > block.timestamp (velodrome-finance/sugar contracts/LpSugar.vy, v2 builder, around L577-582) and leaves 0 once emissions lapse; for CL, staked0/staked1 are the amounts of active staked liquidity in one tick-spacing slice only, [tick_low, tick_low + spacing), where Sugar computes tick_low with Vyper's truncating // (velodrome-finance/sugar contracts/LpSugar.vy, CL builder, around L1185; docs.vyperlang.org/en/stable/types.html), so for a negative tick off the spacing grid the slice lies above the current tick and holds only token0. A CL USD emission rate is per unit of value in that slice, and its basis atom must say so (for example :usd_staked_current_tick_slice).\n\nemissions_cap is not a bound to apply. Where gauge factories expose a cap it is a relative share in basis points of MAX_BPS(), several gauge factories revert on the cap selectors (Sugar's _safe_emissions_cap then yields 0), and Lp.emissions is the post-notification rate the cap has already shaped. Record it in Rate.inputs; never subtract it or min() it against the weekly rate.\n\nFees. LpEpoch.fees is the FeesVotingReward amount credited to an epoch: VOTER revenue. On Aerodrome, staked LPs forfeit trading fees to voters, and CL unstaked positions pay Lp.unstaked_fee into the same reward. epochsLatest returns the current, in-progress epoch (epoch_start_ts = block.timestamp // WEEK * WEEK), so its fees are partial. Lp.token0_fees/token1_fees are accrued balances (v2: claimable scaled by supply; CL: pool.gaugeFees()) over an unknown window and are not a flow. Consequences: the v2 fee Rate uses a COMPLETED epoch's LpEpoch.fees (via epochsByAddress) over the staked TVL — the fee flow of the staked share divided by the staked share's value, which estimates the per-unit fee yield of the pool; dividing it by total reserves understates by the staked fraction. For CL the voter fee flow mixes staked in-range fees with the unstaked rake and cannot be separated from Sugar data, so no CL fee Rate is produced in this task.\n\n(2026-09-29 review) Which LP class earns the v2 fee flow — PREMISE UNVERIFIED, confirm against aerodrome-finance/contracts Pool.sol and Gauge.sol before building on it. The reading above is that LP tokens staked in the gauge forfeit their trading fees (the gauge claims them into the FeesVotingReward), so LpEpoch.fees is the fee flow of the staked share, while unstaked LPs keep theirs through Pool.claimable0/claimable1. If that holds, the v2 fee Rate is the per-unit yield an UNSTAKED LP earns (and a staked LP gives up), and its basis atom and @doc say so rather than implying staked LPs receive it. If the source says otherwise, stop and file the correction instead of building on this paragraph.\n\nDead gauges return an unavailable tuple, not zero. Zero averages, charts and ranks; a tagged tuple forces a decision.\n\nAUTHORITY: the deployed LpSugar at 0x69dD9db6d8f8E7d83887A704f447b1a584b599A1 and RewardsSugar at 0x1b121EfDaF4ABb8785a315C51D29BCE0552A7678 (their Vyper sources define the fields), RewardsSugar.WEEK() = 604800, and the deployed Voter at 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5 for gauge liveness. The aerodrome.finance displayed APR is NOT an authority — it uses a different denominator.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10660,7 +10681,7 @@
       "bundle": "onchain_aerodrome_read_api",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Sugar.Pools and Sugar.Tokens — the ergonomic pool and token read API",
       "scores": {
         "d": 4,
@@ -10703,6 +10724,7 @@
       "body": "The consumer-facing pool and token read API — the most visible surface in the package, and the one an agent or a human actually calls.\n\nThe one thing this layer must not do is quietly reintroduce the pagination trap while simplifying the call. Re-prove the invariant here with its own test against the short-page fixture; do not trust the binding-level test in task 5008 to cover a rewrite that happens in this file.\n\nTokens ride along with pools rather than getting their own dispatch: they share the fixture set, the option conventions and the error shape, and a reviewer verifies both in one pass over one diff.\n\nAUTHORITY: Bindings.LpSugar and Bindings.TokenSugar from tasks 5008 and 5010 are the sole data sources. This task adds no new RPC knowledge, only ergonomics — if you find yourself constructing an eth_call here, it belongs in the binding.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10711,7 +10733,7 @@
       "bundle": "onchain_aerodrome_read_api",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Sugar.Positions, .VeNfts, .Rewards and .Relays — the account-scoped read API",
       "scores": {
         "d": 4,
@@ -10760,6 +10782,7 @@
       "body": "The four account-scoped ergonomic wrappers, landed as one dispatch. Each is a thin delegation over a binding built in phase 3; pagination and termination semantics stay in the bindings, which own the offset-walks-a-different-index-space rules, and this layer must not reimplement any loop. Splitting them into four dispatches would spend four implement, review and land cycles on work a reviewer verifies in one glance.\n\nThe one substantive obligation is naming discipline in Sugar.Rewards. RewardsSugar.rewardsByAddress is veNFT-scoped, taking a veNFT id and a pool, not an account. Preserve that in the wrapper's name and @doc. This is the ground-truth correction most likely to be quietly fixed into an account-scoping assumption by a future refactor if the naming here is ambiguous.\n\nAUTHORITY: the bindings from tasks 5008, 5009 and 5010, and through them the deployed LpSugar, VeSugar, RewardsSugar and RelaySugar contracts. This layer adds ergonomics, never RPC knowledge.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10768,7 +10791,7 @@
       "bundle": "onchain_aerodrome_write",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_5",
-      "status": "pending",
+      "status": "blocked",
       "title": "Capture Router, Gauge and NFPM ABIs from Sourcify and extend the registry with two-source-verified addresses",
       "scores": {
         "d": 5,
@@ -10812,6 +10835,7 @@
       "body": "Capture the ABIs and verify the addresses for the three contract families the write surface needs and that are absent from this repo: the Aerodrome Router (swaps and v2 liquidity), the Slipstream NonfungiblePositionManagers (CL position lifecycle), and the Gauge contracts (stake, unstake, claim).\n\nFollow the Sourcify v2 capture protocol in priv/abis/README.md exactly, and flag any null or partial Sourcify match rather than smoothing it over.\n\nTwo facts shape the address work. First, the Sugar team's deployments/base.env lists VOTER, REGISTRY, SLIPSTREAM_HELPER, the V2 and CL factories, launchers, SWAPPER and the Sugar contracts — it has NO Router and NO NFPM entry, so it cannot be one of the two sources for them. The Router's sources are the aerodrome-finance/contracts deployment list and a live probe (Router.defaultFactory() must return PoolFactory 0x420DD381b31aEf6683db6B902084cB0FFECe40Da, Router.voter() the Voter). Second, the NFPM is per CL factory, not global: LpSugar resolves it with lp_helper.fetch_nfpm(factory), and every Lp row carries its own nfpm. There are three CL factories (CL_FACTORIES_8453), so there can be up to three NFPMs, and a single :nfpm key is the wrong model. Resolve each factory's NFPM, confirm it against Lp.nfpm on a live row from that factory, and probe NFPM.factory() back to it.\n\nGauges come in two shapes: the v2 Gauge stakes an LP-token amount, the Slipstream CLGauge stakes an NFPM token id. Capture a representative of each through a live Lp.gauge read, and check whether CL gauges from different CL factories share one selector set.\n\nEvery downstream write task inherits these addresses. A wrong one does not fail loudly; it produces calldata aimed at the wrong contract.\n\nAUTHORITY: the deployed Router, NFPM and Gauge contracts on Base, confirmed by non-null Sourcify match fields and by at least one live eth_call per contract that only the real contract could answer correctly. Not a BaseScan label.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10876,7 +10900,7 @@
       "bundle": "onchain_aerodrome_write",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_5",
-      "status": "pending",
+      "status": "blocked",
       "title": "Write.Voter — vote, reset, poke, claims, managed deposits and distribute",
       "scores": {
         "d": 5,
@@ -10921,6 +10945,7 @@
       "body": "Build the write surface for the already-captured Voter contract. This is deliberately the first write module, because its ABI provenance is already settled — priv/abis/README.md carries its row and its live probe — so it does not wait on task 5025 and it validates the task-5026 harness against a real contract early.\n\nLow risk on provenance does not mean low stakes. Misdirected votes cost a whole epoch of emission weighting, and vote takes parallel arrays whose length mismatch is exactly the kind of caller bug worth catching before it becomes an on-chain revert someone paid gas for. Check it locally, and still test that the contract rejects it too.\n\n(2026-09-29 review) The dependency on 9036 was removed: calldata building needs only Onchain.ABI and Onchain.Signer, which already carry Onchain.* names, and the one signer call site is isolated in Write.sign/2.\n\nWrites return calldata. Signing is opt-in and requires an explicit signer; no module in this package reads a private key from the environment on its own.\n\nAUTHORITY: the deployed Voter at 0x16613524e02ad97eDfeF371bC883F2F5d6C480A5, verified 2026-08-26. Its ownership-check revert on vote grades this task (reset's is already proven by the task 5026 harness), and Foundry's cast grades the calldata shape.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10929,7 +10954,7 @@
       "bundle": "onchain_aerodrome_write",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_5",
-      "status": "pending",
+      "status": "blocked",
       "title": "Write.Router — swap and liquidity calldata builders with Signer opt-in",
       "scores": {
         "d": 6,
@@ -10974,6 +10999,7 @@
       "body": "The Router write surface: swaps and v2 liquidity provision, in one module and one dispatch because they share a file and a deadline discipline, and separating them would sequence two full cycles over one file.\n\nSwap calldata is the easiest write to get subtly wrong — route ordering, and the stable flag on each hop — and the failure mode is that a caller trusts calldata encoding the wrong route. The stable boolean deserves the sharpest test in this task: it selects between two entirely different deployed pools for the same token pair, mirroring the Lp.type discriminator, so wrong flag equals wrong pool. Assert it against real deployed addresses, not against our own routing logic.\n\nEvery function takes a deadline. Treat never-a-stale-deadline as a domain invariant worth an explicit negative control rather than something exercised incidentally.\n\nThis module does not compute expected amounts or a fair slippage minimum. It takes caller-supplied minimums as-is and says so in the @doc, so nobody mistakes it for a safety layer it is not.\n\nAUTHORITY: the deployed Router at the address task 5025 verifies — specifically its revert behaviour on a crafted expired-deadline eth_call and on a slippage-minimum breach — grades this task. Not our own encoder, and not the Solidly or Velodrome reference implementation source, which is reference material only.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -10982,7 +11008,7 @@
       "bundle": "onchain_aerodrome_write",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_5",
-      "status": "pending",
+      "status": "blocked",
       "title": "Write.Gauge — stake, unstake and claim calldata builders",
       "scores": {
         "d": 4,
@@ -11024,6 +11050,7 @@
       "body": "The gauge write surface: staking, unstaking and claiming. Two gauge shapes exist and task 5025 captures both: the v2 Gauge stakes an LP-token AMOUNT, the Slipstream CLGauge stakes an NFPM TOKEN ID, and their claim functions differ accordingly. A v2-shaped call against a CL gauge fails at the worst moment, so each shape gets its own explicitly named builders. Read function names from the captures; do not pad with functions the ABIs do not expose.\n\nWrites return calldata; signing is opt-in with an explicit signer.\n\nAUTHORITY: real deployed gauges of each shape, addresses from live Lp.gauge reads per task 5025. Their reverts grade the negative controls; Foundry's cast grades the calldata shape.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -11032,7 +11059,7 @@
       "bundle": "onchain_aerodrome_write",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_5",
-      "status": "pending",
+      "status": "blocked",
       "title": "Write.NFPM — Slipstream concentrated-liquidity position lifecycle",
       "scores": {
         "d": 6,
@@ -11076,6 +11103,7 @@
       "body": "The write surface for Slipstream concentrated-liquidity position lifecycle management through the NonfungiblePositionManager. This is the most parameter-dense write surface in the package: mint alone carries tick bounds, the pool-identifying tickSpacing — Slipstream's MintParams has NO fee field; the pool key is (token0, token1, tickSpacing), and sqrtPriceX96 in MintParams creates the pool when it does not yet exist — both token amounts and their minimums, a recipient and a deadline.\n\nResist the temptation to under-validate mint's tick arguments on the grounds that the contract will revert anyway. A caller deserves a cheap local check before spending gas on a doomed transaction. But that check must never become load-bearing in place of the real on-chain enforcement, which is why the acceptance criteria require testing both: the local rejection, and the deployed revert when the local check is deliberately bypassed.\n\nWrites return calldata; signing is opt-in with an explicit signer.\n\nAUTHORITY: the deployed NFPM at the address task 5025 verifies, specifically its revert on an out-of-spacing tick range via a crafted eth_call. Not this module's own local pre-check, and not any remembered Uniswap v3 NFPM interface — Slipstream's differs.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -11133,7 +11161,7 @@
       "bundle": "onchain_aerodrome_evidence_release",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Runnable ABI-drift detector: re-fetch every priv/abis entry and diff selector sets",
       "scores": {
         "d": 4,
@@ -11174,6 +11202,7 @@
       "body": "Sugar drift is the standing hazard in this package. Address-redeploy detection against `velodrome-finance/sugar` `deployments/base.env` is now covered by `.agents/skills/sdk-delta-watch`; this task builds the complementary runnable `@moduletag :integration` test (invocable by `sdk-delta-watch` in place of raw `jq -S | diff`) that verifies README curl fidelity, 4-byte function-selector sets, and Sourcify match-level regressions.\n\nEvery entry in priv/abis/README.md already records the exact curl that produced it. Reuse the URL inside that recorded command rather than reconstructing it from the address; parse it out and fetch it with the package's HTTP client — never execute README text through a shell — the recorded command is the artifact under test, and a reconstruction that happens to work hides a README that has rotted.\n\nCompare selector sets, not whole ABIs. Docstring and ordering differences are noise; a changed, added or removed selector is what actually breaks a caller. And check the match fields too: a contract that silently regresses from an exact match to a partial one is drift of a different kind, and this is the only place it would surface.\n\nAUTHORITY: live Sourcify v2, queried with the exact recorded curl, is the sole authority on whether the deployed ABI has drifted. Not the Sugar team's README — which is already proven stale on the all/2 versus all/3 signature — and not this repo's own committed JSON.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -11182,7 +11211,7 @@
       "bundle": "onchain_aerodrome_evidence_release",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Live integration proof of the full read, analytics and price surface across two endpoints",
       "scores": {
         "d": 4,
@@ -11226,6 +11255,7 @@
       "body": "The proof that the read, analytics and price surface (milestones onchain_aerodrome_v0_3 and v0_4) works end to end against live Base state, not only against golden fixtures.\n\nRun every Sugar module against a real endpoint and assert at least one cross-checkable invariant per module. The load-bearing one is pagination: enumerate fully and compare against a live count() made in the same test. Fixtures prove the decoder; only this proves the loop.\n\nRoute everything through the task-5005 seam. Green against our own endpoint alone proves nothing about portability — the consumer's node, not ours, is the case that matters, and the identical green run on both endpoints is what the portability claim rests on.\n\n(2026-09-29 review) This task also owns the live-captured APR golden from superseded task 5022.\n\nPin one block for every comparison. Two providers are rarely at the same head, so querying 'latest' on both makes the equality assertions flaky. Read the head from the primary endpoint at test start, step back a small safety margin so both providers have it (a recent block is served by non-archive nodes), and pass that block number to every call on both endpoints. Stateful fork simulation through onchain_evm (Base is supported) is not needed here: these are read-only assertions.\n\nFor analytics, assert internal consistency only: that each Rate reproduces its own numerator over its own denominator and that the two bases differ. Deliberately assert nothing about the frontend's displayed figure. If ours disagrees, the correct response is to state which denominator each uses, not to tune a constant.\n\nAUTHORITY: live Base RPC responses at one pinned recent block, from the addresses in lib/onchain/aerodrome/contracts.ex, across two independent endpoints. This is the complement to the pinned-fixture suite, not a replacement for it.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -11234,7 +11264,7 @@
       "bundle": "onchain_aerodrome_evidence_release",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_3",
-      "status": "pending",
+      "status": "blocked",
       "title": "Cut 0.4.0: bindings, Sugar read API and math — CHANGELOG, README status, descripex roster and a hex build dry run",
       "scores": {
         "d": 3,
@@ -11286,6 +11316,7 @@
       "body": "The capstone for onchain_aerodrome_v0_3 (retargeted to 0.4.0 after 0.3.0 shipped the Onchain.* rename on 2026-10-01). This cut ships the remaining Sugar bindings, the ergonomic Sugar.* read API and the pure math modules as 0.4.0. Its job is to close the gap between check-green and a real consumable hex package.\n\nThe descripex roster is how an agent discovers what exists; it lists 15 modules today (lib/onchain_aerodrome.ex), and every module this milestone lands must appear — verify with describe/0, not by checking that the list compiles. Confirm new priv/abis entries ship in the tarball rather than trusting the files glob.\n\n(2026-09-29 review) Release cut done inline by the orchestrating session once gates land; hex.publish is a 2FA human step.\n\nDo not publish. That is a human call gated on this task's pass.\n\nAUTHORITY: the built artifacts — mix hex.build's file list, mix docs output and a live OnchainAerodrome.describe/0 call.\n",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -11294,7 +11325,7 @@
       "bundle": "onchain_aerodrome_write",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_5",
-      "status": "pending",
+      "status": "blocked",
       "title": "Live write-surface evidence sweep: every Write.* module re-graded against cast and a real revert at release time",
       "scores": {
         "d": 4,
@@ -11330,6 +11361,7 @@
       "body": "The milestone-level evidence for onchain_aerodrome_v0_5 (target 0.6.0). The per-task cast-oracle tests in tasks 5027-5030 prove each builder when it lands; this sweep proves, in one run at release time, that the calldata a consumer gets today still grades against an independent encoder and still draws the expected real revert from the deployed contract. It is what catches an upstream redeploy between the write tasks landing and the release being cut.\n\nIt is the write-side sibling of task 5033: not a re-test of every builder, but one proof per module. Once this sweep is green, the orchestrating session performs the 0.6.0 release cut inline (@version 0.6.0, dated CHANGELOG entry, SECURITY.md write-surface / Signer-boundary scope, Descripex roster verified via OnchainAerodrome.describe/0, clean mix hex.build and mix docs) and hands the mix hex.publish command to the human.\n\nAUTHORITY: live Base reverts and Foundry's cast through the task 5026 harness, at a pinned recent block. Self-reported greenness of the write modules is not evidence; this task re-derives it.",
       "created_at": "2026-08-26",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -13176,7 +13208,7 @@
       "phase": 3012,
       "bundle": "onchain_erc_standards",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Native OpenZeppelin-compatible Merkle tree and proofs (airdrops, allowlists) in onchain",
       "scores": {
         "d": 3,
@@ -13221,6 +13253,7 @@
       ],
       "body": "Airdrop claims and allowlists need a Merkle root and per-leaf proofs that verify on-chain under OpenZeppelin's `MerkleProof` (keccak256 over sorted sibling pairs). That is a small, pure computation over keccak, which core onchain already has — build it natively as an `Onchain.Merkle` module (`build_tree/1`, `prove/2`, `verify/3`) rather than bridging merkletreejs through QuickBEAM.\n\nThe binding contract is OpenZeppelin's, and OpenZeppelin's own tree library is `@openzeppelin/merkle-tree` (1.0.8, StandardMerkleTree: ABI-encoded, double-hashed leaves, sorted pairs), not merkletreejs (0.6.0, last release 2025-09, depends on crypto-js) — registry.npmjs.org. Use StandardMerkleTree output as the independent oracle: commit test vectors (leaves, root, proofs) produced by it, recording the library version and the command used to generate them.\n\nLeaf encoding is the classic silent failure: a tree over a different leaf encoding produces a root nothing on-chain can verify. Match StandardMerkleTree's leaf encoding by default and document it.\n\n**Authority:** OpenZeppelin's `MerkleProof` and `@openzeppelin/merkle-tree` documentation.\n",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: leftover from the closed onchain_js_v0_4 library shelf (7003-7006 superseded); no consumer builds airdrop/allowlist Merkle proofs. Re-file only with a named consumer.",
       "cross_repo": []
     },
     {
@@ -13633,7 +13666,7 @@
       "phase": 9001,
       "bundle": "onchain_morpho_reads",
       "target_repo": "onchain_morpho",
-      "status": "pending",
+      "status": "superseded",
       "title": "Found onchain_morpho by extracting aave_sim's Morpho Blue reads: market, position, oracle on mainnet and Base",
       "scores": {
         "d": 6,
@@ -13670,6 +13703,7 @@
       "body": "aave_sim task 114 is done: it manages a Morpho Blue position end to end with its own reads in `lib/aave_sim/protocols/morpho_blue.ex` and `lib/aave_sim/protocols/morpho_blue/{market,shares,contracts,history}.ex`. That code is the consumer and the starting point for the raw reads. This task moves the protocol-level read layer into a new package, onchain_morpho, and makes aave_sim able to delete its copy.\n\n(2026-09-29 review) Only part of this is an extraction. aave_sim has the raw reads (market, position, idToMarketParams, oracle, and a 20-line shares.ex with to_assets_down only). It has no interest accrual: no borrowRateView call and no Taylor compounding anywhere in lib/aave_sim/protocols/morpho_blue*. Accrued-to-now balances are new work. Their oracle is Morpho's own view math in morpho-blue src/libraries/periphery/MorphoBalancesLib.sol (expectedMarketBalances / expectedBorrowAssets / expectedSupplyAssets): interest = totalBorrowAssets.wMulDown(borrowRate.wTaylorCompounded(elapsed)); the fee split feeShares = (interest.wMulDown(fee)).toSharesDown(totalSupplyAssets - feeAmount, totalSupplyShares); borrow shares convert with toAssetsUp and supply shares with toAssetsDown, over SharesMathLib's VIRTUAL_SHARES = 1e6 and VIRTUAL_ASSETS = 1. A live cross-check is available through onchain_evm (dev/test only): simulate_batch of accrueInterest(marketParams) followed by market(id) on a fork must equal the computed accrual at that block.\n\nThe protocol choice was verified against live data on 2026-08-28: DeFiLlama puts Morpho at roughly $9.5B TVL, about double Spark, deployed on Ethereum mainnet and Base, where it is the largest lending protocol on any L2. Its market model is isolated markets with one collateral asset, one loan asset and a fixed LLTV each.\n\nMorpho Blue surface, from the morpho-blue repository and docs.morpho.org: the singleton exposes `idToMarketParams(id)` → (loanToken, collateralToken, oracle, irm, lltv), `market(id)` → (totalSupplyAssets, totalSupplyShares, totalBorrowAssets, totalBorrowShares, lastUpdate, fee) and `position(id, user)` → (supplyShares, borrowShares, collateral). State accrues only on interaction, so current borrow assets require the IRM's `borrowRateView(marketParams, market)` and Morpho's Taylor-expansion compounding over the time since `lastUpdate`, then share-to-asset conversion with Morpho's rounding. Oracle `price()` is scaled by ORACLE_PRICE_SCALE = 1e36 adjusted for token decimals. Take formulas and rounding from Morpho's contracts, not from the Aave shape or from memory.\n\nThis builds on the final onchain Onchain.* API. Package count after absorbing faucet_ex is eight; this is the ninth, and its task ids keep the 9001 id already assigned.\n\nAUTHORITY: the deployed Morpho Blue singleton and Morpho's own documentation and deployments record (docs.morpho.org, the morpho-blue repository). Verify every address and unit against the chain.\n\nDispatch trigger: new package founding with live mainnet evidence.\n",
       "created_at": "2026-08-28",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: aave_sim (task 114, done) is the sole Morpho Blue consumer across all repositories; founding a ninth Hex package adds permanent monorepo CI, bounds, and release-cascade overhead for a single app. Re-open only when a second consumer requires Morpho Blue.",
       "cross_repo": []
     },
     {
@@ -14228,7 +14262,7 @@
       "phase": 2000,
       "bundle": "cartouche_chain_registry",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Onchain.Chain as a generated chain registry: ids, currency, RPC URLs, explorers, well-known contract addresses, from a vendored upstream snapshot",
       "scores": {
         "d": 5,
@@ -14271,6 +14305,7 @@
       "body": "Decide first (vetoable defaults written in so an unattended implementer is not guessing):\n\n1. Generation source. Default: ethereum-lists/chains (`_data/chains/eip155-<id>.json`, CC0) for id, name, currency, RPC URLs, explorers and testnet status, plus a small hand-curated overlay file in the repo for well-known contract addresses (Multicall3 from mds1/multicall `deployments.json`, ENS from the ENS docs, EntryPoint from eth-infinitism). viem's `src/chains/definitions` is the cross-check, not the source: it is MIT with attribution required, hand-maintained TypeScript, and carries per-chain formatters this task does not want. If viem turns out to be the only source with a field the registry needs, switch and record the attribution.\n\n2. Scope of chains. Default: every non-deprecated chain in the source, filtered to the ones that have at least one public RPC URL. That is a few hundred structs — fine for a compiled module map. Do not hand-pick; hand-picking is how the current 24-entry map fell behind.\n\nWhy: `Onchain.Chain` today is a 96-line atom->chain-id map (`packages/onchain/lib/onchain/chain.ex`). Nothing in the family can answer what a chain's native currency is, which explorer to link, or which RPC to try, and the Multicall3 address is a module attribute in `Onchain.Multicall` (`packages/onchain/lib/onchain/multicall.ex:34`; the ENS registry is likewise a module attribute at `lib/onchain/ens.ex:69`) — correct only because Multicall3 happens to be deterministically deployed at one address nearly everywhere. This is the largest structural gap between the stack and viem by ratio, and the `Onchain.Client` task builds directly on it.\n\n(2026-09-29 review, split) This task is the generator plus the registry only. Adopting the registry in Onchain.Multicall and Onchain.ENS, and the live aggregate3 reads that prove the addresses, moved to the follow-up task 'Route Onchain.Multicall and Onchain.ENS contract addresses through the Onchain.Chain registry'. Vendor the upstream data: commit the ethereum-lists/chains snapshot (or the filtered subset the generator reads) at a named commit. The gate regenerates from that vendored copy with no network access. Refreshing from upstream over the network is an opt-in Mix task flag, never a test.\n\nKeep the struct shape small and additive; the registry is data, and consumers should be able to override or extend entries at runtime (a private chain, a custom RPC) without a regeneration.\n\nAuthority: the upstream JSON at a named commit for the generated data; the live chain for the well-known-contract addresses (the live aggregate3 read in the acceptance criteria is what proves an address, not the overlay file).\n\nDispatch trigger: registry plus adoption in Multicall/ENS, with a generated-artifact invariant that needs an independent reviewer to check the regeneration test actually gates.\n\n2026-09-16 (parity-task review): ethereum-lists/chains carries templated URLs (`${INFURA_API_KEY}`-style) and `wss://` entries inside the same `rpc` array; both would pass a naive non-empty check and neither is usable by the HTTP-only fallback transport. Also a sizing correction: the source lists well over 2000 chains, not a few hundred — the public-HTTP-URL filter is what bounds the compiled module; measure compile time once and record it in the CHANGELOG entry.\n",
       "created_at": "2026-09-16",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: speculative viem-parity multi-hundred-chain registry with no consumer demand (mpp, bourse, and aave_sim configure explicit RPC URLs and chain IDs). Re-file — folded together with 9041 — only when a consumer requires generated chain metadata.",
       "cross_repo": []
     },
     {
@@ -14278,7 +14313,7 @@
       "phase": 2000,
       "bundle": "cartouche_transport_fallback",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Fallback transport: ranked multi-endpoint RPC with health tracking, failing over on transport errors and node refusals but never on application errors",
       "scores": {
         "d": 5,
@@ -14320,6 +14355,7 @@
       "body": "The family has exactly one transport shape: one URL, one request. Task 2137 builds retry, refusal classification, telemetry and the array-batch primitive into the transport layer, and 9035 unifies Cartouche.RPC and Onchain.RPC so there is one transport to extend; this task composes the next layer on top of them — several endpoints, ranked by health, with failover. It depends on 2137 for the classification, because the interesting failover decision (a provider that does not serve `trace_*` or `eth_getBlockReceipts` should not fail the call when a second provider does) is only expressible once refusals are tagged rather than opaque strings. Task 2136's multi-endpoint live-test seam is the test infrastructure to reuse here; it is a test seam, not a runtime transport.\n\nThe one rule that must not be got wrong: application errors are final. A revert, an invalid-params error, a nonce-too-low — retrying those on another endpoint is at best wasted and at worst double-submits a transaction. Transport failures and capability refusals fail over; everything the node answered with a JSON-RPC error object that is not a refusal class is returned as-is from the endpoint that produced it.\n\nDesign freedom: whether this is a new module, an option on `send_rpc/3`, or both, is the implementer's call — read how the unified RPC module threads its `:decode` option and follow that convention rather than inventing a second one. Health tracking needs process state; keep it an explicit, supervised, optional component so a caller who passes a single URL pays nothing.\n\nAuthority: the live endpoints. Provider documentation on which methods they serve is reference material; the request-counting live test is the evidence.\n\nDispatch trigger: transport-layer change on the money path with a live-evidence requirement, and a sequenced dependency on 2137 that a reviewer must confirm was actually built on, not around.\n\n2026-09-16 (parity-task review): the 'application errors are final' rule covers JSON-RPC error objects, not a transport timeout after the request was sent. Re-sending on another endpoint is safe for reads and for `eth_sendRawTransaction` (same signed bytes, same hash) but double-applies `eth_sendTransaction` and the dev-node write methods the dev-node-actions task wraps. Failover therefore needs a per-method idempotency class alongside the refusal class from 2137 — added as an acceptance criterion.\n\n(2026-09-29 review) Two refinements. First, a re-sent eth_sendRawTransaction usually reaches an endpoint that already saw it through gossip, and that endpoint answers 'already known' or 'nonce too low'. Both are application errors on their face, but the transaction was broadcast. Return success with the locally computed hash for 'already known'. For 'nonce too low', return success only after confirming by hash, because a different transaction may have taken the nonce. Second, -32001 (tagged :unavailable by 2137) is what a non-archive endpoint answers for historical state, so it is a failover class like method-not-found. Sequenced after 9036 so the new transport code lands under Onchain.* directly instead of in Cartouche.* modules that are about to be renamed.\n",
       "created_at": "2026-09-16",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: speculative viem-parity multi-endpoint health-tracking failover transport with no consumer demand. Re-file only with a named consumer.",
       "cross_repo": []
     },
     {
@@ -14327,7 +14363,7 @@
       "phase": 2000,
       "bundle": "cartouche_local_keys",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Local key material for the signer, part 1: BIP-39 mnemonics and BIP-32/44 HD derivation, via alloy-signer-local through the core NIF",
       "scores": {
         "d": 5,
@@ -14371,6 +14407,7 @@
       "body": "Why: key handling in the signer family is oddly shaped. Google Cloud KMS signing is a first-class backend for both EVM and Solana, but the commodity local paths every Ethereum library ships (mnemonic, HD derivation, keystore file) exist nowhere in the family (grep for bip39/mnemonic/keystore/scrypt across all packages, 2026-09-16 and re-checked 2026-09-29: zero hits in lib/ outside node-custody RPC docs). A developer with an anvil mnemonic cannot get a signer out of this stack without a second library.\n\n(2026-09-29 review, split) This task is the mnemonic/HD half. Web3 Secret Storage (keystore v3) moved to the sibling task 'Local key material for the signer, part 2: Web3 Secret Storage v3 (keystore) import and export via alloy-signer-local'.\n\nImplementation path, decided, not re-opened: use alloy-signer-local's mnemonic support (MnemonicBuilder over coins-bip39/coins-bip32) through the core alloy NIF that 9031 introduces in packages/onchain/native/. The family already accepts that native surface, so this adds no new supply-chain root. The earlier 'measure pure-Elixir scrypt, then decide' step is dropped. Run after 9036, so the module is Onchain.Keys (the renamed Cartouche.Keys, packages/onchain/lib/cartouche/keys.ex today, generate_keypair/0). Extend it rather than creating a parallel module.\n\nAuthority: the BIP-39 and BIP-32 specifications and their published test vectors, and anvil's derived accounts as a live cross-check. alloy is the implementation, not the oracle.\n\nDispatch trigger: signing and key-material surface. Security-marked; needs an independent reviewer on redaction and derivation correctness.",
       "created_at": "2026-09-16",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: no consumer uses BIP-39/32/44 mnemonics (consumers use raw private keys or Cloud KMS), and adding alloy-signer-local to onchain_abi would pull k256 0.13 / crypto-bigint 0.5.5 (RUSTSEC-2026-0387, see task 9056) into active compilation. Re-file only with a named consumer after upstream moves to k256 0.14.",
       "cross_repo": []
     },
     {
@@ -14423,7 +14460,7 @@
       "phase": 3010,
       "bundle": "onchain_client",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Onchain.Client — one struct binding chain, transport and optional signer, accepted everywhere `rpc_url` is today",
       "scores": {
         "d": 5,
@@ -14465,6 +14502,7 @@
       "body": "Decide first (defaults written in, vetoable):\n\n1. Does the client carry a signer? Default yes, optional — the `{backend, config}` carrier task 3089 routes `Onchain.Signer` through — so one struct covers viem's public+wallet client split. Read-only clients simply leave it nil.\n\n2. How is the client threaded through the existing surface? Default: an `opts[:client]` key resolved by one helper next to wherever `rpc_url` is read today, so no public arity changes and every existing call site keeps working. A positional client argument is more viem-like but is a breaking change across ~30 functions; not this task.\n\nWhy: the substrate is strong and the client layer is missing. Every onchain function takes `rpc_url` in opts, there is no notion of which chain a call is for beyond the URL.\n\nAuthority: the live node (mainnet for the mined-receipt case, anvil for the pending and replacement cases); `ethereum/execution-apis` for receipt and transaction object shapes.\n\nDispatch trigger: cross-cutting change through the whole read/write surface plus the signer pipeline with live evidence — earns an independent reviewer.\n\n(2026-09-29 review) Receipt waiting and replacement detection were split out into their own task (\"wait_for_transaction_receipt: poll with confirmations and timeout, and detect a fee-bumped replacement by sender and nonce\"). It needs only task 2129's read-back, not the client. This task keeps the client struct, the opts threading and the signer pipeline. It is sequenced after 9036 through 9013, which depends on 9036, because it threads `opts[:client]` through roughly 30 functions that 9035/9036 rewrite and rename. Cartouche-heritage functions read the URL from `:ethereum_node`, not `:rpc_url` (e.g. packages/onchain/lib/cartouche/rpc.ex:520). Resolve the client through whichever key set task 2137 settles on.\n",
       "created_at": "2026-09-16",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: speculative viem-parity Onchain.Client struct threading across ~30 functions (depends on superseded 9013) with no consumer demand. Re-file only with a named consumer.",
       "cross_repo": []
     },
     {
@@ -14472,7 +14510,7 @@
       "phase": 3010,
       "bundle": "onchain_siwe",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Onchain.SIWE — EIP-4361 Sign-In with Ethereum: build, parse and verify messages, EIP-191 for EOAs and EIP-1271 for contract wallets",
       "scores": {
         "d": 4,
@@ -14508,6 +14546,7 @@
       "body": "Honest score: no consumer in the family needs this today; the demand signal is the viem-parity review of 2026-09-16 and the fact that mpp is a Phoenix app that will eventually authenticate wallets. B and U are set accordingly — this is the lowest-priority task in the parity set and should be picked up last.\n\nBuild EIP-4361 as a pure library: construct, render, parse, verify. The rendering format is byte-sensitive (clients sign the exact string), so the spec's ABNF and the spruceid reference vectors are the contract, not a hand-written template. EIP-191 recovery already exists in `Cartouche.Recover` (`prefix_eth/1`) — reuse it. EIP-1271 needs an `eth_call` with the `isValidSignature(bytes32,bytes)` selector against the address when it has code; `Onchain.Contract.call/5` and hieroglyph cover the encoding.\n\nAuthority: EIP-4361 text and the spruceid/siwe repository's JSON test vectors at a named commit; a live EIP-1271 verification against a real deployed contract wallet for the smart-account path.\n\nDispatch trigger: authentication-adjacent signature verification — security-marked, and the reference-vector suite gives a reviewer something concrete to check the implementation against.\n",
       "created_at": "2026-09-16",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: no consumer requires EIP-4361 SIWE (body noted zero current demand). Re-file only when mpp or another consumer implements wallet sign-in.",
       "cross_repo": []
     },
     {
@@ -14765,7 +14804,7 @@
       "phase": 3013,
       "bundle": "onchain_safe_execution",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Onchain.Safe — multiSend, execTransaction and Zodiac Roles calldata builders, extracted from aave_sim",
       "scores": {
         "d": 3,
@@ -14804,6 +14843,7 @@
       "body": "aave_sim's operator decision of 2026-09-15 made a user-owned Safe the execution account for attended and automated actions (aave_sim docs/one-transaction-rail.md, tasks 146 and 147 done). The application carries the whole encoding half app-locally in lib/aave_sim/execution/safe.ex: MultiSend packing of a call batch into `multiSend(bytes)`, owner execution through `execTransaction` with the pre-approved-hash signature form (v = 1, the signer's own address as the approver), `getTransactionHash` for the nonce-bound hash, and `execTransactionWithRole` for the Zodiac Roles keeper path. None of that exists in onchain — the package has no Safe module at all (grep for multiSend/execTransaction across packages/ on 2026-09-23 returns nothing).\n\nLift those builders into Onchain.Safe as calldata-only functions returning {target, value, data} in the shape the DeleGator adapter (task 3096) and the Aave calldata builders (task 4071) already use, so an application composes a Safe batch from package pieces alone. aave_sim then consumes the package and deletes its copy; that swap is a cross-repo follow-up filed in aave_sim's roadmap, not part of this task.\n\nAUTHORITY: the Safe v1.4.1 contracts (safe-global/safe-smart-account at tag v1.4.1 — Safe.sol execTransaction/checkNSignatures/getTransactionHash, libraries/MultiSend.sol packing) and the Zodiac Roles modifier source and docs (gnosisguild/zodiac-modifier-roles) for execTransactionWithRole. aave_sim's implementation is the extraction source and a compatibility fixture, not the specification; where the two disagree, the contracts are right. (2026-09-29 review, corrected) Inner-failure semantics depend on the gas parameters. Safe v1.4.1 execTransaction ends with `require(success || safeTxGas != 0 || gasPrice != 0, \"GS013\")` and otherwise emits ExecutionFailure (safe-smart-account v1.4.1 contracts/Safe.sol). With safeTxGas = 0 and gasPrice = 0, which is the envelope aave_sim builds (lib/aave_sim/execution/safe.ex:97), a failed inner call reverts the whole outer transaction with GS013. Only when safeTxGas or gasPrice is non-zero does the outer transaction succeed, emit ExecutionFailure and return false. The builder's docs must state both cases, and callers must read the execTransaction return value, as aave_sim's result/1 does, rather than trusting receipt status alone.\n\nPinned deployments: aave_sim targets MultiSendCallOnly v1.4.1 at 0x9641d764fc13c8b624c04430c7356c1c7c8102e2, not MultiSend. MultiSendCallOnly rejects delegatecall legs, and the Safe calls it with operation = 1 (delegatecall). It targets Zodiac Roles v2.1.0 (execTransactionWithRole(address,uint256,bytes,uint8,bytes32,bool), where the bytes32 roleKey is the v2 signature; v1 used a uint16 role) at 0x9646fdad06d3e24444381f44362a3b0eb343d337, source commit 820e5bc975d1817bdd4bc4a95226f553f7b67b68 (aave_sim safe.ex:10-27). Pin the same.\n\nFork evidence cannot live in packages/onchain. onchain_evm depends on onchain (packages/onchain_evm/mix.exs:93), so onchain cannot take it as a test dependency without a cycle. Run the fork test from packages/onchain_evm/test/ against the onchain builders, or against an anvil --fork-url node.\n\nDispatch trigger: money-path calldata construction with an independent oracle available (aave_sim's committed fixtures plus a fork execution).\n",
       "created_at": "2026-09-23",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: single-consumer extraction — aave_sim already shipped and verified Safe v1.4.1 + Zodiac Roles encoding app-locally (lib/aave_sim/execution/safe.ex) and no second consumer uses Safe. Re-file when a second consumer needs shared Safe calldata builders.",
       "cross_repo": []
     },
     {
@@ -15640,7 +15680,7 @@
       "phase": 3012,
       "bundle": "onchain_differential_testing",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Mutation-grade RPC wire construction and decoding on the unified Onchain.RPC",
       "scores": {
         "d": 5,
@@ -15676,6 +15716,7 @@
       "body": "Split from 3084. Extend the existing RPC differential evidence (packages/onchain/test/onchain/differential/) with property and mutation adequacy for JSON-RPC wire construction and decoding. The live node plus the provider-owned execution-apis specification define semantics. Self-built fixtures alone are not an independent authority.\n\nSequenced after 9036: the stack_read_surface_boundary tasks and 9035 merge Cartouche.RPC and Onchain.RPC, including transport hardening, refusal classification and batch, and 9036 renames the survivor to Onchain.RPC (packages/onchain/lib/onchain/rpc.ex). Mutate the renamed survivor only. Reuse packages/onchain/.mutation/cartouche/run.sh mechanics and task 2119's per-defect muex known-answer gate (#20/#23/#24 reproductions) rather than writing a second gate.\n",
       "created_at": "2026-09-29",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: Onchain.RPC already carries OpenRPC spec differential and live integration tests; running a second muex campaign beyond signing/recovery (task 2119) has no consumer trigger. Re-file only if an RPC encoding regression escapes the differential suite.",
       "cross_repo": []
     },
     {
@@ -15684,7 +15725,7 @@
       "bundle": "onchain_aerodrome_price",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Sugar.Prices — materialise a PriceMap from verified anchors and the pool graph, with a reconciliation check",
       "scores": {
         "d": 4,
@@ -15721,6 +15762,7 @@
       "body": "The network half of the price layer. It fetches validated anchors through task 5018's Bindings.Chainlink and a set of Lp rows, and delegates ALL arithmetic to Analytics.Price.resolve/3. If you find yourself multiplying prices here, the code belongs one layer down.\n\nThe reconciliation test is the honest check on the whole design: for tokens that also have a Chainlink feed, our pool-routed price must agree with the feed within a documented tolerance. A disagreement means the routing is wrong or the pool is thin, and both are worth knowing before an APR denominator is built on it. Commit the comparison. Fix the tolerance and its justification before the first run, and never widen it to make a failing comparison pass — a disagreement is a finding to report, not a number to tune.\n\nOPEN DECISIONS to settle and record: (a) whether price_map/1 fetches the full roughly 71-page Lp enumeration or accepts a caller-supplied pool subset — full enumeration for a price map is wasteful, so a subset with a documented default is probably right; (b) partial-failure semantics when an anchor is rejected by 5018's policy.\n\nAUTHORITY: live Base state at a pinned block, and the Chainlink feeds as validated by task 5018.\n",
       "created_at": "2026-09-29",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -15778,7 +15820,7 @@
       "bundle": "onchain_aerodrome_evidence_release",
       "target_repo": "onchain_aerodrome",
       "milestone": "onchain_aerodrome_v0_4",
-      "status": "pending",
+      "status": "blocked",
       "title": "Cut 0.5.0: prices and analytics — CHANGELOG, SECURITY scope, descripex roster and a hex build dry run",
       "scores": {
         "d": 3,
@@ -15823,6 +15865,7 @@
       "body": "The capstone for onchain_aerodrome_v0_4 (retargeted to 0.5.0 after 0.3.0 shipped the Onchain.* rename): the price layer (Math.Price consumers, Analytics.Price, Bindings.Chainlink, Sugar.Prices) and the analytics modules (Pool, Position, APR) ship as 0.5.0.\n\nSECURITY.md must name the analytics denominator invariants and the price staleness and sequencer policy as security-relevant: a silently wrong APR or a stale anchor misinforms a money decision as surely as bad calldata. The roster must list every module that landed, verified by describe/0.\n\n(2026-09-29 review) Release cut done inline by the orchestrating session once gates land; hex.publish is a 2FA human step.\n\nDo not publish. That is a human call gated on this task's pass.\n\nAUTHORITY: the built artifacts — mix hex.build's file list, mix docs output and a live OnchainAerodrome.describe/0 call.\n",
       "created_at": "2026-09-29",
       "scored_at": "2026-12-23",
+      "blocked_reason": "Parked (2026-12-24): onchain_aerodrome deprioritized until a consumer targets Base/Aerodrome",
       "cross_repo": []
     },
     {
@@ -16004,7 +16047,7 @@
       "phase": 2000,
       "bundle": "cartouche_chain_registry",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Route Onchain.Multicall and Onchain.ENS contract addresses through the Onchain.Chain registry",
       "scores": {
         "d": 3,
@@ -16040,6 +16083,7 @@
       "body": "Split out of task 9013 on 2026-09-29. 9013 builds Onchain.Chain as a generated registry that carries well-known contract addresses per chain. This task makes the two consumers use it.\n\nToday the Multicall3 address is a module attribute in Onchain.Multicall (packages/onchain/lib/onchain/multicall.ex:32), and the ENS registry is one in Onchain.ENS (packages/onchain/lib/onchain/ens.ex:70). Multicall3 is correct nearly everywhere only because it is deterministically deployed at 0xcA11bde05977b3631167028862bE2a173976CA11. The ENS registry exists only on Ethereum mainnet and its testnets. A lookup against it on an L2 must fail with a tagged error, not silently call an empty address.\n\nAUTHORITY: the live chain. The aggregate3 read proves the address, not the overlay file. ENS deployments per the ENS docs.\n",
       "created_at": "2026-09-29",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: two-line Multicall/ENS wiring follow-up to superseded chain-registry task 9013; fold directly into 9013 if the chain registry is ever re-opened.",
       "cross_repo": []
     },
     {
@@ -16047,7 +16091,7 @@
       "phase": 2000,
       "bundle": "cartouche_local_keys",
       "target_repo": "onchain",
-      "status": "pending",
+      "status": "superseded",
       "title": "Local key material for the signer, part 2: Web3 Secret Storage v3 (keystore) import and export via alloy-signer-local",
       "scores": {
         "d": 4,
@@ -16089,6 +16133,7 @@
       "body": "Split out of task 9015 on 2026-09-29. A developer with a geth or foundry keystore file cannot get a signer out of this stack without a second library. The family has no keystore, scrypt or mnemonic code anywhere in lib/.\n\nImplementation path, decided: alloy-signer-local's keystore support (eth-keystore) through the core alloy NIF that 9031 introduces in packages/onchain/native/. That avoids a pure-Elixir scrypt at n=262144, r=8, which needs 128*r*n = 256 MiB of working memory per derivation and has no OTP :crypto primitive to lean on. pbkdf2 decrypt may still use :crypto.pbkdf2_hmac/5, if that keeps the MAC check in Elixir, as long as both KDFs pass the same vectors. Run after 9036, so the module is Onchain.Keys.\n\nAuthority: the Web3 Secret Storage definition (ethereum.org wiki) and its two test vectors, plus one external tool accepting a file this code writes. alloy is the implementation, not the oracle.\n\nDispatch trigger: key-material surface. Security-marked; needs an independent reviewer on KDF correctness, MAC-before-decrypt ordering and redaction.\n",
       "created_at": "2026-09-29",
       "scored_at": "2026-12-23",
+      "implemented": "Superseded 2026-12-24: sibling to superseded 9015 — no consumer uses Web3 Secret Storage v3 keystores, and alloy-signer-local would pull k256 0.13 / crypto-bigint 0.5.5 (RUSTSEC-2026-0387, see task 9056) into onchain_abi. Re-file only with a named consumer after upstream moves to k256 0.14.",
       "cross_repo": []
     },
     {
