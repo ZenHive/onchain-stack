@@ -2,7 +2,7 @@ defmodule Onchain.Tempo.Integration.ModeratoTest do
   @moduledoc false
   use ExUnit.Case, async: false
 
-  alias Onchain.Tempo.Faucet
+  alias Faucet.Source.Tempo
   alias Onchain.Tempo.RPC
   alias Onchain.Tempo.TIP20
   alias Onchain.Tempo.Transaction
@@ -15,19 +15,19 @@ defmodule Onchain.Tempo.Integration.ModeratoTest do
   @chain_id 42_431
 
   setup do
-    case Faucet.fresh_funded_wallet() do
+    rpc = Tempo.rpc_url()
+    assert rpc != "", "Set TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz to use the Moderato faucet."
+
+    case Faucet.EVM.fresh_funded_wallet(Tempo, 1, rpc_url: rpc) do
       {:ok, wallet} ->
-        {:ok, wallet: wallet, rpc_url: Faucet.rpc_url()}
+        {:ok, wallet: wallet, rpc_url: rpc}
 
       {:error, reason} ->
         flunk("""
-        Could not fund a Moderato testnet wallet: #{reason}
+        Could not fund a Moderato testnet wallet: #{inspect(reason)}
 
-        These integration tests require Moderato to be reachable and the
-        `tempo_fundAddress` JSON-RPC method to succeed. Override the RPC URL
-        with TEMPO_RPC_URL if needed.
-
-        Skip this suite by running without --include integration.
+        Set TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz or use another
+        Moderato endpoint (chain 42431) supporting eth_call and tempo_fundAddress.
         """)
     end
   end

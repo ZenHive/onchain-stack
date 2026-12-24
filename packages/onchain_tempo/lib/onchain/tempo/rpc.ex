@@ -19,11 +19,9 @@ defmodule Onchain.Tempo.RPC do
 
   All functions accept an `opts` keyword list with:
 
-    * `:req_options` — keyword list passed to `Req.request/2` (timeouts, adapters, etc.)
+    * `:req_options` — keyword list passed to `Req.request/1` (timeouts, adapters, etc.)
   """
   alias Onchain.Tempo.Transaction
-  # Jason, Req are transitive deps via onchain — not resolved in PLT with path deps
-  @dialyzer [:no_unknown]
 
   @doc """
   Broadcast a signed transaction via async `eth_sendRawTransaction`.
@@ -149,7 +147,7 @@ defmodule Onchain.Tempo.RPC do
 
   # --- Private ---
 
-  # Executes a JSON-RPC request via Req, flattening structured errors to strings
+  # Executes a JSON-RPC request via Onchain.RPC, flattening structured errors to strings
   # for the broadcast/receipt callers.
   defp rpc_request(method, params, rpc_url, opts) do
     case do_rpc_request(method, params, rpc_url, opts) do
@@ -159,44 +157,42 @@ defmodule Onchain.Tempo.RPC do
     end
   end
 
-  # Executes a JSON-RPC request and preserves the structured error so callers
-  # that need the JSON-RPC error code (e.g. -32601 method-not-found) can inspect it.
   defp do_rpc_request(method, params, rpc_url, opts) do
     req_options = Keyword.get(opts, :req_options, [])
+    plugins = [(&preserve_rpc_errors/1) | Keyword.get(req_options, :plugins, [])]
 
-    body =
-      Jason.encode!(%{
-        "jsonrpc" => "2.0",
-        "method" => method,
-        "params" => params,
-        "id" => 1
-      })
-
-    result =
-      Req.request(
-        [
-          url: rpc_url,
-          method: :post,
-          headers: [{"content-type", "application/json"}],
-          body: body
-        ],
-        req_options
-      )
-
-    case result do
-      {:ok, %Req.Response{status: status, body: %{"result" => value}}} when status in 200..299 ->
-        {:ok, value}
-
-      {:ok, %Req.Response{body: %{"error" => error}}} ->
-        {:error, {:rpc_error, error}}
-
-      {:error, exception} ->
-        {:error, {:transport, "RPC request failed: #{Exception.message(exception)}"}}
-
-      {:ok, %Req.Response{} = response} ->
-        {:error, {:transport, "Unexpected RPC response (status #{response.status})"}}
+    case Onchain.RPC.call(method, params, rpc_url: rpc_url, req_options: Keyword.put(req_options, :plugins, plugins)) do
+      {:ok, _} = result -> result
+      {:error, {_, error}} -> rpc_failure(error)
     end
+  catch
+    {__MODULE__, :rpc_error, error} -> {:error, {:rpc_error, error}}
   end
+
+  # Core normalizes errors, requires a message and decodes code 3 data as hex.
+  # Return the original error before that conversion, including null-ID errors.
+  defp preserve_rpc_errors(request) do
+    Req.Request.append_response_steps(request,
+      tempo_error: fn {req, response} ->
+        with {:ok, %{"error" => error} = envelope} <- Jason.decode(response.body),
+             {:ok, %{"id" => id}} <- Jason.decode(req.body),
+             true <- envelope["id"] in [nil, id] do
+          throw({__MODULE__, :rpc_error, error})
+        end
+
+        {req, response}
+      end
+    )
+  end
+
+  defp rpc_failure(%Req.Response{status: status}),
+    do: {:error, {:transport, "Unexpected RPC response (status #{status})"}}
+
+  defp rpc_failure(%{code: -999, message: "invalid JSON-RPC response"}),
+    do: {:error, {:transport, "Unexpected RPC response"}}
+
+  defp rpc_failure(%{message: message}), do: {:error, {:transport, "RPC request failed: #{message}"}}
+  defp rpc_failure(reason), do: {:error, {:transport, "RPC request failed: #{inspect(reason)}"}}
 
   # Reads the first block's first call result from an eth_simulateV1 response.
   # `result` is a list of block results (eth_simulateV1); a map with a "blocks"
@@ -232,7 +228,7 @@ defmodule Onchain.Tempo.RPC do
     {:ok, {:revert, simulate_error_detail(error)}}
   end
 
-  defp classify_simulate_error(error), do: {:error, "Simulation RPC error: #{inspect(error)}"}
+  defp classify_simulate_error(error), do: {:error, "RPC error: #{inspect(error)}"}
 
   defp simulate_error_detail(%{"message" => message, "code" => code}), do: "#{message} (code #{code})"
   defp simulate_error_detail(error), do: inspect(error)
@@ -270,6 +266,6 @@ defmodule Onchain.Tempo.RPC do
 
   # Parses a hex string like "0x1" into an integer.
   defp parse_hex_integer(nil), do: nil
-  defp parse_hex_integer("0x" <> hex), do: String.to_integer(hex, 16)
+  defp parse_hex_integer("0x" <> hex), do: Onchain.Hex.decode_hex_number!(hex)
   defp parse_hex_integer(_), do: nil
 end

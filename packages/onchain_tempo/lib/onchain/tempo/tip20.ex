@@ -141,7 +141,7 @@ defmodule Onchain.Tempo.TIP20 do
   def decode_address("0x" <> hex), do: decode_address(hex)
 
   def decode_address(hex) when is_binary(hex) do
-    {:ok, bytes} = Base.decode16(hex, case: :mixed)
+    {:ok, bytes} = Onchain.Tempo.Codec.decode_bytes(hex)
     bytes
   end
 end

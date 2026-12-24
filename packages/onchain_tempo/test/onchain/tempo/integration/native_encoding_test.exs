@@ -1,10 +1,10 @@
 defmodule Onchain.Tempo.Integration.NativeEncodingTest do
   use ExUnit.Case, async: false
 
+  alias Faucet.Source.Tempo
   alias Onchain.Hash
   alias Onchain.Signer.Secp256k1
   alias Onchain.Tempo.Codec
-  alias Onchain.Tempo.Faucet
   alias Onchain.Tempo.RPC
   alias Onchain.Tempo.Transaction
   alias Onchain.Tempo.Transaction.Builder
@@ -13,8 +13,13 @@ defmodule Onchain.Tempo.Integration.NativeEncodingTest do
   @moduletag timeout: 120_000
   @token "0x20c0000000000000000000000000000000000000"
 
-  test "Moderato accepts native encodings with and without key authorization and rejects malformed bytes" do
-    rpc = Faucet.rpc_url()
+  setup do
+    rpc = Tempo.rpc_url()
+    assert rpc != "", "Set TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz to use the Moderato faucet."
+    {:ok, rpc: rpc}
+  end
+
+  test "Moderato accepts native encodings with and without key authorization and rejects malformed bytes", %{rpc: rpc} do
     sender = funded_wallet(rpc)
     payer = funded_wallet(rpc)
 
@@ -85,8 +90,7 @@ defmodule Onchain.Tempo.Integration.NativeEncodingTest do
   end
 
   # spec-tags: TEMPO-4, TEMPO-5
-  test "Moderato accepts an ox P256 transaction recovered by the native boundary" do
-    rpc = Faucet.rpc_url()
+  test "Moderato accepts an ox P256 transaction recovered by the native boundary", %{rpc: rpc} do
     oracle = "priv/verification/0x76/oracle"
     assert System.find_executable("node"), "Install Node.js and run npm ci --prefix #{oracle}"
     {output, status} = System.cmd("node", ["#{oracle}/live.mjs"], stderr_to_stdout: true)
@@ -96,10 +100,20 @@ defmodule Onchain.Tempo.Integration.NativeEncodingTest do
     assert {:p256, _} = tx.signature
     assert {:ok, recovered} = Transaction.sender(tx)
     assert Codec.hex(recovered) == vector["sender"]
-    setup = Faucet.fund_address(vector["sender"], rpc_url: rpc)
 
-    assert {:ok, funding_hashes} = setup,
-           "Moderato setup failed: #{inspect(setup)}. Set TEMPO_RPC_URL to a reachable chain 42431 endpoint with tempo_fundAddress, eth_sendRawTransaction and eth_getTransactionReceipt; install Node.js and npm ci --prefix #{oracle}."
+    funding_hashes =
+      case Tempo.fund(vector["sender"], rpc_url: rpc) do
+        {:ok, hashes} ->
+          hashes
+
+        {:error, reason} ->
+          flunk("""
+          Moderato setup failed: #{inspect(reason)}.
+          Set TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz or use a reachable chain 42431 endpoint
+          supporting tempo_fundAddress, eth_sendRawTransaction and eth_getTransactionReceipt.
+          Install Node.js and run npm ci --prefix #{oracle}.
+          """)
+      end
 
     for hash <- funding_hashes, do: assert(%{status: 1} = receipt(hash, rpc, 50))
     hash = broadcast(tx.raw, rpc)
@@ -152,7 +166,7 @@ defmodule Onchain.Tempo.Integration.NativeEncodingTest do
   end
 
   defp funded_wallet(rpc) do
-    case Faucet.fresh_funded_wallet(rpc_url: rpc) do
+    case Faucet.EVM.fresh_funded_wallet(Tempo, 1, rpc_url: rpc) do
       {:ok, wallet} ->
         wallet
 

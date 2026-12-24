@@ -111,6 +111,13 @@ A test must fail on a wrong outcome: no catch-all `{:error, _} -> :ok` / `assert
 
 Integration tests never `:skip` on missing credentials — `flunk()` with the missing env vars, the `export` commands and where to get them. "0 failures" from 0 tests is a lie.
 
+## Explicit error responses & structured rejection logging
+
+Never swallow `{:error, _reason}` into an empty `send_resp(conn, 4xx/5xx, "")` or a blind UI `{:error, _}` catch-all.
+
+- **HTTP / JSON / webhook / proxy boundaries:** Return machine-readable errors (RFC 9457 `application/problem+json` with stable `type`, `status`, and safe `detail`, unless an external wire contract mandates status-only or XML/plain-text responses such as `204`, `HEAD`, or Caddy `tls_ask`). Log every `4xx`/`5xx` rejection and upstream failure with structured key-value context (`status=`, `reason=`, `method=`, `host=`, route template `path=`) — `info`/`warning` for expected auth, rate-limit, or validation rejections; `error` for `5xx` and unexpected failures — never logging secrets, raw `Authorization` headers, tokens, or message bodies.
+- **LiveView / UI mutations:** Translate domain and Ash errors (`Ash.Error.Invalid`, `Ash.Error.Forbidden`, stale-record, guardrail reasons) through shared error-formatting helpers into specific, actionable user messages. Any fallback `{:error, reason}` clause must log the unexpected `reason` server-side before showing a generic retry flash.
+
 ## Against an external API, the live provider is the oracle
 
 Authority order: **live API / observed traffic + provider-owned docs/specs/SDKs > existing code > assumptions.** Third-party clients and wrappers (incl. CCXT) prove compatibility, never semantics.
@@ -458,7 +465,6 @@ Onchain.Tempo.Transaction          — 0x76 struct, deserialize, payment matchin
 Onchain.Tempo.Transaction.Builder  — Build + sign 0x76 transactions from scratch
 Onchain.Tempo.RPC                  — broadcast_async/sync, fetch_receipt, parse_receipt, simulate (pre-broadcast eth_simulateV1)
 Onchain.Tempo.Transfer             — TransferWithMemo event log parsing
-Onchain.Tempo.Faucet               — Moderato testnet faucet (tempo_fundAddress) wrapper
 ```
 
 ### Node Portability (constrained, not portable)
@@ -469,16 +475,15 @@ exception to its rule 2** — and the exception has to be stated, not assumed:
 
 - **Tempo-specific methods are the product here, not a portability bug.**
   `eth_sendRawTransactionSync` (`lib/onchain/tempo/rpc.ex`) and `tempo_fundAddress`
-  (`lib/onchain/tempo/faucet.ex`) are Tempo protocol extensions; a generic Ethereum
+  (provided by `faucet_ex` in dev and test) are Tempo protocol extensions; a generic Ethereum
   endpoint answers `-32601`. Wrapping them is correct. What rule 2 still demands is that
   you don't reach for an extension where a standard method would do — check first.
 - **What varies for the consumer is *which Tempo endpoint*, not which chain.** Mainnet
   (4217, `https://rpc.tempo.xyz`) and Moderato (42431,
   `https://rpc.moderato.tempo.xyz`) do not serve the same surface: **the faucet is
   Moderato-only**. A new function must say which networks serve it, in its `@doc`.
-- **`TEMPO_RPC_URL` is a real, consumer-visible override** read by
-  `Onchain.Tempo.Faucet.rpc_url/0`. It was undocumented outside the source until
-  2026-08-25; keep it in `README.md` § "Tempo Networks" if its behaviour changes.
+- Integration tests use `Faucet.Source.Tempo.rpc_url/0` from `faucet_ex` to resolve
+  `TEMPO_RPC_URL`. Keep the default documented in README.md under Tempo Networks.
 - **The offline surface is the majority of the package** — `Transaction`, `Builder`,
   `TIP20`, `Transfer` need no node at all. Prefer growing that side; a new function that
   needs a live endpoint should justify why the work can't be done offline.

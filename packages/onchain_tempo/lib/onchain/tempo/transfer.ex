@@ -55,7 +55,7 @@ defmodule Onchain.Tempo.Transfer do
   # Encodes a raw bytes32 memo value to hex string for comparison.
   # Onchain.ABI.decode_event returns bytes32 as a 32-byte binary.
   defp encode_memo(memo) when is_binary(memo) and byte_size(memo) == 32 do
-    "0x" <> Base.encode16(memo, case: :lower)
+    Onchain.Hex.encode_hex(memo)
   end
 
   defp encode_memo(<<"0x", _::binary>> = hex), do: String.downcase(hex)

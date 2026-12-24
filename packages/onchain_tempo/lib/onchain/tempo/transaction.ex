@@ -1,6 +1,7 @@
 defmodule Onchain.Tempo.Transaction do
   @moduledoc "Tempo transaction decoding, payment matching, and fee payer co-signing."
 
+  alias Onchain.Hex
   alias Onchain.Signer.Secp256k1, as: Secp256k1Signer
   alias Onchain.Tempo.Codec
   alias Onchain.Tempo.TIP20
@@ -335,14 +336,14 @@ defmodule Onchain.Tempo.Transaction do
     %{
       "from" => to_hex_data(sender_addr),
       "to" => to_hex_data(tail.to),
-      "value" => to_hex_quantity(tail.value),
+      "value" => Hex.encode_quantity(tail.value),
       "input" => to_hex_data(tail.input),
       "calls" => Enum.map(head_calls, &call_to_request/1),
-      "gas" => to_hex_quantity(tx.gas_limit),
-      "nonce" => to_hex_quantity(tx.nonce),
-      "maxFeePerGas" => to_hex_quantity(tx.max_fee_per_gas),
-      "maxPriorityFeePerGas" => to_hex_quantity(tx.max_priority_fee_per_gas),
-      "chainId" => to_hex_quantity(tx.chain_id),
+      "gas" => Hex.encode_quantity(tx.gas_limit),
+      "nonce" => Hex.encode_quantity(tx.nonce),
+      "maxFeePerGas" => Hex.encode_quantity(tx.max_fee_per_gas),
+      "maxPriorityFeePerGas" => Hex.encode_quantity(tx.max_priority_fee_per_gas),
+      "chainId" => Hex.encode_quantity(tx.chain_id),
       "type" => "0x76",
       "feeToken" => to_hex_data(tx.fee_token)
     }
@@ -351,18 +352,15 @@ defmodule Onchain.Tempo.Transaction do
   end
 
   defp call_to_request(%{to: to, value: value, input: input}) do
-    %{"to" => to_hex_data(to), "value" => to_hex_quantity(value), "input" => to_hex_data(input)}
+    %{"to" => to_hex_data(to), "value" => Hex.encode_quantity(value), "input" => to_hex_data(input)}
   end
 
   defp maybe_put_quantity(map, _key, 0), do: map
-  defp maybe_put_quantity(map, key, value), do: Map.put(map, key, to_hex_quantity(value))
+  defp maybe_put_quantity(map, key, value), do: Map.put(map, key, Hex.encode_quantity(value))
 
   defp to_hex_data(nil), do: "0x"
 
-  defp to_hex_data(bin) when is_binary(bin), do: "0x" <> Base.encode16(bin, case: :lower)
-
-  defp to_hex_quantity(0), do: "0x0"
-  defp to_hex_quantity(n) when is_integer(n) and n > 0, do: "0x" <> String.downcase(Integer.to_string(n, 16))
+  defp to_hex_data(bin) when is_binary(bin), do: Hex.encode_hex(bin)
 
   # --- Private: call scope validation ---
 
@@ -415,7 +413,7 @@ defmodule Onchain.Tempo.Transaction do
     do: {:error, "Tempo transaction exceeds 1 MiB"}
 
   defp decode_hex_string(hex) do
-    case Base.decode16(hex, case: :mixed) do
+    case Codec.decode_bytes(hex) do
       {:ok, binary} -> {:ok, binary}
       :error -> {:error, "Invalid hex encoding"}
     end
@@ -462,10 +460,10 @@ defmodule Onchain.Tempo.Transaction do
   defp match_input(_, _, _, _), do: nil
 
   defp build_match(to, amount, memo_bytes) do
-    base = %{recipient: "0x" <> Base.encode16(to, case: :lower), amount: amount}
+    base = %{recipient: Hex.encode_hex(to), amount: amount}
 
     if is_binary(memo_bytes) do
-      Map.put(base, :memo, "0x" <> Base.encode16(memo_bytes, case: :lower))
+      Map.put(base, :memo, Hex.encode_hex(memo_bytes))
     else
       base
     end
@@ -478,12 +476,14 @@ defmodule Onchain.Tempo.Transaction do
   defp normalize_address(bin) when byte_size(bin) == 20, do: bin
   defp normalize_address(_), do: <<>>
 
-  defp normalize_hex_address(hex) do
-    case Base.decode16(hex, case: :mixed) do
+  defp normalize_hex_address(hex) when byte_size(hex) == 40 do
+    case Onchain.Address.validate(hex) do
       {:ok, <<addr::binary-size(20)>>} -> addr
       _ -> <<>>
     end
   end
+
+  defp normalize_hex_address(_), do: <<>>
 
   # Constant-time address comparison (both must be 20 bytes).
   defp addresses_equal?(a, b) when byte_size(a) == 20 and byte_size(b) == 20 do
@@ -496,7 +496,7 @@ defmodule Onchain.Tempo.Transaction do
 
   defp memo_matches?(memo_bytes, expected_memo) when is_binary(memo_bytes) and byte_size(memo_bytes) == 32 do
     expected_hex = expected_memo |> strip_0x() |> String.downcase()
-    actual_hex = Base.encode16(memo_bytes, case: :lower)
+    "0x" <> actual_hex = Hex.encode_hex(memo_bytes)
     expected_hex == actual_hex
   end
 

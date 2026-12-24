@@ -12,6 +12,14 @@ defmodule Onchain.Tempo.RPCTest do
   @token "0x20c0000000000000000000000000000000000000"
   @recipient "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
 
+  defp request_id(conn) do
+    {:ok, body, _} = Plug.Conn.read_body(conn)
+    Map.fetch!(Jason.decode!(body), "id")
+  end
+
+  defp response_id(:echo, conn), do: request_id(conn)
+  defp response_id(nil, _conn), do: nil
+
   defp cosigned_hex do
     {:ok, raw} =
       Builder.build_fee_payer_transfer(
@@ -76,6 +84,56 @@ defmodule Onchain.Tempo.RPCTest do
     end
   end
 
+  describe "JSON-RPC error envelopes" do
+    for {name, id, error} <- [
+          {"object revert data", :echo, %{"code" => 3, "message" => "reverted", "data" => %{"reason" => "denied"}}},
+          {"hex revert data", :echo, %{"code" => 3, "message" => "reverted", "data" => "0xdeadbeef"}},
+          {"missing message", :echo, %{"code" => -32_000}},
+          {"null ID", nil, %{"code" => -32_602, "message" => "invalid params"}}
+        ] do
+      test "preserves #{name} across all methods" do
+        error = unquote(Macro.escape(error))
+
+        plug = fn conn ->
+          Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => response_id(unquote(id), conn), "error" => error})
+        end
+
+        opts = [req_options: [plug: plug]]
+        expected = {:error, "RPC error: #{inspect(error)}"}
+        assert RPC.broadcast_async("0x76", "http://localhost", opts) == expected
+        assert RPC.broadcast_sync("0x76", "http://localhost", opts) == expected
+        assert RPC.fetch_receipt("0x1234", "http://localhost", opts) == expected
+        assert RPC.simulate(cosigned_hex(), "http://localhost", opts) == expected
+      end
+    end
+
+    test "rejects a simulation error belonging to a different request" do
+      plug = fn conn ->
+        Req.Test.json(conn, %{
+          "jsonrpc" => "2.0",
+          "id" => request_id(conn) + 1,
+          "error" => %{"code" => -38_013, "message" => "intrinsic gas too low"}
+        })
+      end
+
+      assert {:error, "Unexpected RPC response" <> _} =
+               RPC.simulate(cosigned_hex(), "http://localhost", req_options: [plug: plug])
+    end
+
+    test "classifies a null-ID simulation execution error as a revert" do
+      plug = fn conn ->
+        Req.Test.json(conn, %{
+          "jsonrpc" => "2.0",
+          "id" => nil,
+          "error" => %{"code" => -38_013, "message" => "intrinsic gas too low"}
+        })
+      end
+
+      assert {:ok, {:revert, "intrinsic gas too low (code -38013)"}} =
+               RPC.simulate(cosigned_hex(), "http://localhost", req_options: [plug: plug])
+    end
+  end
+
   describe "broadcast_async/3" do
     test "returns ok with tx hash on success" do
       Req.Test.stub(:tempo_rpc, fn conn ->
@@ -83,7 +141,7 @@ defmodule Onchain.Tempo.RPCTest do
         decoded = Jason.decode!(body)
         assert decoded["method"] == "eth_sendRawTransaction"
 
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => "0xdeadbeef"})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => decoded["id"], "result" => "0xdeadbeef"})
       end)
 
       assert {:ok, "0xdeadbeef"} =
@@ -94,7 +152,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:tempo_rpc_err, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "error" => %{"code" => -32_000, "message" => "nonce too low"}
         })
       end)
@@ -111,7 +169,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:tempo_rpc_sync, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "result" => %{
             "transactionHash" => "0xbeef",
             "status" => "0x1",
@@ -132,7 +190,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:tempo_rpc_receipt, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "result" => %{
             "status" => "0x1",
             "logs" => [],
@@ -149,7 +207,7 @@ defmodule Onchain.Tempo.RPCTest do
 
     test "returns error when transaction not found" do
       Req.Test.stub(:tempo_rpc_nil, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => nil})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn), "result" => nil})
       end)
 
       assert {:error, "Transaction not found on-chain"} =
@@ -181,7 +239,7 @@ defmodule Onchain.Tempo.RPCTest do
 
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => decoded["id"],
           # eth_simulateV1 returns a bare list of block results.
           "result" => [%{"calls" => [%{"status" => "0x1", "gasUsed" => "0x5208"}]}]
         })
@@ -197,7 +255,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:sim_revert, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "result" => [
             %{
               "calls" => [
@@ -226,7 +284,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:sim_intrinsic, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "error" => %{"code" => -38_013, "message" => "intrinsic gas too low"}
         })
       end)
@@ -244,7 +302,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:sim_revert_data, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "result" => [%{"calls" => [%{"status" => "0x0", "returnData" => "0xdeadbeef"}]}]
         })
       end)
@@ -261,7 +319,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:sim_unsupported, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "error" => %{"code" => -32_601, "message" => "method not allowed: eth_simulateV1"}
         })
       end)
@@ -276,7 +334,7 @@ defmodule Onchain.Tempo.RPCTest do
       Req.Test.stub(:sim_err, fn conn ->
         Req.Test.json(conn, %{
           "jsonrpc" => "2.0",
-          "id" => 1,
+          "id" => request_id(conn),
           "error" => %{"code" => -32_000, "message" => "boom"}
         })
       end)
@@ -291,7 +349,7 @@ defmodule Onchain.Tempo.RPCTest do
       raw = cosigned_hex()
 
       Req.Test.stub(:sim_empty, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => []})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn), "result" => []})
       end)
 
       assert {:error, msg} =
@@ -319,7 +377,11 @@ defmodule Onchain.Tempo.RPCTest do
       raw = cosigned_hex()
 
       Req.Test.stub(:sim_status_other, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => [%{"calls" => [%{"status" => "0x2"}]}]})
+        Req.Test.json(conn, %{
+          "jsonrpc" => "2.0",
+          "id" => request_id(conn),
+          "result" => [%{"calls" => [%{"status" => "0x2"}]}]
+        })
       end)
 
       assert {:error, msg} =
@@ -332,7 +394,7 @@ defmodule Onchain.Tempo.RPCTest do
       raw = cosigned_hex()
 
       Req.Test.stub(:sim_malformed, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => [%{"calls" => ["not-a-map"]}]})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn), "result" => [%{"calls" => ["not-a-map"]}]})
       end)
 
       assert {:error, msg} =
@@ -345,7 +407,11 @@ defmodule Onchain.Tempo.RPCTest do
       raw = cosigned_hex()
 
       Req.Test.stub(:sim_no_reason, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => [%{"calls" => [%{"status" => "0x0"}]}]})
+        Req.Test.json(conn, %{
+          "jsonrpc" => "2.0",
+          "id" => request_id(conn),
+          "result" => [%{"calls" => [%{"status" => "0x0"}]}]
+        })
       end)
 
       assert {:ok, {:revert, detail}} =
@@ -358,7 +424,7 @@ defmodule Onchain.Tempo.RPCTest do
       raw = cosigned_hex()
 
       Req.Test.stub(:sim_no_msg, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "error" => %{"code" => -38_005}})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn), "error" => %{"code" => -38_005}})
       end)
 
       assert {:ok, {:revert, detail}} =
@@ -379,7 +445,7 @@ defmodule Onchain.Tempo.RPCTest do
     end
 
     test "broadcast_async reports an unexpected response with neither result nor error" do
-      Req.Test.stub(:ba_unexpected, fn conn -> Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1}) end)
+      Req.Test.stub(:ba_unexpected, fn conn -> Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn)}) end)
 
       assert {:error, msg} =
                RPC.broadcast_async("0x76abc", "http://localhost", req_options: [plug: {Req.Test, :ba_unexpected}])
@@ -389,7 +455,7 @@ defmodule Onchain.Tempo.RPCTest do
 
     test "broadcast_async rejects a non-string result" do
       Req.Test.stub(:ba_nonstring, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => %{"unexpected" => true}})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn), "result" => %{"unexpected" => true}})
       end)
 
       assert {:error, msg} =
@@ -400,7 +466,7 @@ defmodule Onchain.Tempo.RPCTest do
 
     test "broadcast_sync rejects a non-map result" do
       Req.Test.stub(:bs_nonmap, fn conn ->
-        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => "not-a-receipt"})
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => request_id(conn), "result" => "not-a-receipt"})
       end)
 
       assert {:error, msg} =

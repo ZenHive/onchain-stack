@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.15.0 (unreleased)
+
+### Breaking
+
+- Removed `Onchain.Tempo.Faucet`. Add `{:faucet_ex, "~> 0.2", only: [:dev, :test]}` and use `Faucet.Source.Tempo.fund/2` for existing addresses or `Faucet.EVM.fresh_funded_wallet/3` with `Faucet.Source.Tempo` for new wallets.
+
+### Changed
+
+- Tempo RPC now uses `Onchain.RPC.call/3`. Transaction, TIP-20 and receipt conversions use the shared hex and address helpers.
+
 ## v0.14.0 (2026-12-21)
 
 ### Breaking

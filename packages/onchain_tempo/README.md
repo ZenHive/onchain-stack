@@ -12,7 +12,7 @@ Built on [onchain](https://hex.pm/packages/onchain).
 ```elixir
 def deps do
   [
-    {:onchain_tempo, "~> 0.13"}
+    {:onchain_tempo, "~> 0.15"}
   ]
 end
 ```
@@ -28,7 +28,6 @@ Documentation: [hexdocs.pm/onchain_tempo](https://hexdocs.pm/onchain_tempo).
 | `Onchain.Tempo.Transaction.Builder` | Build and sign 0x76 transactions from scratch |
 | `Onchain.Tempo.RPC` | Tempo JSON-RPC operations (broadcast async/sync, fetch receipt, pre-broadcast `eth_simulateV1`) |
 | `Onchain.Tempo.Transfer` | TransferWithMemo event log parsing |
-| `Onchain.Tempo.Faucet` | Moderato testnet faucet — `tempo_fundAddress` wrapper (testing only) |
 
 ## Quick Start
 
@@ -123,21 +122,20 @@ match.amount  #=> 1000000
 
 ### Fund a Moderato testnet wallet
 
-For integration tests against Moderato (testnet `42_431`), `Onchain.Tempo.Faucet`
-wraps the non-standard `tempo_fundAddress` JSON-RPC:
+Add `{:faucet_ex, "~> 0.2", only: [:dev, :test]}` to your dependencies for
+Moderato integration tests (chain 42431). The [faucet_ex](https://hex.pm/packages/faucet_ex)
+source uses `tempo_fundAddress`, which is unavailable on mainnet.
 
 ```elixir
+alias Faucet.Source.Tempo
+
 # Fund an existing address.
-{:ok, [tx_hash | _]} = Onchain.Tempo.Faucet.fund_address("0xabc...")
+{:ok, [tx_hash | _]} = Tempo.fund(address_hex, [])
 
-# Generate + fund a fresh keypair (polls for confirmation before returning).
+# Generate a wallet and wait for a positive pathUSD balance.
 {:ok, %{private_key: priv, address_hex: hex, address_bin: bin}} =
-  Onchain.Tempo.Faucet.fresh_funded_wallet()
+  Faucet.EVM.fresh_funded_wallet(Tempo, 1, rpc_url: Tempo.rpc_url())
 ```
-
-Defaults to `https://rpc.moderato.tempo.xyz`; overridable via `TEMPO_RPC_URL`
-or by passing `rpc_url:` in the opts (e.g. `fund_address("0xabc...", rpc_url:
-"https://my-mirror")`). Mainnet does not support `tempo_fundAddress`.
 
 ## Discovery
 
@@ -170,13 +168,10 @@ chain — not the chain itself.
 | `Onchain.Tempo.Transaction`, `.Builder`, `.TIP20`, `.Transfer` | **no node at all** | Pure encode/decode/sign — offline, no RPC |
 | `Onchain.Tempo.RPC.broadcast_async/3`, `fetch_receipt/3` | any Tempo endpoint (mainnet or Moderato) | Standard `eth_sendRawTransaction` / `eth_getTransactionReceipt` shapes |
 | `Onchain.Tempo.RPC.broadcast_sync/3` | any Tempo endpoint | Uses `eth_sendRawTransactionSync`, a **Tempo extension** — a generic Ethereum node answers `-32601 Method not found` |
-| `Onchain.Tempo.Faucet` | **Moderato only** | Wraps `tempo_fundAddress`, which mainnet does not expose |
 
-Every RPC function takes an `rpc_url` so you can target either network per call. The
-faucet additionally reads a **`TEMPO_RPC_URL` environment variable** as its default,
-falling back to `https://rpc.moderato.tempo.xyz` — set it to point the faucet at a
-different Moderato endpoint without threading a URL through every call
-(`Onchain.Tempo.Faucet.rpc_url/0` returns the resolved value).
+Every RPC function takes an `rpc_url` so you can target either network per call.
+For test funding, `Faucet.Source.Tempo.rpc_url/0` reads `TEMPO_RPC_URL` and
+defaults to `https://rpc.moderato.tempo.xyz`. Pass `rpc_url:` to override it per call.
 
 ## 0x76 verification
 

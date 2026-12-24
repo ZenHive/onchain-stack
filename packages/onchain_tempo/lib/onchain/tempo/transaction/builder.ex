@@ -1,5 +1,6 @@
 defmodule Onchain.Tempo.Transaction.Builder do
   @moduledoc "Builds and signs Tempo transactions using tempo-primitives for encoding."
+  alias Onchain.Hex
   alias Onchain.Signer.Secp256k1
   alias Onchain.Tempo.Codec
   alias Onchain.Tempo.TIP20
@@ -252,7 +253,7 @@ defmodule Onchain.Tempo.Transaction.Builder do
   defp resolve_nonce(opts, sender_address, rpc_url) do
     case Keyword.fetch(opts, :nonce) do
       :error ->
-        sender_hex = "0x" <> Base.encode16(sender_address, case: :lower)
+        sender_hex = Hex.encode_hex(sender_address)
         Onchain.RPC.get_transaction_count(sender_hex, rpc_url: rpc_url)
 
       {:ok, nonce} ->
@@ -276,14 +277,14 @@ defmodule Onchain.Tempo.Transaction.Builder do
   # never under-estimates a batch); callers with state-dependent batches that an
   # isolated estimate would revert must pass an explicit `:gas_limit`.
   defp estimate_gas(calls, sender_address, rpc_url) do
-    from_hex = hex(sender_address)
+    from_hex = Hex.encode_hex(sender_address)
 
     calls
     |> Enum.reduce_while({:ok, 0}, fn %{to: to, value: value, input: input}, {:ok, acc} ->
       params = %{
         from: from_hex,
-        to: hex(to),
-        data: hex(input),
+        to: Hex.encode_hex(to),
+        data: Hex.encode_hex(input),
         value: value
       }
 
@@ -298,11 +299,6 @@ defmodule Onchain.Tempo.Transaction.Builder do
     end
   end
 
-  # Raw bytes -> the `0x`-prefixed lowercase hex string the JSON-RPC wire format
-  # expects. Extracted so the prefix concatenation happens here rather than
-  # three times inside the estimate loop.
-  defp hex(binary), do: "0x" <> Base.encode16(binary, case: :lower)
-
   # Applies the gas safety headroom via integer ceil math (integer math avoids
   # float-precision loss on a large node estimate): ceil(gas * numerator / denominator).
   defp apply_headroom(gas) do
@@ -312,9 +308,9 @@ defmodule Onchain.Tempo.Transaction.Builder do
   defp decode_key("0x" <> hex), do: decode_key(hex)
 
   defp decode_key(hex) when byte_size(hex) == 64 do
-    case Base.decode16(hex, case: :mixed) do
+    case Hex.decode_hex(hex) do
       {:ok, <<_::binary-size(32)>> = bin} -> {:ok, bin}
-      :error -> {:error, "invalid private_key: expected 32-byte hex string"}
+      :invalid_hex -> {:error, "invalid private_key: expected 32-byte hex string"}
     end
   end
 
@@ -324,9 +320,9 @@ defmodule Onchain.Tempo.Transaction.Builder do
   defp decode_address(key, "0x" <> hex), do: decode_address(key, hex)
 
   defp decode_address(key, hex) when is_binary(hex) and byte_size(hex) == 40 do
-    case Base.decode16(hex, case: :mixed) do
+    case Onchain.Address.validate(hex) do
       {:ok, <<_::binary-size(20)>> = bin} -> {:ok, bin}
-      :error -> {:error, "invalid #{key}: expected 20-byte hex address"}
+      {:error, _} -> {:error, "invalid #{key}: expected 20-byte hex address"}
     end
   end
 

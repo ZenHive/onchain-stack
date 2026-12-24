@@ -2,9 +2,9 @@ defmodule Onchain.Tempo.Integration.SigningInvariantsTest do
   @moduledoc false
   use ExUnit.Case, async: false
 
+  alias Faucet.Source.Tempo
   alias Onchain.Hash
   alias Onchain.RPC
-  alias Onchain.Tempo.Faucet
   alias Onchain.Tempo.RPC, as: TempoRPC
   alias Onchain.Tempo.Transaction
   alias Onchain.Tempo.Transaction.Builder
@@ -15,16 +15,19 @@ defmodule Onchain.Tempo.Integration.SigningInvariantsTest do
   @chain_id 42_431
 
   setup do
-    case Faucet.fresh_funded_wallet() do
+    rpc = Tempo.rpc_url()
+    assert rpc != "", "Set TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz to use the Moderato faucet."
+
+    case Faucet.EVM.fresh_funded_wallet(Tempo, 1, rpc_url: rpc) do
       {:ok, wallet} ->
-        {:ok, wallet: wallet, rpc_url: Faucet.rpc_url()}
+        {:ok, wallet: wallet, rpc_url: rpc}
 
       {:error, reason} ->
         flunk("""
-        Could not fund a Moderato testnet wallet: #{reason}
+        Could not fund a Moderato testnet wallet: #{inspect(reason)}
 
-        These tests require Moderato to be reachable and tempo_fundAddress
-        to succeed. Override the RPC URL with TEMPO_RPC_URL if needed.
+        Set TEMPO_RPC_URL=https://rpc.moderato.tempo.xyz or use another
+        Moderato endpoint (chain 42431) supporting eth_call and tempo_fundAddress.
         """)
     end
   end

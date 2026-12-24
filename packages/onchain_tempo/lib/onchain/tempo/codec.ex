@@ -1,6 +1,7 @@
 defmodule Onchain.Tempo.Codec do
   @moduledoc false
 
+  alias Onchain.Hex
   alias Onchain.Signer.Secp256k1
   alias Onchain.Tempo.Native
   alias Onchain.Tempo.Transaction
@@ -143,19 +144,38 @@ defmodule Onchain.Tempo.Codec do
 
   @doc false
   @spec hex(binary()) :: String.t()
-  def hex(bytes), do: "0x" <> Base.encode16(bytes, case: :lower)
+  defdelegate hex(bytes), to: Hex, as: :encode_hex
 
   @doc false
   @spec bytes(String.t()) :: binary()
-  def bytes("0x" <> hex), do: Base.decode16!(hex, case: :mixed)
+  def bytes("0x" <> hex) do
+    case decode_bytes(hex) do
+      {:ok, bytes} -> bytes
+      :error -> raise ArgumentError, "invalid hex bytes"
+    end
+  end
+
+  # Hex.decode_hex/1 accepts repeated prefixes and pads odd-length quantities.
+  # Tempo byte strings must contain whole bytes after stripping one prefix.
+  @doc false
+  @spec decode_bytes(binary()) :: {:ok, binary()} | :error
+  def decode_bytes("0x" <> _), do: :error
+  def decode_bytes(hex) when rem(byte_size(hex), 2) == 1, do: :error
+
+  def decode_bytes(hex) do
+    case Hex.decode_hex(hex) do
+      :invalid_hex -> :error
+      result -> result
+    end
+  end
 
   @doc false
   @spec quantity(non_neg_integer()) :: String.t()
-  def quantity(n), do: "0x" <> String.downcase(Integer.to_string(n, 16))
+  defdelegate quantity(n), to: Hex, as: :encode_quantity
 
   @doc false
   @spec integer(String.t()) :: non_neg_integer()
-  def integer("0x" <> hex), do: String.to_integer(hex, 16)
+  def integer("0x" <> hex), do: Hex.decode_hex_number!(hex)
 
   @doc false
   @spec sign(Transaction.t(), binary()) :: {:ok, String.t()} | {:error, term()}
