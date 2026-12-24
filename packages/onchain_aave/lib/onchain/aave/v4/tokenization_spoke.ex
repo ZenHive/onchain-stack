@@ -2,6 +2,11 @@ defmodule Onchain.Aave.V4.TokenizationSpoke do
   @moduledoc """
   Aave V4 Tokenization Spoke reads — ERC-4626 share accounting plus V4 metadata.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   Each Tokenization Spoke is a supply-only ERC-4626 vault for one `{Hub, asset}`
   pair. Resolve a configured spoke with `lookup/3`, then pass that address to
   the read functions. Amounts stay raw integers (token units / shares).
@@ -451,7 +456,7 @@ defmodule Onchain.Aave.V4.TokenizationSpoke do
           {:ok, list()} | {:error, term()}
   defp call_spoke(spoke, signature, params, return_type, opts) do
     {_network_opts, rpc_opts} = Opts.split_network(opts)
-    Contract.call(spoke, signature, params, return_type, rpc_opts)
+    Contract.call(spoke, signature, params, return_type, Keyword.put(rpc_opts, :strict, true))
   end
 
   @spec call_uint(String.t() | binary(), String.t(), list(), keyword()) ::

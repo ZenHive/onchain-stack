@@ -2,6 +2,11 @@ defmodule Onchain.Aave.V4.Oracle do
   @moduledoc """
   Aave V4 Spoke-scoped oracle reads.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   V4 has no protocol-wide oracle. Each Spoke owns an `IAaveOracle` (resolved
   via `ISpoke.ORACLE()`), and prices are keyed by Spoke **reserve id**, not
   underlying asset address. Pass a Spoke address instead of a network.
@@ -64,7 +69,7 @@ defmodule Onchain.Aave.V4.Oracle do
     {_network_opts, rpc_opts} = Opts.split_network(opts)
 
     spoke
-    |> Contract.call("ORACLE()", [], "(address)", rpc_opts)
+    |> Contract.call("ORACLE()", [], "(address)", Keyword.put(rpc_opts, :strict, true))
     |> unwrap_address()
   end
 
@@ -372,7 +377,7 @@ defmodule Onchain.Aave.V4.Oracle do
   def get_latest_answer(feed, opts \\ []) do
     {_network_opts, rpc_opts} = Opts.split_network(opts)
 
-    with {:ok, [answer]} <- Contract.call(feed, "latestAnswer()", [], "(int256)", rpc_opts) do
+    with {:ok, [answer]} <- Contract.call(feed, "latestAnswer()", [], "(int256)", Keyword.put(rpc_opts, :strict, true)) do
       {:ok, answer}
     end
   end
@@ -394,7 +399,7 @@ defmodule Onchain.Aave.V4.Oracle do
     {_network_opts, rpc_opts} = Opts.split_network(opts)
 
     with {:ok, oracle} <- oracle_address(spoke, rpc_opts) do
-      Contract.call(oracle, signature, params, return_type, rpc_opts)
+      Contract.call(oracle, signature, params, return_type, Keyword.put(rpc_opts, :strict, true))
     end
   end
 

@@ -3,6 +3,11 @@ defmodule Onchain.Aave.V4.PositionManager do
   Aave V4 Giver, Taker, and Config Position Manager write wrappers, plus
   Spoke position-manager authorization.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   V4 has no Pool. Supply and repay go through the Giver Position Manager
   (`:v4_giver_position_manager`); borrow and withdraw go through the Taker
   (`:v4_taker_position_manager`); collateral and risk-premium configuration
@@ -748,7 +753,12 @@ defmodule Onchain.Aave.V4.PositionManager do
          {:ok, spender_bin} <- Address.validate(spender),
          {:ok, taker} <- Contracts.address(@taker, network_opts) do
       taker
-      |> Contract.call(signature, [spoke_bin, reserve_id, owner_bin, spender_bin], "(uint256)", rpc_opts)
+      |> Contract.call(
+        signature,
+        [spoke_bin, reserve_id, owner_bin, spender_bin],
+        "(uint256)",
+        Keyword.put(rpc_opts, :strict, true)
+      )
       |> unwrap_uint()
     end
   end

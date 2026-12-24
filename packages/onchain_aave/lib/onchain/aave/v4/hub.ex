@@ -2,6 +2,11 @@ defmodule Onchain.Aave.V4.Hub do
   @moduledoc """
   Aave V4 Hub read operations.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   One module for all registered Hubs. Wraps Hub-level reads:
   member Spokes, credit-line inventory and caps, the Hub rate environment /
   utilization, IHubBase share-to-asset preview converters, and IHub bound
@@ -961,7 +966,7 @@ defmodule Onchain.Aave.V4.Hub do
     {network_opts, rpc_opts} = Opts.split_network(opts)
 
     with {:ok, hub_addr} <- hub_address(hub, network_opts) do
-      Contract.call(hub_addr, signature, params, return_type, rpc_opts)
+      Contract.call(hub_addr, signature, params, return_type, Keyword.put(rpc_opts, :strict, true))
     end
   end
 

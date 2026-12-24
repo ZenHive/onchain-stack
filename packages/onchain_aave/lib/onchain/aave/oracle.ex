@@ -2,6 +2,11 @@ defmodule Onchain.Aave.Oracle do
   @moduledoc """
   Aave V3 Oracle and Chainlink price feed reads.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   Composes `Contracts`, `Contract`, and `Address` into single-call functions
   for fetching asset prices, Chainlink aggregator addresses, and base currency info.
 
@@ -72,7 +77,13 @@ defmodule Onchain.Aave.Oracle do
     with {:ok, asset_bin} <- Address.validate(asset),
          {:ok, oracle_addr} <- Contracts.address(:oracle, network_opts),
          {:ok, [price]} <-
-           Contract.call(oracle_addr, "getAssetPrice(address)", [asset_bin], "(uint256)", rpc_opts) do
+           Contract.call(
+             oracle_addr,
+             "getAssetPrice(address)",
+             [asset_bin],
+             "(uint256)",
+             Keyword.put(rpc_opts, :strict, true)
+           ) do
       {:ok, price}
     end
   end
@@ -121,7 +132,7 @@ defmodule Onchain.Aave.Oracle do
              "getAssetsPrices(address[])",
              [asset_bins],
              "(uint256[])",
-             rpc_opts
+             Keyword.put(rpc_opts, :strict, true)
            ) do
       {:ok, prices}
     end
@@ -166,7 +177,13 @@ defmodule Onchain.Aave.Oracle do
     with {:ok, asset_bin} <- Address.validate(asset),
          {:ok, oracle_addr} <- Contracts.address(:oracle, network_opts),
          {:ok, [source_bin]} <-
-           Contract.call(oracle_addr, "getSourceOfAsset(address)", [asset_bin], "(address)", rpc_opts) do
+           Contract.call(
+             oracle_addr,
+             "getSourceOfAsset(address)",
+             [asset_bin],
+             "(address)",
+             Keyword.put(rpc_opts, :strict, true)
+           ) do
       Address.checksum(source_bin)
     end
   end
@@ -207,7 +224,7 @@ defmodule Onchain.Aave.Oracle do
 
     with {:ok, oracle_addr} <- Contracts.address(:oracle, network_opts),
          {:ok, [currency_bin]} <-
-           Contract.call(oracle_addr, "BASE_CURRENCY()", [], "(address)", rpc_opts) do
+           Contract.call(oracle_addr, "BASE_CURRENCY()", [], "(address)", Keyword.put(rpc_opts, :strict, true)) do
       Address.checksum(currency_bin)
     end
   end
@@ -247,7 +264,7 @@ defmodule Onchain.Aave.Oracle do
 
     with {:ok, oracle_addr} <- Contracts.address(:oracle, network_opts),
          {:ok, [unit]} <-
-           Contract.call(oracle_addr, "BASE_CURRENCY_UNIT()", [], "(uint256)", rpc_opts) do
+           Contract.call(oracle_addr, "BASE_CURRENCY_UNIT()", [], "(uint256)", Keyword.put(rpc_opts, :strict, true)) do
       {:ok, unit}
     end
   end
@@ -287,7 +304,7 @@ defmodule Onchain.Aave.Oracle do
 
     with {:ok, oracle_addr} <- Contracts.address(:oracle, network_opts),
          {:ok, [fallback_bin]} <-
-           Contract.call(oracle_addr, "getFallbackOracle()", [], "(address)", rpc_opts) do
+           Contract.call(oracle_addr, "getFallbackOracle()", [], "(address)", Keyword.put(rpc_opts, :strict, true)) do
       Address.checksum(fallback_bin)
     end
   end
@@ -331,7 +348,7 @@ defmodule Onchain.Aave.Oracle do
              "latestRoundData()",
              [],
              "(uint80,int256,uint256,uint256,uint80)",
-             opts
+             Keyword.put(opts, :strict, true)
            ) do
       {:ok,
        %{

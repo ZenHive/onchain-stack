@@ -460,6 +460,13 @@ defmodule Onchain.Aave.PoolTest do
   # --- Read decode paths (loopback JSON-RPC stub, no live node) ---
 
   describe "get_user_account_data/2 decode path" do
+    test "rejects trailing bytes on a single account response" do
+      url = start_stub(%{account_data_selector() => account_data_payload() <> "ff"})
+
+      assert {:error, {:decode_error, {:strict_violation, _}}} =
+               Pool.get_user_account_data(@valid_address, RPCStub.rpc_opts(url))
+    end
+
     test "decodes the six raw uint256 values into scaled Decimal fields" do
       seen = start_supervised!({Agent, fn -> [] end})
       url = start_stub(%{account_data_selector() => account_data_payload()}, seen)
@@ -511,6 +518,13 @@ defmodule Onchain.Aave.PoolTest do
 
       assert Decimal.equal?(first.health_factor, Decimal.new("1.5"))
       assert Decimal.equal?(second.health_factor, Decimal.new("0.9"))
+    end
+
+    test "rejects trailing bytes inside a canonical Multicall3 response" do
+      url = start_multicall_stub([{true, raw_account_data(@health_factor_raw) <> <<1>>}])
+
+      assert {:error, {:decode_error, {:strict_violation, _}}} =
+               Pool.get_user_account_data_many([@valid_address], RPCStub.rpc_opts(url))
     end
 
     test "fails the whole batch loudly when one sub-call reverts" do

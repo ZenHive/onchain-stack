@@ -198,6 +198,14 @@ defmodule Onchain.Aave.V4.SpokeTest do
                Spoke.get_reserve_count(@spoke, RPCStub.rpc_opts(url))
     end
 
+    test "rejects dirty uint16 padding even when strict: false is supplied" do
+      url = RPCStub.start(fn _ -> Onchain.Hex.encode(<<1::240, 14::16>>) end)
+      opts = Keyword.put(RPCStub.rpc_opts(url), :strict, false)
+
+      assert {:error, {:decode_error, {:strict_violation, _}}} =
+               Spoke.max_user_reserves_limit(@spoke, opts)
+    end
+
     test "passes through ABI decoding errors" do
       url = RPCStub.start(fn _body -> "0x1234" end)
 

@@ -13,6 +13,16 @@ Completed roadmap tasks. For upcoming work, see [ROADMAP.md](ROADMAP.md).
   It returns `{:ok, %{to: address, data: hex_calldata, value: 0}}` without RPC
   or signing. The existing send functions use the same builders.
 
+### Changed
+
+- V3 and V4 reads use `strict: true`, including individual Multicall3 results.
+  Invalid `bool` values, dirty `uint`/`int` padding, trailing bytes and
+  out-of-bounds lengths return `{:error, {:decode_error, {:strict_violation, detail}}}`.
+  The decoder leaves `address` padding and `bytesN`/`string` right padding unchecked.
+- `Pool.get_user_account_data_many/2` now returns sub-call decode errors
+  directly as `{:error, {:decode_error, _}}`. Only reverted sub-calls retain
+  the `{:multicall_call_failed, _}` wrapper.
+
 ## v0.8.0 — Aave V4 registry re-sync (2026-12-21)
 
 ### Changed

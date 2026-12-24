@@ -2,6 +2,12 @@ defmodule Onchain.Aave.Pool do
   @moduledoc """
   High-level Aave V3 Pool read and write operations.
 
+  Direct reads, the Multicall3 envelope and successful sub-calls all use
+  `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   **Read operations** compose `Address`, `Contracts`, `ABI`, `RPC`, and `Math`
   into single-call functions that return converted `Decimal` values.
 
@@ -24,7 +30,7 @@ defmodule Onchain.Aave.Pool do
   | `Onchain.Aave.Contracts.address/2` | `{:error, {:unsupported_network, network}}` |
   | `Onchain.ABI.encode_hex_call/2` | `{:error, {:encode_error, reason}}` |
   | `Onchain.RPC.eth_call/3` | `{:error, {:rpc_error, map}}` |
-  | `Onchain.ABI.decode_response/2` | `{:error, {:decode_error, reason}}` |
+  | `Onchain.ABI.decode_response/3` | `{:error, {:decode_error, reason}}` |
   | `Onchain.Signer.send_transaction/3` | `{:error, {:missing_option, ...}}`, `{:error, {:sign_error, ...}}`, etc. |
   | Interest rate mode validation | `{:error, {:invalid_interest_rate_mode, value}}`, `{:error, {:unsupported_interest_rate_mode, :stable}}` |
 
@@ -97,9 +103,8 @@ defmodule Onchain.Aave.Pool do
     with {:ok, user_bin} <- Address.validate(user_address),
          {:ok, pool_addr} <- Contracts.address(:pool, network_opts),
          {:ok, calldata} <- Onchain.ABI.encode_hex_call("getUserAccountData(address)", [user_bin]),
-         {:ok, hex_result} <- RPC.eth_call(pool_addr, calldata, rpc_opts),
-         {:ok, values} <- Onchain.ABI.decode_response(@user_account_data_response, hex_result) do
-      {:ok, UserAccountData.from_raw(values)}
+         {:ok, hex_result} <- RPC.eth_call(pool_addr, calldata, rpc_opts) do
+      decode_account_data(hex_result)
     end
   end
 
@@ -167,7 +172,7 @@ defmodule Onchain.Aave.Pool do
     with {:ok, user_bins} <- Opts.validate_addresses(user_addresses),
          {:ok, pool_addr} <- Contracts.address(:pool, network_opts),
          calls = build_account_data_calls(pool_addr, user_bins),
-         {:ok, results} <- Multicall.call_many(calls, rpc_opts) do
+         {:ok, results} <- Multicall.aggregate3(calls, Keyword.put(rpc_opts, :strict, true)) do
       collect_account_data(results)
     end
   end
@@ -232,8 +237,8 @@ defmodule Onchain.Aave.Pool do
     with {:ok, asset_bin} <- Address.validate(asset),
          {:ok, pool_addr} <- Contracts.address(:pool, network_opts),
          {:ok, calldata} <- Onchain.ABI.encode_hex_call("getReserveVariableDebtToken(address)", [asset_bin]),
-         {:ok, hex_result} <- RPC.eth_call(pool_addr, calldata, rpc_opts),
-         {:ok, [debt_token_bin]} <- Onchain.ABI.decode_response(@variable_debt_token_response, hex_result) do
+         {:ok, hex} <- RPC.eth_call(pool_addr, calldata, rpc_opts),
+         {:ok, [debt_token_bin]} <- Onchain.ABI.decode_response(@variable_debt_token_response, hex, strict: true) do
       Address.checksum(debt_token_bin)
     end
   end
@@ -561,24 +566,34 @@ defmodule Onchain.Aave.Pool do
 
   # --- Private helpers ---
 
-  # Builds one getUserAccountData Multicall call spec per user against the Pool address.
-  @spec build_account_data_calls(String.t(), [binary()]) ::
-          [{String.t(), String.t(), [binary()], String.t()}]
+  @spec decode_account_data(String.t()) :: {:ok, UserAccountData.t()} | {:error, term()}
+  defp decode_account_data(data) do
+    with {:ok, values} <- Onchain.ABI.decode_response(@user_account_data_response, data, strict: true) do
+      {:ok, UserAccountData.from_raw(values)}
+    end
+  end
+
+  # call_many/2 decodes inner responses without forwarding strict mode.
+  @spec build_account_data_calls(String.t(), [binary()]) :: [{String.t(), true, String.t()}]
   defp build_account_data_calls(pool_addr, user_bins) do
-    Enum.map(user_bins, fn user_bin ->
-      {pool_addr, "getUserAccountData(address)", [user_bin], @user_account_data_response}
+    Enum.map(user_bins, fn user ->
+      {pool_addr, true, Onchain.ABI.encode_hex_call!("getUserAccountData(address)", [user])}
     end)
   end
 
-  # Converts Multicall call_many results into UserAccountData structs, preserving
-  # order. A reverted sub-call fails the whole batch loudly rather than silently.
-  @spec collect_account_data([{:ok, list()} | {:error, String.t()}]) ::
-          {:ok, [UserAccountData.t()]} | {:error, {:multicall_call_failed, String.t()}}
+  @spec collect_account_data([{boolean(), String.t()}]) ::
+          {:ok, [UserAccountData.t()]} | {:error, term()}
   defp collect_account_data(results) do
     results
     |> Enum.reduce_while({:ok, []}, fn
-      {:ok, values}, {:ok, acc} -> {:cont, {:ok, [UserAccountData.from_raw(values) | acc]}}
-      {:error, data}, _acc -> {:halt, {:error, {:multicall_call_failed, data}}}
+      {true, data}, {:ok, acc} ->
+        case decode_account_data(data) do
+          {:ok, account} -> {:cont, {:ok, [account | acc]}}
+          error -> {:halt, error}
+        end
+
+      {false, data}, _acc ->
+        {:halt, {:error, {:multicall_call_failed, data}}}
     end)
     |> case do
       {:ok, list} -> {:ok, Enum.reverse(list)}

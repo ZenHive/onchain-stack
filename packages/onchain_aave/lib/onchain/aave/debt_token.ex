@@ -2,6 +2,11 @@ defmodule Onchain.Aave.DebtToken do
   @moduledoc """
   Aave V3 debt token credit delegation reads and writes.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   Credit delegation lives on the variable debt token contracts, not the Pool.
   Use `debt_token_address/3` to resolve the variable debt token for an asset via
   `Pool.get_reserve_variable_debt_token/2`, then `approve_delegation/4` to grant
@@ -22,7 +27,7 @@ defmodule Onchain.Aave.DebtToken do
   | `Onchain.Aave.Contracts.address/2` | `{:error, {:unsupported_network, network}}` |
   | `Onchain.ABI.encode_hex_call/2` | `{:error, {:encode_error, reason}}` |
   | `Onchain.RPC.eth_call/3` | `{:error, {:rpc_error, map}}` |
-  | `Onchain.ABI.decode_response/2` | `{:error, {:decode_error, reason}}` |
+  | `Onchain.ABI.decode_response/3` | `{:error, {:decode_error, reason}}` |
   | `Onchain.Signer.send_transaction/3` | `{:error, {:missing_option, ...}}`, `{:error, {:sign_error, ...}}`, etc. |
   | Interest rate mode validation | `{:error, {:invalid_interest_rate_mode, value}}`, `{:error, {:unsupported_interest_rate_mode, :stable}}` |
 
@@ -156,7 +161,7 @@ defmodule Onchain.Aave.DebtToken do
              "borrowAllowance(address,address)",
              [from_bin, to_bin],
              "(uint256)",
-             opts
+             Keyword.put(opts, :strict, true)
            ) do
       {:ok, allowance}
     end

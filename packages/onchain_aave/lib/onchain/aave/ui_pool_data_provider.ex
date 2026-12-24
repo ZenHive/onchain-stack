@@ -2,6 +2,11 @@ defmodule Onchain.Aave.UiPoolDataProvider do
   @moduledoc """
   High-level Aave V3 UiPoolDataProvider read operations.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   Composes `Address`, `Contracts`, `ABI`, `RPC`, and type structs into single-call
   functions that return typed structs. Consumers don't need to manually encode
   ABI calls, make RPC requests, and decode responses.
@@ -21,7 +26,7 @@ defmodule Onchain.Aave.UiPoolDataProvider do
   | `Onchain.Aave.Contracts.address/2` | `{:error, {:unsupported_network, network}}` |
   | `Onchain.ABI.encode_hex_call/2` | `{:error, {:encode_error, reason}}` |
   | `Onchain.RPC.eth_call/3` | `{:error, {:rpc_error, map}}` |
-  | `Onchain.ABI.decode_response/2` | `{:error, {:decode_error, reason}}` |
+  | `Onchain.ABI.decode_response/3` | `{:error, {:decode_error, reason}}` |
   | `Onchain.Address.validate/1` | `{:error, {:invalid_address, input}}` |
 
   ## Functions
@@ -94,7 +99,7 @@ defmodule Onchain.Aave.UiPoolDataProvider do
          {:ok, provider_bin} <- provider_address(network_opts),
          {:ok, calldata} <- Onchain.ABI.encode_hex_call("getReservesList(address)", [provider_bin]),
          {:ok, hex_result} <- RPC.eth_call(ui_addr, calldata, rpc_opts),
-         {:ok, [addresses]} <- Onchain.ABI.decode_response(@reserves_list_response, hex_result) do
+         {:ok, [addresses]} <- Onchain.ABI.decode_response(@reserves_list_response, hex_result, strict: true) do
       {:ok, Enum.map(addresses, &Address.checksum!/1)}
     end
   end
@@ -146,7 +151,7 @@ defmodule Onchain.Aave.UiPoolDataProvider do
          {:ok, calldata} <- Onchain.ABI.encode_hex_call("getReservesData(address)", [provider_bin]),
          {:ok, hex_result} <- RPC.eth_call(ui_addr, calldata, rpc_opts),
          {:ok, [reserves_raw, base_raw]} <-
-           Onchain.ABI.decode_response(@reserves_data_response, hex_result) do
+           Onchain.ABI.decode_response(@reserves_data_response, hex_result, strict: true) do
       reserves = Enum.map(reserves_raw, &AggregatedReserveData.from_raw/1)
       base = BaseCurrencyInfo.from_raw(base_raw)
       {:ok, {reserves, base}}
@@ -209,7 +214,7 @@ defmodule Onchain.Aave.UiPoolDataProvider do
            Onchain.ABI.encode_hex_call("getUserReservesData(address,address)", [provider_bin, user_bin]),
          {:ok, hex_result} <- RPC.eth_call(ui_addr, calldata, rpc_opts),
          {:ok, [reserves_raw, e_mode_id]} <-
-           Onchain.ABI.decode_response(@user_reserves_data_response, hex_result) do
+           Onchain.ABI.decode_response(@user_reserves_data_response, hex_result, strict: true) do
       reserves = Enum.map(reserves_raw, &UserReserveData.from_raw/1)
       {:ok, {reserves, e_mode_id}}
     end

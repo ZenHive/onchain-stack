@@ -2,6 +2,11 @@ defmodule Onchain.Aave.V4.Spoke do
   @moduledoc """
   Aave V4 Spoke read operations.
 
+  All reads use `strict: true`. Pinned V3 and V4 reads at Ethereum block
+  25_800_000 passed these checks. Strict decoding rejects invalid `bool` values,
+  dirty `uint`/`int` padding, trailing bytes and out-of-bounds lengths.
+  It leaves `address` padding and `bytesN`/`string` right padding unchecked.
+
   Reads are scoped to a caller-supplied Spoke contract. Reserve and user
   structs are decoded into `Onchain.Aave.V4.Types` structs; numeric values
   remain in their contract units (asset units, BPS, WAD, or RAY).
@@ -46,7 +51,7 @@ defmodule Onchain.Aave.V4.Spoke do
   @spec get_liquidation_config(address(), keyword()) :: result(SpokeLiquidationConfig.t())
   def get_liquidation_config(spoke, opts \\ []) do
     spoke
-    |> Contract.call("getLiquidationConfig()", [], @liquidation_config_response, opts)
+    |> Contract.call("getLiquidationConfig()", [], @liquidation_config_response, Keyword.put(opts, :strict, true))
     |> unwrap_struct(SpokeLiquidationConfig)
   end
 
@@ -116,7 +121,7 @@ defmodule Onchain.Aave.V4.Spoke do
           result({non_neg_integer(), non_neg_integer()})
   def get_reserve_debt(spoke, reserve_id, opts \\ []) when is_integer(reserve_id) and reserve_id >= 0 do
     spoke
-    |> Contract.call("getReserveDebt(uint256)", [reserve_id], "(uint256,uint256)", opts)
+    |> Contract.call("getReserveDebt(uint256)", [reserve_id], "(uint256,uint256)", Keyword.put(opts, :strict, true))
     |> unwrap_pair()
   end
 
@@ -149,7 +154,7 @@ defmodule Onchain.Aave.V4.Spoke do
   @spec get_reserve(address(), non_neg_integer(), keyword()) :: result(SpokeReserveData.t())
   def get_reserve(spoke, reserve_id, opts \\ []) when is_integer(reserve_id) and reserve_id >= 0 do
     spoke
-    |> Contract.call("getReserve(uint256)", [reserve_id], @reserve_response, opts)
+    |> Contract.call("getReserve(uint256)", [reserve_id], @reserve_response, Keyword.put(opts, :strict, true))
     |> unwrap_struct(SpokeReserveData)
   end
 
@@ -165,7 +170,12 @@ defmodule Onchain.Aave.V4.Spoke do
   @spec get_reserve_config(address(), non_neg_integer(), keyword()) :: result(SpokeReserveConfig.t())
   def get_reserve_config(spoke, reserve_id, opts \\ []) when is_integer(reserve_id) and reserve_id >= 0 do
     spoke
-    |> Contract.call("getReserveConfig(uint256)", [reserve_id], @reserve_config_response, opts)
+    |> Contract.call(
+      "getReserveConfig(uint256)",
+      [reserve_id],
+      @reserve_config_response,
+      Keyword.put(opts, :strict, true)
+    )
     |> unwrap_struct(SpokeReserveConfig)
   end
 
@@ -188,7 +198,7 @@ defmodule Onchain.Aave.V4.Spoke do
       "getDynamicReserveConfig(uint256,uint32)",
       [reserve_id, dynamic_config_key],
       @dynamic_reserve_config_response,
-      opts
+      Keyword.put(opts, :strict, true)
     )
     |> unwrap_struct(SpokeDynamicReserveConfig)
   end
@@ -404,7 +414,12 @@ defmodule Onchain.Aave.V4.Spoke do
     with {:ok, user_bin} <- Address.validate(user),
          {:ok, manager_bin} <- Address.validate(position_manager) do
       spoke
-      |> Contract.call("isPositionManager(address,address)", [user_bin, manager_bin], "(bool)", opts)
+      |> Contract.call(
+        "isPositionManager(address,address)",
+        [user_bin, manager_bin],
+        "(bool)",
+        Keyword.put(opts, :strict, true)
+      )
       |> unwrap_bool()
     end
   end
@@ -420,7 +435,7 @@ defmodule Onchain.Aave.V4.Spoke do
   @spec get_liquidation_logic(address(), keyword()) :: result(String.t())
   def get_liquidation_logic(spoke, opts \\ []) do
     spoke
-    |> Contract.call("getLiquidationLogic()", [], "(address)", opts)
+    |> Contract.call("getLiquidationLogic()", [], "(address)", Keyword.put(opts, :strict, true))
     |> unwrap_address()
   end
 
@@ -435,7 +450,7 @@ defmodule Onchain.Aave.V4.Spoke do
   @spec oracle(address(), keyword()) :: result(String.t())
   def oracle(spoke, opts \\ []) do
     spoke
-    |> Contract.call("ORACLE()", [], "(address)", opts)
+    |> Contract.call("ORACLE()", [], "(address)", Keyword.put(opts, :strict, true))
     |> unwrap_address()
   end
 
@@ -450,21 +465,21 @@ defmodule Onchain.Aave.V4.Spoke do
   @spec max_user_reserves_limit(address(), keyword()) :: result(non_neg_integer())
   def max_user_reserves_limit(spoke, opts \\ []) do
     spoke
-    |> Contract.call("MAX_USER_RESERVES_LIMIT()", [], "(uint16)", opts)
+    |> Contract.call("MAX_USER_RESERVES_LIMIT()", [], "(uint16)", Keyword.put(opts, :strict, true))
     |> unwrap_uint()
   end
 
   @spec call_uint(address(), String.t(), list(), keyword()) :: result(non_neg_integer())
   defp call_uint(spoke, signature, params, opts) do
     spoke
-    |> Contract.call(signature, params, "(uint256)", opts)
+    |> Contract.call(signature, params, "(uint256)", Keyword.put(opts, :strict, true))
     |> unwrap_uint()
   end
 
   @spec call_with_address(address(), String.t(), list(), address(), String.t(), keyword()) :: result(list())
   defp call_with_address(spoke, signature, params, address, return_type, opts) do
     with {:ok, address_bin} <- Address.validate(address) do
-      Contract.call(spoke, signature, params ++ [address_bin], return_type, opts)
+      Contract.call(spoke, signature, params ++ [address_bin], return_type, Keyword.put(opts, :strict, true))
     end
   end
 
@@ -472,7 +487,13 @@ defmodule Onchain.Aave.V4.Spoke do
           result(list())
   defp call_with_address(spoke, signature, params, address, trailing_param, return_type, opts) do
     with {:ok, address_bin} <- Address.validate(address) do
-      Contract.call(spoke, signature, params ++ [address_bin, trailing_param], return_type, opts)
+      Contract.call(
+        spoke,
+        signature,
+        params ++ [address_bin, trailing_param],
+        return_type,
+        Keyword.put(opts, :strict, true)
+      )
     end
   end
 
