@@ -4,6 +4,12 @@ Completed roadmap tasks. For upcoming work, see [ROADMAP.md](ROADMAP.md).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `Onchain.EVM.simulate_batch/2` and `simulate_batch!/2` accept per-call `:from` and `:value` in `{address, data, options}` tuples. Existing pairs still use the batch sender and zero wei. Each sender advances its own nonce on the shared fork.
+
 ## [0.9.0] — 2026-12-21
 
 ### Added

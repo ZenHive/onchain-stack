@@ -173,7 +173,7 @@ defmodule Onchain.EVM.ParamsTest do
                )
 
       assert params["rpc_url"] == @valid_rpc_url
-      assert [{addr1, data1}, {_addr2, data2}] = params["calls"]
+      assert [{addr1, data1, nil, nil}, {_addr2, data2, nil, nil}] = params["calls"]
       assert addr1 == String.downcase(@valid_address)
       assert data1 == @valid_data
       assert data2 == "0x70a08231"
@@ -204,15 +204,57 @@ defmodule Onchain.EVM.ParamsTest do
                Params.build_batch_params(%{}, rpc_url: @valid_rpc_url)
     end
 
-    # Reproduced 2026-08-22: a non-2-tuple raised FunctionClauseError from validate_calls/1.
-    test "rejects a calls element that is not a 2-tuple" do
-      assert {:error, {:invalid_calls, "not-a-tuple"}} =
-               Params.build_batch_params(["not-a-tuple"], rpc_url: @valid_rpc_url)
+    test "keeps per-call overrides independent of batch defaults and adjacent calls" do
+      target = String.downcase(@valid_address)
+      sender = "0x" <> String.duplicate("01", 20)
+      max_value = "0x" <> String.duplicate("f", 64)
+
+      calls = [
+        {@valid_address, @valid_data, value: "0x1"},
+        {@valid_address, @valid_data, from: :binary.copy(<<1>>, 20)},
+        {@valid_address, @valid_data, value: max_value, from: sender},
+        {@valid_address, @valid_data, []},
+        {@valid_address, @valid_data}
+      ]
+
+      assert {:ok, params} = Params.build_batch_params(calls, rpc_url: @valid_rpc_url, from: @valid_address)
+      assert params["from"] == target
+
+      assert params["calls"] == [
+               {target, @valid_data, nil, "0x1"},
+               {target, @valid_data, sender, nil},
+               {target, @valid_data, sender, max_value},
+               {target, @valid_data, nil, nil},
+               {target, @valid_data, nil, nil}
+             ]
     end
 
-    test "rejects a 3-tuple calls element" do
-      assert {:error, {:invalid_calls, {@valid_address, @valid_data, :extra}}} =
-               Params.build_batch_params([{@valid_address, @valid_data, :extra}], rpc_url: @valid_rpc_url)
+    test "rejects non-U256 values and malformed senders even with a batch default" do
+      for value <- [nil, 1, "0x", "0xzz", "0x1" <> String.duplicate("0", 64)] do
+        calls = [{@valid_address, @valid_data, value: value}]
+        assert {:error, {:invalid_value, ^value}} = Params.build_batch_params(calls, rpc_url: @valid_rpc_url)
+      end
+
+      for from <- [nil, "bad", <<0>>] do
+        calls = [{@valid_address, @valid_data, from: from}]
+
+        assert {:error, {:invalid_address, ^from}} =
+                 Params.build_batch_params(calls, rpc_url: @valid_rpc_url, from: @valid_address)
+      end
+    end
+
+    test "rejects malformed elements and unsupported or duplicate options" do
+      for call <- [
+            "not-a-tuple",
+            {@valid_address, @valid_data, :extra},
+            {@valid_address, @valid_data, %{}},
+            {@valid_address, @valid_data, [:from]},
+            {@valid_address, @valid_data, gas_limit: 1},
+            {@valid_address, @valid_data, value: "0x1", value: "0x2"},
+            {@valid_address, @valid_data, nil, nil}
+          ] do
+        assert {:error, {:invalid_calls, ^call}} = Params.build_batch_params([call], rpc_url: @valid_rpc_url)
+      end
     end
   end
 

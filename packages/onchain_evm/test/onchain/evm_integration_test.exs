@@ -438,6 +438,90 @@ defmodule Onchain.EVM.IntegrationTest do
     end
   end
 
+  describe "simulate_batch/2 with WETH on a shared fork" do
+    @owner "0x6065000000000000000000000000000000000001"
+    @spender "0x6065000000000000000000000000000000000002"
+
+    setup do
+      # Fund the owner with exactly 42 wei on the fork, leaving WETH storage untouched.
+      overrides = %{
+        @owner => %{"balance" => "0x2a", "nonce" => "7"},
+        @spender => %{"nonce" => "19"}
+      }
+
+      owner = Onchain.Hex.decode!(@owner)
+      spender = Onchain.Hex.decode!(@spender)
+      {:ok, deposit} = Onchain.ABI.encode_hex_call("deposit()", [])
+      {:ok, owner_balance} = Onchain.ABI.encode_hex_call("balanceOf(address)", [owner])
+      {:ok, spender_balance} = Onchain.ABI.encode_hex_call("balanceOf(address)", [spender])
+
+      %{
+        opts: rpc_opts() ++ [from: @owner, state_overrides: overrides],
+        owner: owner,
+        spender: spender,
+        deposit: {@weth_address, deposit, value: "0x2a"},
+        owner_balance: {@weth_address, owner_balance},
+        spender_balance: {@weth_address, spender_balance}
+      }
+    end
+
+    test "only the deposit carries ETH and the subsequent transfer moves the minted WETH", ctx do
+      {:ok, transfer} = Onchain.ABI.encode_hex_call("transfer(address,uint256)", [ctx.spender, 42])
+
+      calls = [
+        ctx.deposit,
+        ctx.owner_balance,
+        {@weth_address, transfer},
+        ctx.owner_balance,
+        ctx.spender_balance
+      ]
+
+      assert {:ok, [deposit, minted, sent, remaining, received]} = EVM.simulate_batch(calls, ctx.opts)
+      assert deposit.success
+      assert %{success: true, output: @word_42} = minted
+      assert sent.success
+      assert {:ok, [true]} = Onchain.ABI.decode_response("(bool)", sent.output)
+      assert %{success: true, output: @zero_word} = remaining
+      assert %{success: true, output: @word_42} = received
+    end
+
+    test "the spender sees and consumes the owner's allowance across interleaved calls", ctx do
+      {:ok, approve} = Onchain.ABI.encode_hex_call("approve(address,uint256)", [ctx.spender, 42])
+
+      {:ok, allowance} =
+        Onchain.ABI.encode_hex_call("allowance(address,address)", [ctx.owner, ctx.spender])
+
+      {:ok, transfer} =
+        Onchain.ABI.encode_hex_call("transferFrom(address,address,uint256)", [ctx.owner, ctx.spender, 42])
+
+      spend = {@weth_address, transfer, from: @spender}
+
+      calls = [
+        ctx.deposit,
+        spend,
+        {@weth_address, approve},
+        {@weth_address, allowance, from: @spender},
+        spend,
+        {@weth_address, allowance},
+        ctx.owner_balance,
+        ctx.spender_balance
+      ]
+
+      assert {:ok, [deposit, denied, approved, granted, spent, left, remaining, received]} =
+               EVM.simulate_batch(calls, ctx.opts)
+
+      assert deposit.success
+      refute denied.success
+      assert approved.success
+      assert %{success: true, output: @word_42} = granted
+      assert spent.success
+      assert {:ok, [true]} = Onchain.ABI.decode_response("(bool)", spent.output)
+      assert %{success: true, output: @zero_word} = left
+      assert %{success: true, output: @zero_word} = remaining
+      assert %{success: true, output: @word_42} = received
+    end
+  end
+
   describe "simulate_call/3 error taxonomy" do
     test "returns {:error, {:evm_error, _}} for execution validation errors" do
       {:ok, calldata} = Onchain.ABI.encode_hex_call("decimals()", [])

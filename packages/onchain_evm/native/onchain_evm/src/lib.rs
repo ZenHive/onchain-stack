@@ -665,17 +665,33 @@ fn extract_call_params<'a>(params: &HashMap<String, Term<'a>>) -> Result<CallPar
     let value_hex = get_optional_string_param(params, "value")?;
     let gas_limit = get_optional_u64_param(params, "gas_limit")?;
 
+    decode_call(
+        (to_hex, data_hex, from_hex, value_hex),
+        Address::ZERO,
+        gas_limit,
+    )
+}
+
+type BatchCall = (String, String, Option<String>, Option<String>);
+
+fn decode_call(
+    (to, data, from, value): BatchCall,
+    default_from: Address,
+    gas_limit: Option<u64>,
+) -> Result<CallParams, EvmError> {
     Ok(CallParams {
-        to: decode_hex_to_address(&to_hex)?,
-        data: decode_hex_to_bytes(&data_hex)?,
-        from: match &from_hex {
-            Some(h) => decode_hex_to_address(h)?,
-            None => Address::ZERO,
-        },
-        value: match &value_hex {
-            Some(h) => decode_hex_to_u256(h)?,
-            None => U256::ZERO,
-        },
+        to: decode_hex_to_address(&to)?,
+        data: decode_hex_to_bytes(&data)?,
+        from: from
+            .as_deref()
+            .map(decode_hex_to_address)
+            .transpose()?
+            .unwrap_or(default_from),
+        value: value
+            .as_deref()
+            .map(decode_hex_to_u256)
+            .transpose()?
+            .unwrap_or_default(),
         gas_limit,
     })
 }
@@ -708,10 +724,20 @@ fn build_tx_with_nonce(
         .map_err(|e| EvmError::ExecutionError(format!("invalid tx: {}", e)))
 }
 
-fn current_nonce(db: &ForkDB, address: Address) -> Result<u64, EvmError> {
-    db.basic_ref(address)
-        .map_err(classify_transport_error)
-        .map(|account| account.map(|info| info.nonce).unwrap_or_default())
+fn build_batch_tx(
+    db: &mut impl Database<Error: std::error::Error + 'static>,
+    mut call: CallParams,
+    chain_id: u64,
+) -> Result<TxEnv, EvmError> {
+    // CacheDB fetches each sender lazily. transact_commit advances that sender's
+    // nonce even on revert, so the cached account is the source of truth.
+    let nonce = db
+        .basic(call.from)
+        .map_err(classify_transport_error)?
+        .map(|info| info.nonce)
+        .unwrap_or_default();
+    let data = Bytes::from(std::mem::take(&mut call.data));
+    build_tx_with_nonce(&call, data, chain_id, Some(nonce))
 }
 
 // --- ExecutionResult → TxResult ---
@@ -846,13 +872,11 @@ fn do_simulate_batch<'a>(params: &HashMap<String, Term<'a>>) -> Result<Vec<TxRes
         .get("calls")
         .ok_or_else(|| EvmError::ExecutionError("missing param: calls".into()))?;
 
-    let calls: Vec<(String, String)> = calls_term.decode().map_err(|_| {
-        EvmError::ExecutionError("calls must be list of {address, data} tuples".into())
+    let calls: Vec<BatchCall> = calls_term.decode().map_err(|_| {
+        EvmError::ExecutionError("expected batch tuples of {address, data, from, value}".into())
     })?;
 
-    // An empty batch is a no-op — return before opening the fork DB so we issue
-    // no RPC. The `current_nonce` read below otherwise hits the node (and can
-    // error/time out) just to compute an unused base nonce for zero calls.
+    // An empty batch issues no RPC.
     if calls.is_empty() {
         return Ok(Vec::new());
     }
@@ -866,28 +890,12 @@ fn do_simulate_batch<'a>(params: &HashMap<String, Term<'a>>) -> Result<Vec<TxRes
         caller_spec_id.as_deref(),
     )?;
     apply_state_overrides(&mut db, params)?;
-    let base_nonce = current_nonce(&db, from)?;
 
     let mut results = Vec::with_capacity(calls.len());
 
-    for (index, (to_hex, data_hex)) in calls.iter().enumerate() {
-        let to = decode_hex_to_address(to_hex)?;
-        let data = decode_hex_to_bytes(data_hex)?;
-        let nonce_offset = u64::try_from(index)
-            .map_err(|e| EvmError::ExecutionError(format!("batch index overflow: {}", e)))?;
-        let nonce = base_nonce
-            .checked_add(nonce_offset)
-            .ok_or_else(|| EvmError::ExecutionError("batch nonce overflow".into()))?;
-
-        let cp = CallParams {
-            to,
-            data: data.clone(),
-            from,
-            value: U256::ZERO,
-            gas_limit,
-        };
-
-        let tx = build_tx_with_nonce(&cp, Bytes::from(data), chain_id, Some(nonce))?;
+    for call in calls {
+        let cp = decode_call(call, from, gas_limit)?;
+        let tx = build_batch_tx(&mut db, cp, chain_id)?;
         let mut evm = Context::mainnet()
             .with_block(block_env.clone())
             .with_db(&mut db)
@@ -1041,6 +1049,52 @@ mod tests {
         assert_eq!(tx.value, U256::from(TEST_VALUE));
         assert_eq!(tx.gas_limit, TEST_GAS_LIMIT);
         assert_eq!(tx.nonce, 0);
+    }
+
+    #[test]
+    fn batch_uses_committed_sender_nonces_and_per_call_value() {
+        use revm::state::AccountInfo;
+        let mut db = CacheDB::new(revm_database::EmptyDB::default());
+        let alice = Address::repeat_byte(TEST_FROM_BYTE);
+        let bob = Address::repeat_byte(TEST_TO_BYTE);
+        let target = Address::repeat_byte(0x33);
+        for (sender, nonce) in [(alice, 3), (bob, 9)] {
+            db.insert_account_info(
+                sender,
+                AccountInfo::default()
+                    .with_nonce(nonce)
+                    .with_balance(U256::from(100)),
+            );
+        }
+
+        for (from, value, sender, nonce) in [
+            (None, Some("0x7".to_owned()), alice, 3),
+            (Some(bob.to_string()), None, bob, 9),
+            (None, None, alice, 4),
+            (Some(bob.to_string()), Some("0xb".to_owned()), bob, 10),
+        ] {
+            let call = decode_call(
+                (target.to_string(), "0x".into(), from, value),
+                alice,
+                Some(TEST_GAS_LIMIT),
+            )
+            .unwrap();
+            let tx = build_batch_tx(&mut db, call, ETHEREUM_MAINNET_CHAIN_ID).unwrap();
+            assert_eq!((tx.caller, tx.nonce), (sender, nonce));
+            let mut evm = Context::mainnet()
+                .with_db(&mut db)
+                .modify_cfg_chained(|cfg| {
+                    configure_fork_cfg(cfg, SpecId::CANCUN, ETHEREUM_MAINNET_CHAIN_ID, false)
+                })
+                .build_mainnet();
+            assert!(evm.transact_commit(tx).unwrap().is_success());
+        }
+        for (addr, expected) in [(alice, 93), (bob, 89), (target, 18)] {
+            assert_eq!(
+                db.basic(addr).unwrap().unwrap().balance,
+                U256::from(expected)
+            );
+        }
     }
 
     #[test]

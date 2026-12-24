@@ -64,7 +64,7 @@ defmodule Onchain.EVM.Params do
 
   @doc false
   # Validates batch calls and builds the params map for NIF batch simulation.
-  @spec build_batch_params([{String.t() | binary(), String.t()}], EVM.sim_opts()) ::
+  @spec build_batch_params([EVM.batch_call()], EVM.sim_opts()) ::
           {:ok, map()} | {:error, EVM.validation_error()}
   def build_batch_params(calls, opts) do
     with {:ok, rpc_url} <- require_rpc_url(opts),
@@ -78,11 +78,9 @@ defmodule Onchain.EVM.Params do
     end
   end
 
-  @doc false
-  # Validates each {address, data} tuple in a batch call list.
-  @spec validate_calls(term()) ::
-          {:ok, [{String.t(), String.t()}]}
-          | {:error, {:invalid_address, term()} | {:invalid_data, term()} | {:invalid_calls, term()}}
+  @typep nif_call :: {String.t(), String.t(), String.t() | nil, String.t() | nil}
+
+  @spec validate_calls(term()) :: {:ok, [nif_call()]} | {:error, EVM.validation_error()}
   defp validate_calls(calls) when is_list(calls) do
     calls
     |> Enum.reduce_while({:ok, []}, &validate_call_entry/2)
@@ -94,14 +92,19 @@ defmodule Onchain.EVM.Params do
 
   defp validate_calls(other), do: {:error, {:invalid_calls, other}}
 
-  @spec validate_call_entry(term(), {:ok, [{String.t(), String.t()}]}) ::
-          {:cont, {:ok, [{String.t(), String.t()}]}}
-          | {:halt, {:error, {:invalid_address, term()} | {:invalid_data, term()} | {:invalid_calls, term()}}}
-  defp validate_call_entry({addr, data}, {:ok, acc}) do
-    with {:ok, hex_addr} <- ensure_hex_address(addr),
-         {:ok, hex_data} <- ensure_hex_data(data) do
-      {:cont, {:ok, [{hex_addr, hex_data} | acc]}}
+  @spec validate_call_entry(term(), {:ok, [nif_call()]}) ::
+          {:cont, {:ok, [nif_call()]}} | {:halt, {:error, EVM.validation_error()}}
+  defp validate_call_entry({addr, data}, acc), do: validate_call_entry({addr, data, []}, acc)
+
+  defp validate_call_entry({addr, data, opts} = call, {:ok, acc}) do
+    with true <- Keyword.keyword?(opts) and match?({:ok, _}, Keyword.validate(opts, [:from, :value])),
+         {:ok, hex_addr} <- ensure_hex_address(addr),
+         {:ok, hex_data} <- ensure_hex_data(data),
+         {:ok, params} <- maybe_put_from(%{}, opts),
+         {:ok, params} <- maybe_put_value(params, opts) do
+      {:cont, {:ok, [{hex_addr, hex_data, params["from"], params["value"]} | acc]}}
     else
+      false -> {:halt, {:error, {:invalid_calls, call}}}
       error -> {:halt, error}
     end
   end

@@ -61,6 +61,23 @@ defmodule Onchain.EVM do
   | `simulate_batch/2` | Batch calls on shared fork → list of results |
   | `simulate_batch!/2` | Same, raises on error |
 
+  ## Batch calls
+
+  Mix `{address, data}` and `{address, data, options}` in the same list.
+  Each call inherits the batch `:from` (default zero address) unless it supplies
+  its own. Each sender advances its own nonce, including on revert.
+  Set `:value` per call as a 0x-prefixed U256 quantity in wei. It defaults to
+  zero on every call (batch-level `:value` is not inherited). Fund the sender
+  on the fork before sending ETH.
+
+      calls = [
+        {weth, deposit_data, value: "0x2a"},
+        {weth, approve_data},
+        {weth, transfer_from_data, from: spender}
+      ]
+
+      Onchain.EVM.simulate_batch(calls, rpc_url: url, from: owner)
+
   ## Batch Partial Failure
 
   `simulate_batch/2` is resilient by design: one reverting call does not abort the
@@ -76,6 +93,9 @@ defmodule Onchain.EVM do
 
   Only `simulate_call/3` and `simulate_transaction/3` surface a revert as
   `{:error, {:evm_revert, data}}`; the batch path deliberately does not.
+  Pre-execution transaction validation failures (such as insufficient sender
+  balance for `:value`, a contract `:from` address under EIP-3607, or nonce
+  overflow) abort the batch and return `{:error, {:evm_error, reason}}`.
   """
 
   use Descripex, namespace: "/evm"
@@ -137,6 +157,11 @@ defmodule Onchain.EVM do
           spec_id: atom() | String.t(),
           state_overrides: state_overrides()
         ]
+
+  @typedoc "A batch call with optional sender and ETH value in hex wei."
+  @type batch_call ::
+          {binary(), String.t()}
+          | {binary(), String.t(), [from: binary(), value: String.t()]}
 
   # --- Error Types ---
 
@@ -277,7 +302,7 @@ defmodule Onchain.EVM do
     params: [
       calls: [
         kind: :value,
-        description: "List of {address, data} tuples — each address as 0x hex, data as 0x hex calldata"
+        description: "List of {address, data} or {address, data, options} with optional :from and :value"
       ],
       opts: [
         kind: :value,
@@ -291,7 +316,7 @@ defmodule Onchain.EVM do
     }
   )
 
-  @spec simulate_batch([{String.t() | binary(), String.t()}], sim_opts()) ::
+  @spec simulate_batch([batch_call()], sim_opts()) ::
           {:ok, [tx_result()]} | {:error, evm_error()}
   def simulate_batch(calls, opts \\ []) do
     with {:ok, params} <- Params.build_batch_params(calls, opts) do
@@ -303,13 +328,16 @@ defmodule Onchain.EVM do
 
   api(:simulate_batch!, "Simulate multiple calls on a shared fork. Raises on error.",
     params: [
-      calls: [kind: :value, description: "List of {address, data} tuples"],
+      calls: [
+        kind: :value,
+        description: "List of {address, data} or {address, data, options} with optional :from and :value"
+      ],
       opts: [kind: :value, default: [], description: "Simulation options"]
     ],
     returns: %{type: "[tx_result()]", description: "List of transaction results"}
   )
 
-  @spec simulate_batch!([{String.t() | binary(), String.t()}], sim_opts()) :: [tx_result()]
+  @spec simulate_batch!([batch_call()], sim_opts()) :: [tx_result()]
   defbang(simulate_batch!(calls, opts \\ []))
 
   # --- NIF stubs (public for Rustler, prefixed to avoid clash with API functions) ---
